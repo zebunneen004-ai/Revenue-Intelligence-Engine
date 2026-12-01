@@ -55,7 +55,7 @@ def query_all(origin, token, soql, *, transport):
 
 
 def capture(origin, key, secret, currency, *, single_currency_confirmed=False,
-            transport=partial(request_json, parse_float=Decimal)):
+            transport=partial(request_json, parse_float=Decimal), include_commercial=False):
     origin = validate_origin(origin)
     if currency not in CURRENCIES:
         raise ValueError("Unsupported currency")
@@ -81,6 +81,14 @@ def capture(origin, key, secret, currency, *, single_currency_confirmed=False,
     fields = QUERY_FIELDS + (("CurrencyIsoCode",) if currency_field else ())
     soql = "SELECT " + ", ".join(fields) + " FROM Opportunity WHERE Name LIKE 'SYN - %' ORDER BY Id"
     records = query_all(origin, token, soql, transport=transport)
+    accounts = None
+    if include_commercial:
+        account_meta = transport(api + "/sobjects/Account/describe", token=token)
+        if any(account_meta.get(k) is not False for k in ("createable", "updateable", "deletable")):
+            raise SalesforceError("Account write permissions present or unverified")
+        accounts = query_all(origin, token,
+            "SELECT Id, Name, BillingCountry FROM Account WHERE Name LIKE 'SYN - %' ORDER BY Id",
+            transport=transport)
     finished = datetime.now(timezone.utc)
     if not records:
         raise SalesforceError("No visible synthetic opportunities; no snapshot exported")
@@ -114,10 +122,14 @@ def capture(origin, key, secret, currency, *, single_currency_confirmed=False,
                 "records": len(rows), "open_pipeline_minor_units": sum(v.cents for v in snap.rows.values() if v.status == "open"),
                 "coverage": "All matching visible records returned by query; not proof of org-wide completeness",
                 "api_version": VERSION}
+    if include_commercial:
+        from .salesforce_commercial import enrich
+        details, summary = enrich(records, accounts, snap)
+        return rows, manifest, details, summary
     return rows, manifest
 
 
-def save_snapshot(rows, manifest, *, root=Path("build") / "salesforce_snapshots"):
+def save_snapshot(rows, manifest, *, root=Path("build") / "salesforce_snapshots", commercial=None):
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     out = root / stamp
     out.mkdir(parents=True, exist_ok=False)
@@ -127,6 +139,18 @@ def save_snapshot(rows, manifest, *, root=Path("build") / "salesforce_snapshots"
         writer.writeheader()
         writer.writerows(rows)
     manifest = dict(manifest, csv_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    if commercial is not None:
+        from .salesforce_commercial import DETAIL_FIELDS
+        details, summary = commercial
+        detail_path = out / "commercial_details.csv"
+        with detail_path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=DETAIL_FIELDS)
+            writer.writeheader()
+            writer.writerows(details)
+        summary_path = out / "commercial_summary.json"
+        summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        manifest.update(commercial_details_sha256=hashlib.sha256(detail_path.read_bytes()).hexdigest(),
+                        commercial_summary_sha256=hashlib.sha256(summary_path.read_bytes()).hexdigest())
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return out
 
@@ -136,13 +160,18 @@ def main():
     p.add_argument("--domain", required=True)
     p.add_argument("--currency", required=True, choices=sorted(CURRENCIES))
     p.add_argument("--confirm-single-currency", action="store_true")
+    p.add_argument("--commercial", action="store_true", help="Include linked synthetic accounts and reconciled breakdowns")
     args = p.parse_args()
     try:
         origin = validate_origin(args.domain)
-        rows, manifest = capture(origin, getpass("Consumer Key: "), getpass("Consumer Secret: "),
-                                 args.currency, single_currency_confirmed=args.confirm_single_currency)
-        out = save_snapshot(rows, manifest)
-        print(json.dumps({"status": "PASS", "output": str(out), **manifest}, indent=2))
+        result = capture(origin, getpass("Consumer Key: "), getpass("Consumer Secret: "),
+                         args.currency, single_currency_confirmed=args.confirm_single_currency,
+                         include_commercial=args.commercial)
+        rows, manifest = result[:2]
+        commercial = result[2:] if args.commercial else None
+        out = save_snapshot(rows, manifest, commercial=commercial)
+        print(json.dumps({"status": "PASS", "output": str(out), **manifest,
+                          **({"commercial": commercial[1]} if commercial else {})}, indent=2))
         return 0
     except (SalesforceError, ValueError, OSError):
         print("Snapshot export failed. Check credentials, field permissions, currency and local output access.")
