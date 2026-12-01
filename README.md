@@ -44,6 +44,8 @@ Executive Overview · Forecast Accuracy · Revenue Risk & Pipeline · Commercial
 
 All GCC sales data and AED amounts are simulated. No employer records are used. A separate archived Olist study examines recorded lead conversion, not GCC revenue. This is a research demonstration, not a live CRM service or evidence of real-company revenue performance.
 
+[Read the release validation summary](docs/RELEASE_AUDIT.md).
+
 ## Release status
 
 The author confirmed that the six-page Power BI report renders, date and forecast filters synchronize, all six models remain visible on the comparison page, and data refresh succeeds. The complete V1 source, report template, synthetic inputs, tests, screenshots and reproducibility documentation are prepared for transfer to this repository. The historical simulation and Olist experiments are archived evidence, not newly rerun results.
