@@ -1,5 +1,7 @@
 # Revenue Intelligence Engine
 
+[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml)
+
 **Predict revenue. Understand the sales pipeline. Make better-informed decisions.**
 
 A Python and Power BI portfolio project designed around a simulated UAE/GCC B2B sales team. It answers a simple question: **how much sales revenue is likely to close in the next 60 days, and what should a manager investigate first?**
@@ -12,7 +14,7 @@ The project compares six forecasting methods, tests them on later historical per
 
 > **About the data:** All GCC sales and AED amounts are simulated; no employer or actual GCC company records are included. A separate public Olist study examines lead conversion, not GCC revenue. This is a research demonstration, not a live CRM service.
 
-**Explore:** [Dashboard tour](#dashboard-tour) · [Research findings](#key-findings) · [Run locally](#run-locally) · [Validation](#verification-and-limitations)
+**Explore:** [All six dashboard screenshots](screenshots/) · [Dashboard tour](#dashboard-tour) · [Research findings](#key-findings) · [Run locally](#run-locally) · [Validation](#verification-and-limitations)
 
 ## Highlights
 
@@ -93,10 +95,12 @@ The fact grain is `(opportunity_id, snapshot_date)`. Forecasts are separate colu
 Python 3.11+; Power BI Desktop on Windows for the native report. The bundled synthetic fact CSV allows the report and audit to run without rerunning the research.
 
 ```bash
-python -m pip install -e ".[test,dashboard]"
+python -m pip install -c constraints.txt -e ".[test,dashboard]"
 python -m pytest -q
 python scripts/audit_release.py
 ```
+
+The optional `constraints.txt` records the core package versions used in the documented research environment. It is a partial version constraint, not a complete lockfile. See [tested environment](docs/tested_environment.md).
 
 ### Power BI
 

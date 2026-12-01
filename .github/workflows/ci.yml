@@ -11,6 +11,6 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install --upgrade pip
-      - run: python -m pip install -e '.[test,dashboard]'
+      - run: python -m pip install -c constraints.txt -e '.[test,dashboard]'
       - run: pytest -q
       - run: python scripts/audit_release.py
