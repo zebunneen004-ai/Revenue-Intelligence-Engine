@@ -34,3 +34,21 @@ def test_json_is_inert_and_round_trips():
     assert json.loads(block) == payload
     assert "default-src 'none'" in html
     assert "__PAYLOAD__" not in html
+
+
+def test_advanced_dashboard_recomputed_from_fields():
+    m = {"as_of":"2026-12-02","currency":"USD","records":1}
+    s = {"accounts":1,"open_pipeline_minor_units":7500000,"status_counts":{"open":1,"won":0,"lost":0}}
+    row = {"opportunity_id":"x","market":"Qatar","stage":"Negotiation/Review",
+           "forecast_category":"Commit","opportunity_type":"New Customer","owner_id":"u",
+           "close_date":date(2026,12,28),"amount_minor_units":7500000,"status":"open"}
+    a = {"x":{"probability":"90","next_step_present":False}}
+    p = dashboard_payload(m,s,[row],a)
+    assert p["advanced"]["open"]["weighted_minor_units"] == "6750000"
+    assert p["advanced"]["focus_periods"]["current_month_remaining"]["total"]["amount_minor_units"] == "7500000"
+    assert p["insights"]["findings"][0]["code"] == "commit_best_case_missing_next_step"
+    assert p["insights"]["findings"][0]["opportunity_ids"] == ["x"]
+    assert p["insights"]["findings"][0]["amount_minor_units"] == "7500000"
+    assert dashboard_payload(m,s,[row])["advanced"] is None
+    with pytest.raises(ValueError, match="population"):
+        dashboard_payload(m,s,[row],{})

@@ -6,11 +6,12 @@ from datetime import date
 import json
 from pathlib import Path
 
-from .commercial_brief import load_commercial
+from .commercial_brief import load_commercial, verified_bytes, money, percent
+from .advanced_commercial import calculate
 from .executive_insights import generate
 
 
-def dashboard_payload(manifest, summary, details):
+def dashboard_payload(manifest, summary, details, advanced=None):
     as_of = date.fromisoformat(manifest["as_of"])
     opened = []
     for row in details:
@@ -27,11 +28,48 @@ def dashboard_payload(manifest, summary, details):
     if sum(int(r["minor"]) for r in opened) != summary["open_pipeline_minor_units"]:
         raise ValueError("Dashboard pipeline does not reconcile")
     insights = generate(manifest, summary, details)
+    analysis = None
+    if advanced is not None:
+        analysis = calculate(manifest, summary, details, advanced)
+        total = analysis["open"]["amount_minor_units"]
+        cb = analysis["commit_plus_best_case"]["amount_minor_units"]
+        cur = manifest["currency"]
+        flags = analysis["review_indicators"]
+        new_findings = []
+        for key, title, action in (
+            ("commit_best_case_missing_next_step", "Commit and Best Case follow-up", "Prioritise these opportunities and ask owners to record the next agreed action."),
+            ("missing_next_step", "Missing next steps", "Confirm the next agreed action with opportunity owners; a blank field does not establish inactivity."),
+            ("top_five_open_deals", "Largest-deal exposure", "Review dependencies and closing expectations for the largest open deals.")):
+            g = flags[key]
+            if not g["count"]:
+                continue
+            value = g["amount_minor_units"]
+            share = percent(value, total)
+            context = (f" They represent {percent(value, cb)} of Commit + Best Case value."
+                       if key == "commit_best_case_missing_next_step" else f" They represent {share} of open pipeline.")
+            finding = (f"{g['count']} Commit or Best Case opportunities worth {money(value, cur)} have no recorded next step."
+                       if key == "commit_best_case_missing_next_step" else
+                       f"{g['count']} open opportunities worth {money(value, cur)} have no recorded next step."
+                       if key == "missing_next_step" else
+                       f"The {g['count']} largest open opportunities total {money(value, cur)}.")
+            new_findings.append(dict(code=key, title=title, kind="review", finding=finding+context,
+                recommended_action=action, open_deals=g["count"], amount_minor_units=value,
+                share_of_open_pipeline=share, opportunity_ids=g["opportunity_ids"]))
+        insights["findings"] = new_findings + insights["findings"]
+        # Preserve exact amounts for the browser, including nested groups.
+        def serialize(value):
+            if isinstance(value, dict):
+                return {k: str(v) if k.endswith("minor_units") and v is not None else serialize(v)
+                        for k,v in value.items()}
+            if isinstance(value, list):
+                return [serialize(v) for v in value]
+            return value
+        analysis = serialize(analysis)
     # Keep exact monetary values as strings across the JS boundary.
     for item in insights["findings"]:
         item["amount_minor_units"] = str(item["amount_minor_units"])
     insights["open_pipeline_minor_units"] = str(insights["open_pipeline_minor_units"])
-    return {"insights": insights, "as_of": as_of.isoformat(), "currency": manifest["currency"],
+    return {"advanced": analysis, "insights": insights, "as_of": as_of.isoformat(), "currency": manifest["currency"],
             "records": manifest["records"], "accounts": summary["accounts"],
             "open_rows": opened,
             "closed_counts": {s: summary["status_counts"][s] for s in ("won", "lost")}}
@@ -71,12 +109,16 @@ th{position:sticky;top:0;background:#edf3f8}td.num,th.num{text-align:right;font-
 .insights{margin-bottom:16px}.finding{border-top:1px solid #e5edf2;padding:16px 0}.finding:last-child{padding-bottom:0}
 .finding h3{margin:0 0 4px;font-size:16px}.finding p{margin:6px 0}.finding details{margin-top:10px}
 summary{cursor:pointer;color:#125c69;font-weight:650}summary:focus-visible{outline:2px solid #125c69}
-.finding .tablewrap{max-height:250px;margin-top:8px}.evidence-meta{font-size:12px;color:#576b7d}
+.finding .tablewrap{max-height:250px;margin-top:8px}.evidence-meta{font-size:15px;color:#18283a;background:#edf3f8;padding:10px;border-radius:6px}
+.advanced-panel{margin-bottom:16px}.advanced-panel .kpis{margin-top:12px}.advanced-panel .tablewrap{max-height:none}.advanced-panel h3{margin-top:18px}
 footer{padding:16px 0;font-size:12px;color:#576b7d}
 @media(max-width:850px){.filters,.kpis{grid-template-columns:1fr 1fr}.columns{grid-template-columns:1fr}main{padding:16px}}
 </style></head><body>
 <header><div class="eyebrow">Revenue Intelligence Engine / V2</div><h1>Commercial review</h1><p id="subtitle"></p></header>
 <main><div class="notice"><strong>Synthetic Salesforce demonstration.</strong> Local, read-only snapshot. Open pipeline is not a revenue forecast. No external services are contacted.</div>
+<section class="panel advanced-panel" id="advancedPanel" aria-label="Full snapshot advanced commercial analytics">
+<h2>Commercial intelligence</h2><p class="muted">Full snapshot · unaffected by filters below.</p>
+<div id="advancedContent"></div></section>
 <section class="panel insights" aria-label="Full snapshot executive highlights">
 <h2>Executive highlights</h2><p class="muted">Full snapshot · unaffected by the filters below. Suggested actions are for review; findings may overlap.</p>
 <div id="insights"></div><details><summary>What is not assessed in this snapshot</summary><ul id="unavailable"></ul></details>
@@ -157,7 +199,9 @@ function renderInsights(){
     if(rows.some(r=>!r)||rows.length!==item.open_deals||sum(rows)!==BigInt(item.amount_minor_units)){
       append(disclosure,"p","Evidence could not be reconciled.");continue;
     }
-    append(disclosure,"p","Affected open pipeline: "+money(sum(rows))+" · "+item.share_of_open_pipeline+" of full snapshot.","evidence-meta");
+    const impact=append(disclosure,"p",undefined,"evidence-meta");
+    append(impact,"strong","Affected open pipeline: "+money(sum(rows)));
+    append(impact,"span"," · "+item.share_of_open_pipeline+" of full snapshot.");
     const wrap=append(disclosure,"div",undefined,"tablewrap");
     const table=append(wrap,"table"), head=append(append(table,"thead"),"tr");
     for(const label of ["Opportunity ID","Billing country","Stage","Close date","Amount"])append(head,"th",label);
@@ -170,6 +214,38 @@ function renderInsights(){
   if(!data.insights.findings.length)append(root,"p","No executive findings for the captured open population.");
   for(const note of data.insights.unavailable)append(el("unavailable"),"li",note);
 }
+function renderAdvanced(){
+  const a=data.advanced, root=el("advancedContent");
+  if(!a){append(root,"p","Advanced fields were not captured in this snapshot. Weighted pipeline and closing focus are unavailable.","muted");return}
+  const amount=g=>money(BigInt(g.amount_minor_units));
+  const weighted=g=>g.weighted_minor_units===null?"N/A":money(BigInt(g.weighted_minor_units));
+  const grid=append(root,"div",undefined,"kpis");
+  for(const [label,value,note] of [
+    ["Open pipeline",amount(a.open),a.open.count+" opportunities"],
+    ["Weighted pipeline",weighted(a.open),a.open.probability_covered_count+" of "+a.open.count+" with recorded probability"],
+    ["Commit + Best Case",amount(a.commit_plus_best_case),a.commit_plus_best_case.count+" opportunities"],
+    ["Next 90 days",amount(a.focus_periods.next_90_days_including_today.total),a.focus_periods.next_90_days_including_today.total.count+" opportunities"]]){
+    const box=append(grid,"div",undefined,"kpi");append(box,"small",label);append(box,"strong",value);append(box,"small",note);
+  }
+  function table(title,headers,rows){
+    append(root,"h3",title);
+    const table=append(append(root,"div",undefined,"tablewrap"),"table");
+    const head=append(append(table,"thead"),"tr");
+    headers.forEach(x=>append(head,"th",x));
+    const body=append(table,"tbody");
+    for(const row of rows){const tr=append(body,"tr");row.forEach(x=>append(tr,"td",String(x)))}
+  }
+  const groupRows=groups=>Object.entries(groups).map(([name,g])=>[name,g.count,amount(g),weighted(g)]);
+  table("Forecast composition",["Category","Deals","Open pipeline","Weighted"],groupRows(a.forecast_categories));
+  const names={current_month_remaining:"Current month remaining",next_calendar_month:"Next calendar month",next_90_days_including_today:"Next 90 days (today to day 89)"};
+  table("Closing focus",["Period","Deals","Open pipeline","Commit","Best Case","Weighted"],
+    Object.entries(a.focus_periods).map(([k,v])=>[names[k],v.total.count,amount(v.total),amount(v.forecast_categories.Commit),amount(v.forecast_categories["Best Case"]),weighted(v.total)]));
+  append(root,"p","Focus periods overlap. Do not sum them. Weighted pipeline uses recorded CRM probabilities, not a calibrated revenue forecast.","muted");
+  table("Business classification",["Opportunity type","Deals","Open pipeline","Weighted"],groupRows(a.opportunity_types));
+  const disclosure=append(root,"details");append(disclosure,"summary","Calculation definitions and limitations");
+  const list=append(disclosure,"ul");a.limitations.forEach(x=>append(list,"li",x));
+}
+renderAdvanced();
 renderInsights();
 text("subtitle","Reporting date "+data.as_of+" (GST) · "+data.currency+" · Saved snapshot");
 const ctx=el("context"), won=data.closed_counts.won,lost=data.closed_counts.lost;
@@ -185,7 +261,11 @@ def main():
     parser.add_argument("snapshot", type=Path)
     args = parser.parse_args()
     try:
-        payload = dashboard_payload(*load_commercial(args.snapshot))
+        manifest, summary, details = load_commercial(args.snapshot)
+        advanced = None
+        if "advanced_fields_sha256" in manifest:
+            advanced = json.loads(verified_bytes(args.snapshot, "advanced_fields.json", manifest, "advanced_fields_sha256"))
+        payload = dashboard_payload(manifest, summary, details, advanced)
         path = args.snapshot / "commercial_dashboard.html"
         path.write_text(render_dashboard(payload), encoding="utf-8")
         print("PASS — dashboard generated:", path.resolve())
