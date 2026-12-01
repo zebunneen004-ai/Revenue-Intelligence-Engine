@@ -1,0 +1,5 @@
+comparison,bootstrap_delta_p2_5,bootstrap_delta_p97_5
+observable_large_sample_revenue minus baseline_3_hist_stage_revenue,-232386.1695015395,1458430.507590448
+observable_large_sample_revenue minus candidate_logit_calibrated_revenue,78029.21903645877,1145210.6568384154
+hidden_enriched_proxy_revenue minus baseline_3_hist_stage_revenue,-470373.1480064808,1205379.149509519
+hidden_enriched_proxy_revenue minus candidate_logit_calibrated_revenue,-120545.08730282699,846416.7408414775

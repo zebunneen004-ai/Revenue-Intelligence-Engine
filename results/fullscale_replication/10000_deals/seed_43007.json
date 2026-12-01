@@ -1,0 +1,35 @@
+[
+  {
+    "model": "stage_rate_revenue",
+    "revenue_mae": 813965.0576281752,
+    "relative_mae": 0.07558564480627515,
+    "revenue_rmse": 932353.228101681,
+    "forecast_bias": 406374.11726660706,
+    "n_snapshot_dates": 60,
+    "seed": 43007,
+    "n_opportunities": 10000,
+    "brier": NaN
+  },
+  {
+    "model": "simple_revenue",
+    "revenue_mae": 679862.4058947689,
+    "relative_mae": 0.06313273260014557,
+    "revenue_rmse": 894160.327349353,
+    "forecast_bias": -307883.8305826787,
+    "n_snapshot_dates": 60,
+    "seed": 43007,
+    "n_opportunities": 10000,
+    "brier": 0.09370967264935402
+  },
+  {
+    "model": "rich_revenue",
+    "revenue_mae": 1053387.28394017,
+    "relative_mae": 0.09781864263234749,
+    "revenue_rmse": 1271967.006121748,
+    "forecast_bias": -985584.9223221617,
+    "n_snapshot_dates": 60,
+    "seed": 43007,
+    "n_opportunities": 10000,
+    "brier": 0.0922571874416459
+  }
+]

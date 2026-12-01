@@ -1,0 +1,21 @@
+{
+  "artifact": "Revenue Intelligence Engine \u2014 20k scale-validated synthetic checkpoint",
+  "seed": 2027,
+  "all_results_synthetic": true,
+  "n_generated_opportunities": 20000,
+  "historical_snapshot_rows": 219879,
+  "unit_tests_passed": 10,
+  "qa_errors": 0,
+  "config": "config/scale20k.yaml",
+  "files_sha256": {
+    "src/revenue_engine/snapshots.py": "871cd96e893cc20b20853dcefdb26ac0744582805e7f00a02031608e94b99c55",
+    "src/revenue_engine/qa.py": "e413d04033b8f81200fc4e4f8d7d26ca14afdb67ec4fb4133d83bc346b65d841",
+    "src/revenue_engine/mvp.py": "18c32ff3caebac905995100c23f2a522a4fdb56966abcbace2362c83290162b7",
+    "run_mvp.py": "e4a0b9a3cdaa19517b00bc8729983c9455cff8e8391a5a923df99973524538b6",
+    "config/scale20k.yaml": "986dc217f4c8e89209b87fc78915589343de88f613da323ab9d880999076a06a",
+    "results/mvp_summary.json": "222af2fb962656afb2980b950599dc2d9df805e2b930978d5677376d66ffe83d",
+    "results/mvp_revenue_metrics_60d.csv": "da9172b9892261e02afa1f849a58a2e87570668905e161b09863fc4e5abe7729",
+    "results/scale_comparison_60d.csv": "7313a3b6bcf6b546df99f8fa273760958e57f7981340628286a2e66b4d9cb74d",
+    "docs/scale_validation.md": "e532203289c9bb9ade1587f04ee1cacbdac110f2df0f9ac67422886639c5a55b"
+  }
+}

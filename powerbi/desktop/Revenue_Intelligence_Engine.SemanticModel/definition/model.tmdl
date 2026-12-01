@@ -1,0 +1,27 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-AE
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["FactOpportunitySnapshot","DimDate","DimRegion","DimRep","DimSegment","DimProduct","DimModel"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table FactOpportunitySnapshot
+ref table DateTableTemplate_2d50c86c-a4df-4e99-ab88-92692e6d0e72
+ref table DimDate
+ref table LocalDateTable_ff2502c7-3fa8-4bfd-902d-b42b9d4cfaae
+ref table DimRegion
+ref table DimRep
+ref table DimSegment
+ref table DimProduct
+ref table DimModel
+
+ref cultureInfo en-US
+

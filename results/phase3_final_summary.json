@@ -1,0 +1,30 @@
+{
+  "synthetic_data_only": true,
+  "n_seeds": 20,
+  "n_opportunities_per_seed": 10000,
+  "median_relative_mae_by_model": {
+    "stage_rate_revenue": 0.1123369422111062,
+    "simple_revenue": 0.1045694322104698,
+    "rich_revenue": 0.0995071247793193
+  },
+  "best_seed_counts": {
+    "rich_revenue": 9,
+    "stage_rate_revenue": 6,
+    "simple_revenue": 5
+  },
+  "rich_wins_vs_stage": 13,
+  "rich_wins_vs_simple": 12,
+  "rich_minus_stage_relative_mae": {
+    "comparison": "rich_minus_stage_rate_relative_mae",
+    "n_seeds": 20,
+    "median": -0.00622998895296667,
+    "mean": -0.009734418464954575,
+    "q25": -0.023415001303462454,
+    "q75": 0.0032828068546840172,
+    "fraction_negative": 0.65,
+    "median_bootstrap_ci_low": -0.01719351480139173,
+    "median_bootstrap_ci_high": 0.00134913208305968
+  },
+  "oracle_sample_rows": 1200,
+  "oracle_mc_draws_per_row": 256
+}

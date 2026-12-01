@@ -1,0 +1,111 @@
+table DimDate
+	lineageTag: 8fcae4b5-afad-485b-80d3-78f23ca9eb00
+
+	measure 'Forecast MAE (60D)' = ```
+			
+			AVERAGEX(
+			    ALL('DimDate'[date]),
+			    ABS(
+			        CALCULATE([Selected Model Forecast (60D)])
+			        - CALCULATE([Actual Revenue (60D)])
+			    )
+			)
+			
+			```
+		formatString: "AED "#,0.00;-"AED "#,0.00;"AED "#,0.00
+		lineageTag: a82e6152-68c2-4409-afe1-c81c61bc370a
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-AE"}
+
+	measure 'Forecast Bias (60D)' = ```
+			
+			AVERAGEX(
+			    ALL('DimDate'[date]),
+			    CALCULATE([Forecast Error (AED)])
+			)
+			
+			```
+		formatString: "AED "#,0.00;-"AED "#,0.00;"AED "#,0.00
+		lineageTag: dda44bd8-bf99-4bf4-8d7a-0de11d662275
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-AE"}
+
+	measure 'Pipeline Value (Snapshot)' = ```
+			
+			VAR SelectedSnapshot =
+			    MAX('DimDate'[date])
+			RETURN
+			CALCULATE(
+			    SUM('FactOpportunitySnapshot'[amount]),
+			    KEEPFILTERS(
+			        'FactOpportunitySnapshot'[snapshot_date]
+			            = SelectedSnapshot
+			    )
+			)
+			
+			```
+		formatString: "AED "#,0.00;-"AED "#,0.00;"AED "#,0.00
+		lineageTag: 10acbcd2-1abd-4ae8-998a-d9d54d2c7709
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+
+	/// Distinct open opportunities present at the latest date within the active date filter.
+	measure 'Snapshot Opportunity Count' = ```
+		VAR SnapshotDate = MAX('DimDate'[date])
+		RETURN CALCULATE(
+		    DISTINCTCOUNT('FactOpportunitySnapshot'[opportunity_id]),
+		    KEEPFILTERS('FactOpportunitySnapshot'[snapshot_date] = SnapshotDate)
+		)
+		```
+		formatString: #,0
+		lineageTag: f3c509a2-2c72-4612-b8ce-4e12c25db562
+
+	/// Value of opportunities aged at least 90 days in the current sales stage at one snapshot.
+	measure 'Aged Pipeline Value (90D)' = ```
+		CALCULATE(
+		    [Pipeline Value (Snapshot)],
+		    KEEPFILTERS('FactOpportunitySnapshot'[stage_age_days] >= 90)
+		)
+		```
+		formatString: "AED "#,0;-"AED "#,0;"AED "#,0
+		lineageTag: 3a30b87a-b480-4d55-ad5f-30aa5de2610c
+
+	/// Share of the latest-snapshot pipeline that has spent at least 90 days in stage.
+	measure 'Aged Pipeline Share (90D)' = ```
+		DIVIDE([Aged Pipeline Value (90D)], [Pipeline Value (Snapshot)])
+		```
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 3cf48369-3772-406e-8677-d1235b12632a
+
+
+	column date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 87180a9f-aba8-4d98-ad6f-d0c1e27aa8b5
+		summarizeBy: none
+		sourceColumn: date
+
+		variation Variation
+			isDefault
+			relationship: fe8bb3ee-8968-4b0b-be44-1d979a01d5af
+			defaultHierarchy: LocalDateTable_ff2502c7-3fa8-4bfd-902d-b42b9d4cfaae.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition DimDate = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("__REVENUE_DATA__/DimDate.csv"),[Delimiter=",", Columns=1, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"date", type date}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

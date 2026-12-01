@@ -1,0 +1,22 @@
+seed: 2027
+simulation:
+  start_date: '2023-01-01'
+  end_date: '2026-12-31'
+  n_accounts: 1200
+  n_reps: 18
+  n_opportunities: 5000
+  regime_shift_enabled: true
+  regime_shift_date: '2025-07-01'
+  regime_post_conversion_multiplier: 0.82
+  regime_post_cycle_multiplier: 1.22
+  activity_missing_base: 0.18
+  close_date_revision_probability: 0.55
+  amount_revision_probability: 0.30
+  stages: ['Prospect','Develop','Propose','Contract']
+  regions: ['UAE','Saudi Arabia','Qatar','Kuwait','Bahrain','Oman']
+  segments: ['SMB','Mid-Market','Enterprise']
+  industries: ['Technology','Financial Services','Professional Services','Industrial','Logistics','Healthcare']
+  products: ['Core Platform','Analytics','Risk','Workflow']
+output:
+  bronze_dir: 'data/bronze_shift'
+  clean_dir: 'data/clean_shift'

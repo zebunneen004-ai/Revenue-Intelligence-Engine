@@ -1,0 +1,3 @@
+model,brier,log_loss
+baseline_5_stage_age_logit,0.0972282333365901,0.3207129909875937
+candidate_logit_calibrated,0.0945708923339558,0.3110609819893886

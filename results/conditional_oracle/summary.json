@@ -1,0 +1,42 @@
+{
+  "scope": "Sampled open opportunity-snapshots from the 20k synthetic test universe; CONDITIONAL Monte Carlo, NOT a full-universe revenue-MAE oracle.",
+  "sampled_rows": 1200,
+  "selected_dates": [
+    "2025-08-08 00:00:00",
+    "2025-12-19 00:00:00",
+    "2026-05-08 00:00:00",
+    "2026-09-25 00:00:00"
+  ],
+  "mc_per_row": 256,
+  "seed": 917,
+  "metrics": {
+    "oracle_state_mc_brier": 0.08795974731445312,
+    "candidate_brier_same_rows": 0.10107286951152666,
+    "simple_brier_same_rows": 0.10401784082531584,
+    "observable_large_sample_prob_brier_same_rows": 0.09937739771655485,
+    "hidden_enriched_proxy_prob_brier_same_rows": 0.08975594756576716
+  },
+  "paired_deal_bootstrap_brier_differences": {
+    "oracle_minus_candidate_logit_calibrated_prob": {
+      "point": -0.013113122197073543,
+      "p2_5": -0.019121656079795938,
+      "p97_5": -0.007446950812992765
+    },
+    "oracle_minus_baseline_5_stage_age_logit_prob": {
+      "point": -0.016058093510862723,
+      "p2_5": -0.022780006157147262,
+      "p97_5": -0.010045128574710368
+    },
+    "oracle_minus_observable_large_sample_prob": {
+      "point": -0.011417650402101728,
+      "p2_5": -0.017253558197543407,
+      "p97_5": -0.005704396321609821
+    },
+    "oracle_minus_hidden_enriched_proxy_prob": {
+      "point": -0.0017962002513140368,
+      "p2_5": -0.004240212345531576,
+      "p97_5": 0.0006885114989695889
+    }
+  },
+  "limitations": "Monte Carlo error and finite sample; the expected won revenue is not the MAE-optimal forecast; oracle journal never enters clean CRM tables."
+}

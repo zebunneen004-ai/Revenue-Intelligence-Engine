@@ -1,0 +1,122 @@
+[
+  {
+    "seed": 31001,
+    "n_opportunities": 2000,
+    "train_rows": 11288,
+    "calibration_rows": 2001
+  },
+  {
+    "seed": 31002,
+    "n_opportunities": 2000,
+    "train_rows": 11414,
+    "calibration_rows": 2333
+  },
+  {
+    "seed": 31003,
+    "n_opportunities": 2000,
+    "train_rows": 10755,
+    "calibration_rows": 1741
+  },
+  {
+    "seed": 31004,
+    "n_opportunities": 2000,
+    "train_rows": 10379,
+    "calibration_rows": 2226
+  },
+  {
+    "seed": 31005,
+    "n_opportunities": 2000,
+    "train_rows": 10950,
+    "calibration_rows": 2408
+  },
+  {
+    "seed": 31006,
+    "n_opportunities": 2000,
+    "train_rows": 10988,
+    "calibration_rows": 2177
+  },
+  {
+    "seed": 31007,
+    "n_opportunities": 2000,
+    "train_rows": 10795,
+    "calibration_rows": 2047
+  },
+  {
+    "seed": 31008,
+    "n_opportunities": 2000,
+    "train_rows": 10654,
+    "calibration_rows": 2240
+  },
+  {
+    "seed": 31009,
+    "n_opportunities": 2000,
+    "train_rows": 11016,
+    "calibration_rows": 2026
+  },
+  {
+    "seed": 31010,
+    "n_opportunities": 2000,
+    "train_rows": 11149,
+    "calibration_rows": 2037
+  },
+  {
+    "seed": 31011,
+    "n_opportunities": 2000,
+    "train_rows": 10683,
+    "calibration_rows": 1915
+  },
+  {
+    "seed": 31012,
+    "n_opportunities": 2000,
+    "train_rows": 10892,
+    "calibration_rows": 2277
+  },
+  {
+    "seed": 31013,
+    "n_opportunities": 2000,
+    "train_rows": 10987,
+    "calibration_rows": 2140
+  },
+  {
+    "seed": 31014,
+    "n_opportunities": 2000,
+    "train_rows": 10810,
+    "calibration_rows": 2279
+  },
+  {
+    "seed": 31015,
+    "n_opportunities": 2000,
+    "train_rows": 10597,
+    "calibration_rows": 2223
+  },
+  {
+    "seed": 31016,
+    "n_opportunities": 2000,
+    "train_rows": 11595,
+    "calibration_rows": 1928
+  },
+  {
+    "seed": 31017,
+    "n_opportunities": 2000,
+    "train_rows": 10606,
+    "calibration_rows": 2004
+  },
+  {
+    "seed": 31018,
+    "n_opportunities": 2000,
+    "train_rows": 11012,
+    "calibration_rows": 2304
+  },
+  {
+    "seed": 31019,
+    "n_opportunities": 2000,
+    "train_rows": 11539,
+    "calibration_rows": 2304
+  },
+  {
+    "seed": 31020,
+    "n_opportunities": 2000,
+    "train_rows": 11210,
+    "calibration_rows": 1977
+  }
+]

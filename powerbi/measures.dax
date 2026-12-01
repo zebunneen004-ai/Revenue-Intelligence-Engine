@@ -1,0 +1,76 @@
+-- Revenue Intelligence Engine / synthetic forecasting output / 60-day horizon
+-- Create these as SEPARATE measures in Power BI Desktop.
+-- DimModel is a disconnected single-selection table.
+-- Never sum forecast or actual across weeks: opportunities repeat each week.
+
+-- A. Expected revenue for the current filter context, typically one weekly date.
+Forecast AED =
+VAR SelectedModel = SELECTEDVALUE(DimModel[model_name], "Rich CRM logistic")
+RETURN
+SWITCH(
+    SelectedModel,
+    "Raw in-window pipeline", SUM(FactOpportunitySnapshot[baseline_1_raw_inwindow_revenue]),
+    "Fixed stage weighting", SUM(FactOpportunitySnapshot[baseline_2_stage_weighted_revenue]),
+    "Historical stage rates", SUM(FactOpportunitySnapshot[baseline_3_hist_stage_revenue]),
+    "Forecast category", SUM(FactOpportunitySnapshot[baseline_4_forecast_category_revenue]),
+    "Simple logistic", SUM(FactOpportunitySnapshot[baseline_5_stage_age_logit_revenue]),
+    "Rich CRM logistic", SUM(FactOpportunitySnapshot[candidate_logit_calibrated_revenue]),
+    BLANK()
+)
+
+Actual Won Revenue AED =
+SUM(FactOpportunitySnapshot[realized_revenue_60])
+
+Forecast Bias AED =
+[Forecast AED] - [Actual Won Revenue AED]
+
+Absolute Forecast Error AED =
+ABS([Forecast Bias AED])
+
+-- B. Single-snapshot executive cards, preventing inadvertent summation over time.
+Current Snapshot Forecast AED =
+IF(HASONEVALUE(DimDate[date]), [Forecast AED], BLANK())
+
+Current Snapshot Actual AED =
+IF(HASONEVALUE(DimDate[date]), [Actual Won Revenue AED], BLANK())
+
+Current Snapshot Pipeline AED =
+IF(HASONEVALUE(DimDate[date]), SUM(FactOpportunitySnapshot[amount]), BLANK())
+
+Current Snapshot Open Deals =
+IF(HASONEVALUE(DimDate[date]), DISTINCTCOUNT(FactOpportunitySnapshot[opportunity_id]), BLANK())
+
+Current Snapshot At Risk Deals =
+IF(HASONEVALUE(DimDate[date]), CALCULATE(DISTINCTCOUNT(FactOpportunitySnapshot[opportunity_id]), FactOpportunitySnapshot[stage_age_days] >= 90), BLANK())
+
+-- C. Correct aggregated metrics: first form per-snapshot error, then average.
+Revenue MAE AED =
+AVERAGEX(
+    VALUES(DimDate[date]),
+    ABS(CALCULATE([Forecast AED]) - CALCULATE([Actual Won Revenue AED]))
+)
+
+Mean Weekly Revenue AED =
+AVERAGEX(VALUES(DimDate[date]), CALCULATE([Actual Won Revenue AED]))
+
+Relative Revenue MAE =
+DIVIDE([Revenue MAE AED], [Mean Weekly Revenue AED])
+
+Mean Forecast Bias AED =
+AVERAGEX(VALUES(DimDate[date]), CALCULATE([Forecast Bias AED]))
+
+-- D. Probability quality exists ONLY for the simple and rich calibrated model.
+-- It is deliberately blank for raw/weighted/revenue-only baselines.
+Deal Level Brier =
+VAR SelectedModel = SELECTEDVALUE(DimModel[model_name], "Rich CRM logistic")
+RETURN
+SWITCH(
+    SelectedModel,
+    "Simple logistic",
+        AVERAGEX(FactOpportunitySnapshot,
+            POWER(FactOpportunitySnapshot[won_within_60] - FactOpportunitySnapshot[baseline_5_stage_age_logit_prob], 2)),
+    "Rich CRM logistic",
+        AVERAGEX(FactOpportunitySnapshot,
+            POWER(FactOpportunitySnapshot[won_within_60] - FactOpportunitySnapshot[candidate_logit_calibrated_prob], 2)),
+    BLANK()
+)

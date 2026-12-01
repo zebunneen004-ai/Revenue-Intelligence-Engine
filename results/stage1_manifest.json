@@ -1,0 +1,98 @@
+{
+  "seed": 2027,
+  "config": "config/scale20k.yaml",
+  "bronze": [
+    {
+      "file": "data/bronze/accounts.csv",
+      "rows": 1200,
+      "sha256": "3e2fdbe810e45e82a0f26459738bf4293595b511bf521a1088820ac088cf89ee"
+    },
+    {
+      "file": "data/bronze/reps.csv",
+      "rows": 18,
+      "sha256": "c9ed5c020caaa72da5612afaf2f09d77c0cf59e14ff1d2d2c8e2cbdcfeb3cf54"
+    },
+    {
+      "file": "data/bronze/opportunities.csv",
+      "rows": 20000,
+      "sha256": "aaff4023849b3381f1a60a7a975855d4522e31301fd5a55a2f1058caf2aa10b6"
+    },
+    {
+      "file": "data/bronze/stage_history.csv",
+      "rows": 103291,
+      "sha256": "5f666b8971a76922892a60f97459f66ed725af0183847c478d4d810f88ae5599"
+    },
+    {
+      "file": "data/bronze/activities.csv",
+      "rows": 148406,
+      "sha256": "ce8d9d8b09c449a445abc8f9ecc008657a428d863e047471780e6856ab5a4fcc"
+    },
+    {
+      "file": "data/bronze/amount_history.csv",
+      "rows": 33319,
+      "sha256": "a8124cef9141511a0f0f67c729bf0425362c91a5f98205f411c2560fcae8176d"
+    },
+    {
+      "file": "data/bronze/close_date_history.csv",
+      "rows": 35139,
+      "sha256": "949a136ee8d5256060e624831c7eba15fc3c9bd6d0e0fa7a32bb10f0f2958862"
+    },
+    {
+      "file": "data/bronze/forecast_history.csv",
+      "rows": 84494,
+      "sha256": "b7b1f4eac3eef1b21feb2ec8ac9b75d180ee727fe37116d6e990c1f55462a097"
+    },
+    {
+      "file": "data/bronze/ground_truth.csv",
+      "rows": 20000,
+      "sha256": "61a367e8ecb47cad2ec3e2f6ffbc311dd584c710a7d6c984ed5b9cf69170e17a"
+    },
+    {
+      "file": "data/bronze/oracle_state_history.csv",
+      "rows": 84494,
+      "sha256": "1adf794afca4ef4f83d8cd61e3efa1d182f81ea015d8312ba9a2b20ff0e5b0e7"
+    }
+  ],
+  "clean": [
+    {
+      "file": "data/clean/accounts.csv",
+      "rows": 1200,
+      "sha256": "3e2fdbe810e45e82a0f26459738bf4293595b511bf521a1088820ac088cf89ee"
+    },
+    {
+      "file": "data/clean/reps.csv",
+      "rows": 18,
+      "sha256": "c9ed5c020caaa72da5612afaf2f09d77c0cf59e14ff1d2d2c8e2cbdcfeb3cf54"
+    },
+    {
+      "file": "data/clean/opportunities.csv",
+      "rows": 20000,
+      "sha256": "aaff4023849b3381f1a60a7a975855d4522e31301fd5a55a2f1058caf2aa10b6"
+    },
+    {
+      "file": "data/clean/stage_history.csv",
+      "rows": 103291,
+      "sha256": "5f666b8971a76922892a60f97459f66ed725af0183847c478d4d810f88ae5599"
+    },
+    {
+      "file": "data/clean/activities.csv",
+      "rows": 148406,
+      "sha256": "ce8d9d8b09c449a445abc8f9ecc008657a428d863e047471780e6856ab5a4fcc"
+    },
+    {
+      "file": "data/clean/amount_history.csv",
+      "rows": 33319,
+      "sha256": "a8124cef9141511a0f0f67c729bf0425362c91a5f98205f411c2560fcae8176d"
+    },
+    {
+      "file": "data/clean/close_date_history.csv",
+      "rows": 35139,
+      "sha256": "949a136ee8d5256060e624831c7eba15fc3c9bd6d0e0fa7a32bb10f0f2958862"
+    },
+    {
+      "file": "data/clean/forecast_history.csv",
+      "rows": 84494,
+      "sha256": "b7b1f4eac3eef1b21feb2ec8ac9b75d180ee727fe37116d6e990c1f55462a097"
+    }
+  ]
+}

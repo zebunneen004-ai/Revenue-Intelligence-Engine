@@ -1,0 +1,96 @@
+{
+  "horizon_days": 60,
+  "all_results_are_on_synthetic_data": true,
+  "probability_bootstrap": [
+    {
+      "metric": "brier",
+      "delta_definition": "candidate - baseline5; negative favors candidate",
+      "mean_delta": -0.0018215422523169113,
+      "median_delta": -0.0018158462903511974,
+      "p2_5": -0.002595257590489881,
+      "p97_5": -0.0010266967606701852,
+      "fraction_candidate_better": 1.0
+    },
+    {
+      "metric": "logloss",
+      "delta_definition": "candidate - baseline5; negative favors candidate",
+      "mean_delta": -0.007088713738046244,
+      "median_delta": -0.007091719181702566,
+      "p2_5": -0.00948470775779084,
+      "p97_5": -0.004638827578088348,
+      "fraction_candidate_better": 1.0
+    }
+  ],
+  "revenue_error_decomposition": [
+    {
+      "model": "baseline_3_hist_stage_revenue",
+      "mae": 1612130.022473682,
+      "bias": 574.5269862836848,
+      "error_sd": 1891358.6828407587,
+      "rmse": 1875531.223267807,
+      "underforecast_fraction": 0.4666666666666667,
+      "overforecast_fraction": 0.5333333333333333
+    },
+    {
+      "model": "baseline_5_stage_age_logit_revenue",
+      "mae": 1723150.413271598,
+      "bias": -957520.3468345363,
+      "error_sd": 1897855.4444961974,
+      "rmse": 2111556.1989527834,
+      "underforecast_fraction": 0.6666666666666666,
+      "overforecast_fraction": 0.3333333333333333
+    },
+    {
+      "model": "candidate_logit_calibrated_revenue",
+      "mae": 1722285.0748109326,
+      "bias": -1056991.8027932995,
+      "error_sd": 1873200.878703345,
+      "rmse": 2137201.872608426,
+      "underforecast_fraction": 0.7,
+      "overforecast_fraction": 0.3
+    }
+  ],
+  "revenue_weighted_brier": {
+    "baseline5": 0.09996970684652408,
+    "candidate": 0.09789189563073057
+  },
+  "won_revenue_concentration": {
+    "top_1pct_share": 0.10568403797178952,
+    "top_5pct_share": 0.27635322433656506,
+    "top_10pct_share": 0.410942314597846,
+    "top_20pct_share": 0.5874498484791671,
+    "n_unique_won_deals": 1868,
+    "won_amount_p50": 54400.990000000005,
+    "won_amount_p90": 215567.23799999987,
+    "won_amount_p95": 298494.0784999998,
+    "won_amount_p99": 559356.1798999963,
+    "won_amount_max": 1500505.68
+  },
+  "constant_amount_sensitivity": [
+    {
+      "model": "baseline_3_hist_stage_revenue",
+      "main_mae": 1612130.022473682,
+      "constant_amount_mae": 1615332.6129736821,
+      "mae_change_when_amounts_frozen": 3202.590500000166,
+      "main_bias": 574.5269862836848,
+      "constant_amount_bias": -5922.059180382732
+    },
+    {
+      "model": "baseline_5_stage_age_logit_revenue",
+      "main_mae": 1723150.413271598,
+      "constant_amount_mae": 1741919.5829325248,
+      "mae_change_when_amounts_frozen": 18769.169660926796,
+      "main_bias": -957520.3468345363,
+      "constant_amount_bias": -964016.9330012029
+    },
+    {
+      "model": "candidate_logit_calibrated_revenue",
+      "main_mae": 1722285.0748109326,
+      "constant_amount_mae": 1735716.51771972,
+      "mae_change_when_amounts_frozen": 13431.442908787401,
+      "main_bias": -1056991.8027932995,
+      "constant_amount_bias": -1063488.388959966
+    }
+  ],
+  "interpretation_guardrail": "Do not claim the candidate has better probability predictions unless the paired clustered bootstrap interval for the score difference excludes zero in the favorable direction."
+}
