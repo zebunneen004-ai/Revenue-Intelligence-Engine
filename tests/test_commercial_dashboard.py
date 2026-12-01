@@ -15,6 +15,13 @@ def test_payload_exact_and_open_only():
     assert p["open_rows"][0]["minor"] == "10001"
     assert p["open_rows"][0]["days"] == 30
     assert p["closed_counts"] == {"won":1,"lost":0}
+    findings = {f["code"]:f for f in p["insights"]["findings"]}
+    assert findings["missing_type"]["amount_minor_units"] == "10001"
+    assert findings["near_term"]["opportunity_ids"] == ["x"]
+    assert findings["near_term"]["open_deals"] == 1
+    assert all(set(f["opportunity_ids"]) <= {"x"} for f in findings.values())
+    assert p["insights"]["open_pipeline_minor_units"] == "10001"
+    assert "Full snapshot" in render_dashboard(p)
     with pytest.raises(ValueError, match="reconcile"):
         dashboard_payload(m,dict(s,open_pipeline_minor_units=10002),[row])
 
