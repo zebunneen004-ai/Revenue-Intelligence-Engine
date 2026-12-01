@@ -34,7 +34,7 @@ def validate_origin(value: str) -> str:
     return value
 
 
-def request_json(url, *, form=None, token=None):
+def request_json(url, *, form=None, token=None, parse_float=float):
     headers = {"Accept": "application/json"}
     body = None
     if form is not None:
@@ -45,7 +45,7 @@ def request_json(url, *, form=None, token=None):
     request = Request(url, data=body, headers=headers, method="POST" if body is not None else "GET")
     try:
         with build_opener(NoRedirect()).open(request, timeout=30) as response:
-            return json.load(response)
+            return json.load(response, parse_float=parse_float)
     except HTTPError as exc:
         raise SalesforceError(f"Salesforce HTTP {exc.code}; check app, permissions and credentials") from None
     except (URLError, TimeoutError, ValueError, OSError):
