@@ -23,3 +23,11 @@ is assigned with textContent. Browser behavior still requires a manual
 acceptance check; the Python tests check payload and escaping, not actual
 browser execution. This is a first interface milestone, not a deployed
 multiuser app or an AI assistant. No real company data is supported.
+
+The executive highlights section is generated directly from the same verified
+snapshot (not a separately cached insights file). It is explicitly unfiltered;
+the review priorities and opportunity table below the filters remain filtered.
+Each finding has expandable evidence with exact amounts and IDs; the browser
+checks its evidence count and value. Empty selections display N/A for missing
+classification rather than 0/0. This remains a deterministic offline report;
+weekly commentary, LLM and predictive risk are not implemented by this change.

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from .commercial_brief import load_commercial
+from .executive_insights import generate
 
 
 def dashboard_payload(manifest, summary, details):
@@ -25,7 +26,12 @@ def dashboard_payload(manifest, summary, details):
         })
     if sum(int(r["minor"]) for r in opened) != summary["open_pipeline_minor_units"]:
         raise ValueError("Dashboard pipeline does not reconcile")
-    return {"as_of": as_of.isoformat(), "currency": manifest["currency"],
+    insights = generate(manifest, summary, details)
+    # Keep exact monetary values as strings across the JS boundary.
+    for item in insights["findings"]:
+        item["amount_minor_units"] = str(item["amount_minor_units"])
+    insights["open_pipeline_minor_units"] = str(insights["open_pipeline_minor_units"])
+    return {"insights": insights, "as_of": as_of.isoformat(), "currency": manifest["currency"],
             "records": manifest["records"], "accounts": summary["accounts"],
             "open_rows": opened,
             "closed_counts": {s: summary["status_counts"][s] for s in ("won", "lost")}}
@@ -62,11 +68,19 @@ h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:12px 0 4px}
 .tablewrap{overflow:auto;max-height:440px}table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:left;border-bottom:1px solid #e5edf2;padding:9px;white-space:nowrap}
 th{position:sticky;top:0;background:#edf3f8}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.insights{margin-bottom:16px}.finding{border-top:1px solid #e5edf2;padding:16px 0}.finding:last-child{padding-bottom:0}
+.finding h3{margin:0 0 4px;font-size:16px}.finding p{margin:6px 0}.finding details{margin-top:10px}
+summary{cursor:pointer;color:#125c69;font-weight:650}summary:focus-visible{outline:2px solid #125c69}
+.finding .tablewrap{max-height:250px;margin-top:8px}.evidence-meta{font-size:12px;color:#576b7d}
 footer{padding:16px 0;font-size:12px;color:#576b7d}
 @media(max-width:850px){.filters,.kpis{grid-template-columns:1fr 1fr}.columns{grid-template-columns:1fr}main{padding:16px}}
 </style></head><body>
 <header><div class="eyebrow">Revenue Intelligence Engine / V2</div><h1>Commercial review</h1><p id="subtitle"></p></header>
 <main><div class="notice"><strong>Synthetic Salesforce demonstration.</strong> Local, read-only snapshot. Open pipeline is not a revenue forecast. No external services are contacted.</div>
+<section class="panel insights" aria-label="Full snapshot executive highlights">
+<h2>Executive highlights</h2><p class="muted">Full snapshot · unaffected by the filters below. Suggested actions are for review; findings may overlap.</p>
+<div id="insights"></div><details><summary>What is not assessed in this snapshot</summary><ul id="unavailable"></ul></details>
+</section>
 <section class="panel filters" aria-label="Filter open opportunities">
 <div><label for="market">Billing country</label><select id="market"></select></div>
 <div><label for="stage">Sales stage</label><select id="stage"></select></div>
@@ -81,7 +95,7 @@ footer{padding:16px 0;font-size:12px;color:#576b7d}
 </section>
 <div class="columns"><section class="panel"><h2>Open pipeline by billing country</h2><div id="markets"></div></section>
 <section class="panel"><h2>Open pipeline by stage</h2><div id="stages"></div></section></div>
-<div class="columns"><section class="panel"><h2>Review priorities</h2><div id="risks"></div><small>Flags are review signals, not estimated losses.</small></section>
+<div class="columns"><section class="panel"><h2>Review priorities (filtered)</h2><div id="risks"></div><small>Flags are review signals, not estimated losses.</small></section>
 <section class="panel"><h2>Capture context (not filtered)</h2><div id="context"></div><small>Win rate covers all captured closed records, not a period-specific cohort.</small><button id="reset">Reset filters</button></section></div>
 <section class="panel"><h2>Opportunity evidence</h2><p class="muted">Filtered open records, largest amount first. IDs are local synthetic CRM identifiers.</p>
 <div class="tablewrap"><table><thead><tr><th>Opportunity ID</th><th>Country</th><th>Stage</th><th>Category</th><th>Type</th><th>Close date</th><th class="num">Amount</th></tr></thead><tbody id="rows"></tbody></table></div></section>
@@ -118,17 +132,45 @@ function render(){
   const near=rows.filter(r=>r.days>=0&&r.days<=60), missing=rows.filter(r=>r.type==="(Not set)"), overdue=rows.filter(r=>r.days<0);
   text("pipeline",money(sum(rows)));text("count",rows.length);
   text("near",money(sum(near)));text("nearCount",near.length+" deals scheduled");
-  text("missing",missing.length+" / "+rows.length);text("missingValue",money(sum(missing))+" affected");
+  text("missing",rows.length?missing.length+" / "+rows.length:"N/A");text("missingValue",rows.length?money(sum(missing))+" affected":"No matching opportunities");
   bars("markets",rows,"market");bars("stages",rows,"stage");
   const risks=el("risks");risks.replaceChildren();
+  if(!rows.length){append(risks,"p","No matching opportunities to review.","muted");}
+  else {
   append(risks,"p",missing.length+" open deals lack an opportunity type. Confirm classifications before New Business reporting.");
   append(risks,"p",overdue.length+" open deals have a past close date ("+money(sum(overdue))+"). Review dates.");
   append(risks,"p",new Set(rows.map(r=>r.owner)).size+" distinct owner IDs; "+new Set(rows.map(r=>r.category)).size+" forecast categories in the selection.");
+  }
   const body=el("rows");body.replaceChildren();
   const sorted=rows.slice().sort((a,b)=>BigInt(a.minor)===BigInt(b.minor)?a.id.localeCompare(b.id):BigInt(a.minor)>BigInt(b.minor)?-1:1);
   for(const r of sorted){const tr=append(body,"tr");for(const f of ["id","market","stage","category","type","close"])append(tr,"td",r[f]);append(tr,"td",money(BigInt(r.minor)),"num")}
   if(!rows.length){const tr=append(body,"tr");append(tr,"td","No matching opportunities.").colSpan=7}
 }
+function renderInsights(){
+  const root=el("insights"), byId=new Map(data.open_rows.map(r=>[r.id,r]));
+  for(const item of data.insights.findings){
+    const article=append(root,"article",undefined,"finding");
+    append(article,"h3",item.title);append(article,"p",item.finding);
+    const action=append(article,"p");append(action,"strong","Suggested action: ");append(action,"span",item.recommended_action);
+    const disclosure=append(article,"details");append(disclosure,"summary","View evidence · "+item.open_deals+" opportunities");
+    const rows=item.opportunity_ids.map(id=>byId.get(id));
+    if(rows.some(r=>!r)||rows.length!==item.open_deals||sum(rows)!==BigInt(item.amount_minor_units)){
+      append(disclosure,"p","Evidence could not be reconciled.");continue;
+    }
+    append(disclosure,"p","Affected open pipeline: "+money(sum(rows))+" · "+item.share_of_open_pipeline+" of full snapshot.","evidence-meta");
+    const wrap=append(disclosure,"div",undefined,"tablewrap");
+    const table=append(wrap,"table"), head=append(append(table,"thead"),"tr");
+    for(const label of ["Opportunity ID","Billing country","Stage","Close date","Amount"])append(head,"th",label);
+    const body=append(table,"tbody");
+    for(const r of rows.slice().sort((a,b)=>BigInt(a.minor)===BigInt(b.minor)?a.id.localeCompare(b.id):BigInt(a.minor)>BigInt(b.minor)?-1:1)){
+      const tr=append(body,"tr");for(const f of ["id","market","stage","close"])append(tr,"td",r[f]);
+      append(tr,"td",money(BigInt(r.minor)),"num");
+    }
+  }
+  if(!data.insights.findings.length)append(root,"p","No executive findings for the captured open population.");
+  for(const note of data.insights.unavailable)append(el("unavailable"),"li",note);
+}
+renderInsights();
 text("subtitle","Reporting date "+data.as_of+" (GST) · "+data.currency+" · Saved snapshot");
 const ctx=el("context"), won=data.closed_counts.won,lost=data.closed_counts.lost;
 append(ctx,"p",data.accounts+" captured accounts · "+data.records+" opportunities across all statuses.");
