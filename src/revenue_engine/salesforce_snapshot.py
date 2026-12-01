@@ -55,7 +55,9 @@ def query_all(origin, token, soql, *, transport):
 
 
 def capture(origin, key, secret, currency, *, single_currency_confirmed=False,
-            transport=partial(request_json, parse_float=Decimal), include_commercial=False):
+            transport=partial(request_json, parse_float=Decimal), include_commercial=False, include_advanced=False):
+    if include_advanced and not include_commercial:
+        raise ValueError("Advanced capture requires commercial capture")
     origin = validate_origin(origin)
     if currency not in CURRENCIES:
         raise ValueError("Unsupported currency")
@@ -73,12 +75,13 @@ def capture(origin, key, secret, currency, *, single_currency_confirmed=False,
     if any(meta.get(k) is not False for k in ("createable", "updateable", "deletable")):
         raise SalesforceError("Opportunity write permissions present or unverified")
     names = {f.get("name") for f in meta.get("fields", [])}
-    if not set(QUERY_FIELDS) <= names:
+    requested = QUERY_FIELDS + (("Probability", "NextStep") if include_advanced else ())
+    if not set(requested) <= names:
         raise SalesforceError("Required Opportunity fields unavailable")
     currency_field = "CurrencyIsoCode" in names
     if not currency_field and not single_currency_confirmed:
         raise SalesforceError("Confirm organization single currency before export")
-    fields = QUERY_FIELDS + (("CurrencyIsoCode",) if currency_field else ())
+    fields = requested + (("CurrencyIsoCode",) if currency_field else ())
     soql = "SELECT " + ", ".join(fields) + " FROM Opportunity WHERE Name LIKE 'SYN - %' ORDER BY Id"
     records = query_all(origin, token, soql, transport=transport)
     accounts = None
@@ -125,11 +128,16 @@ def capture(origin, key, secret, currency, *, single_currency_confirmed=False,
     if include_commercial:
         from .salesforce_commercial import enrich
         details, summary = enrich(records, accounts, snap)
+        if include_advanced:
+            from .advanced_commercial import extract_fields
+            return rows, manifest, details, summary, extract_fields(records)
         return rows, manifest, details, summary
     return rows, manifest
 
 
-def save_snapshot(rows, manifest, *, root=Path("build") / "salesforce_snapshots", commercial=None):
+def save_snapshot(rows, manifest, *, root=Path("build") / "salesforce_snapshots", commercial=None, advanced=None):
+    if advanced is not None and commercial is None:
+        raise ValueError("Advanced data requires commercial data")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     out = root / stamp
     out.mkdir(parents=True, exist_ok=False)
@@ -151,6 +159,10 @@ def save_snapshot(rows, manifest, *, root=Path("build") / "salesforce_snapshots"
         summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
         manifest.update(commercial_details_sha256=hashlib.sha256(detail_path.read_bytes()).hexdigest(),
                         commercial_summary_sha256=hashlib.sha256(summary_path.read_bytes()).hexdigest())
+    if advanced is not None:
+        advanced_path = out / "advanced_fields.json"
+        advanced_path.write_text(json.dumps(advanced, indent=2) + "\n", encoding="utf-8")
+        manifest["advanced_fields_sha256"] = hashlib.sha256(advanced_path.read_bytes()).hexdigest()
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return out
 
