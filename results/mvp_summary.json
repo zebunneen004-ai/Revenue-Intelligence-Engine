@@ -1,0 +1,96 @@
+{
+  "horizon_days": 60,
+  "snapshot_counts": {
+    "calibration": 13,
+    "test": 60,
+    "train": 57,
+    "validation": 17
+  },
+  "row_counts": {
+    "calibration": 20955,
+    "test": 89939,
+    "train": 83782,
+    "validation": 25203
+  },
+  "positive_rates": {
+    "calibration": 0.1537580529706514,
+    "test": 0.15484939792526045,
+    "train": 0.1650593206177938,
+    "validation": 0.14756179819862714
+  },
+  "baseline_3_train_stage_rates": {
+    "Contract": 0.7205074796440069,
+    "Develop": 0.12875247672810197,
+    "Propose": 0.35927358552415917,
+    "Prospect": 0.030137811994849172
+  },
+  "baseline_5_C": 0.1,
+  "candidate_C": 10.0,
+  "validation_brier_candidate_raw": 0.09153528941666329,
+  "best_test_revenue_model": "baseline_3_hist_stage_revenue",
+  "best_test_revenue_mae": 1612130.0224736824,
+  "candidate_vs_best_baseline_relative_mae_change": -0.06832888836610476,
+  "test_revenue_metrics": [
+    {
+      "model": "baseline_1_raw_inwindow_revenue",
+      "revenue_mae": 30633668.307333335,
+      "relative_mae": 1.3817393838643124,
+      "revenue_rmse": 30784790.521487746,
+      "forecast_bias": 30633668.307333335,
+      "n_snapshot_dates": 60
+    },
+    {
+      "model": "baseline_2_stage_weighted_revenue",
+      "revenue_mae": 6584561.199341666,
+      "relative_mae": 0.2969983040658968,
+      "revenue_rmse": 6998910.380996418,
+      "forecast_bias": -6584561.199341666,
+      "n_snapshot_dates": 60
+    },
+    {
+      "model": "baseline_3_hist_stage_revenue",
+      "revenue_mae": 1612130.0224736824,
+      "relative_mae": 0.07271553382422367,
+      "revenue_rmse": 1875531.223267807,
+      "forecast_bias": 574.5269862833122,
+      "n_snapshot_dates": 60
+    },
+    {
+      "model": "baseline_4_forecast_category_revenue",
+      "revenue_mae": 8144361.74725,
+      "relative_mae": 0.3673535036585665,
+      "revenue_rmse": 8516440.058080513,
+      "forecast_bias": -8144361.74725,
+      "n_snapshot_dates": 60
+    },
+    {
+      "model": "baseline_5_stage_age_logit_revenue",
+      "revenue_mae": 1723150.413271598,
+      "relative_mae": 0.07772313672827304,
+      "revenue_rmse": 2111556.1989527834,
+      "forecast_bias": -957520.3468345363,
+      "n_snapshot_dates": 60
+    },
+    {
+      "model": "candidate_logit_calibrated_revenue",
+      "revenue_mae": 1722285.0748109326,
+      "relative_mae": 0.07768410541738077,
+      "revenue_rmse": 2137201.872608426,
+      "forecast_bias": -1056991.8027932995,
+      "n_snapshot_dates": 60
+    }
+  ],
+  "test_probability_metrics": [
+    {
+      "model": "baseline_5_stage_age_logit",
+      "brier": 0.0965112701635481,
+      "log_loss": 0.31732304402671374
+    },
+    {
+      "model": "candidate_logit_calibrated",
+      "brier": 0.0946895320503703,
+      "log_loss": 0.310214692905266
+    }
+  ],
+  "note": "All numerical results are on synthetic data."
+}

@@ -1,0 +1,7 @@
+model_name,forecast_column
+Raw in-window pipeline,baseline_1_raw_inwindow_revenue
+Fixed stage weighting,baseline_2_stage_weighted_revenue
+Historical stage rates,baseline_3_hist_stage_revenue
+Forecast category,baseline_4_forecast_category_revenue
+Simple logistic,baseline_5_stage_age_logit_revenue
+Rich CRM logistic,candidate_logit_calibrated_revenue

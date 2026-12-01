@@ -1,0 +1,56 @@
+{
+  "time_block_size_weekly_snapshots": 9,
+  "deal_bootstrap_replicates": 300,
+  "block_bootstrap_replicates": 1000,
+  "comparison": [
+    {
+      "comparison": "baseline_5_stage_age_logit_revenue minus baseline_3_hist_stage_revenue",
+      "method": "deal_cluster",
+      "point_delta_mae": 208888.9373078833,
+      "ci_lower": -226644.81435499614,
+      "ci_upper": 505666.41023439815,
+      "n_replicates": 300
+    },
+    {
+      "comparison": "baseline_5_stage_age_logit_revenue minus baseline_3_hist_stage_revenue",
+      "method": "time_block",
+      "point_delta_mae": 208888.9373078833,
+      "ci_lower": -168826.7184275087,
+      "ci_upper": 588040.08077627,
+      "n_replicates": 1000
+    },
+    {
+      "comparison": "candidate_logit_calibrated_revenue minus baseline_3_hist_stage_revenue",
+      "method": "deal_cluster",
+      "point_delta_mae": 91491.2126798695,
+      "ci_lower": -347426.3336984902,
+      "ci_upper": 403374.9941408951,
+      "n_replicates": 300
+    },
+    {
+      "comparison": "candidate_logit_calibrated_revenue minus baseline_3_hist_stage_revenue",
+      "method": "time_block",
+      "point_delta_mae": 91491.2126798695,
+      "ci_lower": -276662.20269117097,
+      "ci_upper": 454472.26504371857,
+      "n_replicates": 1000
+    },
+    {
+      "comparison": "candidate_logit_calibrated_revenue minus baseline_5_stage_age_logit_revenue",
+      "method": "deal_cluster",
+      "point_delta_mae": -117397.72462801379,
+      "ci_lower": -337675.74130166427,
+      "ci_upper": 84547.7923462308,
+      "n_replicates": 300
+    },
+    {
+      "comparison": "candidate_logit_calibrated_revenue minus baseline_5_stage_age_logit_revenue",
+      "method": "time_block",
+      "point_delta_mae": -117397.72462801379,
+      "ci_lower": -261553.39132042901,
+      "ci_upper": 25382.45677781901,
+      "n_replicates": 1000
+    }
+  ],
+  "warning": "Distinct one-way dependence checks, not a joint deal-and-time bootstrap. Results on synthetic data."
+}

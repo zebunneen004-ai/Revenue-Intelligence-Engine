@@ -1,0 +1,85 @@
+{
+  "opportunities_per_seed": 10000,
+  "first_seed": 43001,
+  "horizon_days": 60,
+  "simple_C": 0.1,
+  "rich_C": 10.0,
+  "stage_rates_fit_on_train_validation": true,
+  "cfg_without_seed": {
+    "simulation": {
+      "start_date": "2023-01-01",
+      "end_date": "2026-12-31",
+      "n_accounts": 1200,
+      "n_reps": 18,
+      "n_opportunities": 20000,
+      "regime_shift_enabled": false,
+      "regime_shift_date": "2025-07-01",
+      "regime_post_conversion_multiplier": 0.82,
+      "regime_post_cycle_multiplier": 1.22,
+      "activity_missing_base": 0.18,
+      "close_date_revision_probability": 0.55,
+      "amount_revision_probability": 0.3,
+      "stages": [
+        "Prospect",
+        "Develop",
+        "Propose",
+        "Contract"
+      ],
+      "regions": [
+        "UAE",
+        "Saudi Arabia",
+        "Qatar",
+        "Kuwait",
+        "Bahrain",
+        "Oman"
+      ],
+      "segments": [
+        "SMB",
+        "Mid-Market",
+        "Enterprise"
+      ],
+      "industries": [
+        "Technology",
+        "Financial Services",
+        "Professional Services",
+        "Industrial",
+        "Logistics",
+        "Healthcare"
+      ],
+      "products": [
+        "Core Platform",
+        "Analytics",
+        "Risk",
+        "Workflow"
+      ]
+    },
+    "output": {
+      "bronze_dir": "data/bronze",
+      "clean_dir": "data/clean"
+    },
+    "evaluation": {
+      "horizon_days": 60,
+      "snapshot_weekday": "FRI",
+      "train_start": "2023-06-02",
+      "train_end": "2024-06-28",
+      "validation_start": "2024-09-06",
+      "validation_end": "2024-12-27",
+      "calibration_start": "2025-03-07",
+      "calibration_end": "2025-05-30",
+      "test_start": "2025-08-08",
+      "test_end": "2026-09-25",
+      "stage_weights": {
+        "Prospect": 0.1,
+        "Develop": 0.25,
+        "Propose": 0.5,
+        "Contract": 0.75
+      },
+      "forecast_category_weights": {
+        "Pipeline": 0.1,
+        "Best Case": 0.5,
+        "Commit": 0.8
+      },
+      "practical_mae_improvement": 0.02
+    }
+  }
+}

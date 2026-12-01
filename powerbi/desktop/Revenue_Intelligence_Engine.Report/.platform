@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Revenue_Intelligence_Engine"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "bba55950-07bf-4e6d-bc36-52ac024f503f"
+  }
+}

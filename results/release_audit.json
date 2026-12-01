@@ -1,0 +1,67 @@
+{
+  "status": "PASS",
+  "scope": "Shipped synthetic CSV and archived aggregate metrics; not a fresh simulator rerun or Power BI runtime test",
+  "rows": 89939,
+  "unique_opportunities": 6992,
+  "dates": 60,
+  "duplicates": 0,
+  "latest": {
+    "date": "2026-09-25",
+    "pipeline_aed": 125392096.64999999,
+    "opportunities": 1438,
+    "actual_aed": 21390379.490000002,
+    "aged_aed": 21100567.4,
+    "aged_share": 0.1682766933780272
+  },
+  "models": [
+    {
+      "model": "Historical stage rates",
+      "mae_aed": 1612130.0224736822,
+      "bias_aed": 574.5269862836227,
+      "rmse_aed": 1875531.223267807,
+      "relative_mae": 0.07271553382422366,
+      "latest_forecast_aed": 20739286.40566628
+    },
+    {
+      "model": "Rich CRM logistic",
+      "mae_aed": 1722285.0748109326,
+      "bias_aed": -1056991.8027932995,
+      "rmse_aed": 2137201.872608426,
+      "relative_mae": 0.07768410541738077,
+      "latest_forecast_aed": 20030544.94189767
+    },
+    {
+      "model": "Simple logistic",
+      "mae_aed": 1723150.413271598,
+      "bias_aed": -957520.3468345363,
+      "rmse_aed": 2111556.198952783,
+      "relative_mae": 0.07772313672827304,
+      "latest_forecast_aed": 19612554.829315845
+    },
+    {
+      "model": "Fixed stage weighting",
+      "mae_aed": 6584561.199341666,
+      "bias_aed": -6584561.199341666,
+      "rmse_aed": 6998910.380996418,
+      "relative_mae": 0.2969983040658968,
+      "latest_forecast_aed": 15485311.439
+    },
+    {
+      "model": "Forecast category",
+      "mae_aed": 8144361.74725,
+      "bias_aed": -8144361.74725,
+      "rmse_aed": 8516440.058080513,
+      "relative_mae": 0.3673535036585665,
+      "latest_forecast_aed": 13408199.408
+    },
+    {
+      "model": "Raw in-window pipeline",
+      "mae_aed": 30633668.307333335,
+      "bias_aed": 30633668.307333335,
+      "rmse_aed": 30784790.521487746,
+      "relative_mae": 1.3817393838643124,
+      "latest_forecast_aed": 50575201.42
+    }
+  ],
+  "chronology": "60-day maturity gap checked between all four configured eras; test outcomes mature by simulation end"
+}

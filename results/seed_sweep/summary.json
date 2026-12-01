@@ -1,0 +1,45 @@
+{
+  "seed_count": 20,
+  "first_seed": 42001,
+  "opportunities_per_seed": 2000,
+  "scope": "Independent synthetic-universe replications; frozen policy; previously selected C values; no test-based tuning.",
+  "distribution": [
+    {
+      "comparison": "rich_minus_stage_rate",
+      "median": -251.53508242426324,
+      "q25": -29622.731848053372,
+      "q75": 27947.54085610267,
+      "mean": 4531.577584409827,
+      "n_seeds": 20,
+      "fraction_lt_0": 0.5
+    },
+    {
+      "comparison": "rich_minus_simple",
+      "median": 8531.612503774682,
+      "q25": -8264.957276860368,
+      "q75": 28567.261308510177,
+      "mean": 9694.60379980788,
+      "n_seeds": 20,
+      "fraction_lt_0": 0.4
+    },
+    {
+      "comparison": "simple_minus_stage_rate",
+      "median": -6559.349859336653,
+      "q25": -17288.589802238843,
+      "q75": 7144.990283011692,
+      "mean": -5163.026215398053,
+      "n_seeds": 20,
+      "fraction_lt_0": 0.6
+    },
+    {
+      "comparison": "rich_minus_simple_brier",
+      "median": 4.896006148051579e-05,
+      "q25": -0.0008997948606211531,
+      "q75": 0.000855141002425161,
+      "mean": 0.0003097438404269015,
+      "n_seeds": 20,
+      "fraction_lt_0": 0.5
+    }
+  ],
+  "limitation": "2k-per-seed sweep is NOT full 20k-scale multi-seed validation; all results on synthetic data."
+}

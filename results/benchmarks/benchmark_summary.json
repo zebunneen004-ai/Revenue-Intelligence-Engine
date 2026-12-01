@@ -1,0 +1,90 @@
+{
+  "target_seed": 2027,
+  "donor_seeds": 20,
+  "donor_opportunities_per_seed": 2000,
+  "total_donor_opportunities": 40000,
+  "donor_training_rows": 219319,
+  "donor_calibration_rows": 42587,
+  "test_rows": 89939,
+  "results": [
+    {
+      "model": "observable_large_sample_revenue",
+      "revenue_mae": 2497628.6726450236,
+      "relative_mae": 0.11265617518082971,
+      "revenue_rmse": 3020395.0482802107,
+      "forecast_bias": -2312131.648360558,
+      "n_snapshot_dates": 60
+    },
+    {
+      "model": "hidden_enriched_proxy_revenue",
+      "revenue_mae": 2248204.2779476186,
+      "relative_mae": 0.10140582455379041,
+      "revenue_rmse": 2746303.337726533,
+      "forecast_bias": -1945920.9126817319,
+      "n_snapshot_dates": 60
+    },
+    {
+      "model": "baseline_3_hist_stage_revenue",
+      "revenue_mae": 1612130.0224736824,
+      "relative_mae": 0.0727155338242236,
+      "revenue_rmse": 1875531.223267807,
+      "forecast_bias": 574.5269862833122,
+      "n_snapshot_dates": 60
+    },
+    {
+      "model": "baseline_5_stage_age_logit_revenue",
+      "revenue_mae": 1723150.413271598,
+      "relative_mae": 0.077723136728273,
+      "revenue_rmse": 2111556.198952784,
+      "forecast_bias": -957520.3468345364,
+      "n_snapshot_dates": 60
+    },
+    {
+      "model": "candidate_logit_calibrated_revenue",
+      "revenue_mae": 1722285.0748109326,
+      "relative_mae": 0.0776841054173807,
+      "revenue_rmse": 2137201.872608426,
+      "forecast_bias": -1056991.8027932995,
+      "n_snapshot_dates": 60
+    }
+  ],
+  "probability_metrics": [
+    {
+      "model": "observable_large_sample",
+      "brier": 0.09357137477342027,
+      "log_loss": 0.3064794092651357,
+      "train_rows": 219319,
+      "cal_rows": 42587
+    },
+    {
+      "model": "hidden_enriched_proxy",
+      "brier": 0.08463777829013948,
+      "log_loss": 0.2717875128662448,
+      "train_rows": 219319,
+      "cal_rows": 42587
+    }
+  ],
+  "bootstrapped_mae_differences": [
+    {
+      "comparison": "observable_large_sample_revenue minus baseline_3_hist_stage_revenue",
+      "bootstrap_delta_p2_5": -232386.1695015395,
+      "bootstrap_delta_p97_5": 1458430.507590448
+    },
+    {
+      "comparison": "observable_large_sample_revenue minus candidate_logit_calibrated_revenue",
+      "bootstrap_delta_p2_5": 78029.21903645877,
+      "bootstrap_delta_p97_5": 1145210.6568384154
+    },
+    {
+      "comparison": "hidden_enriched_proxy_revenue minus baseline_3_hist_stage_revenue",
+      "bootstrap_delta_p2_5": -470373.1480064808,
+      "bootstrap_delta_p97_5": 1205379.149509519
+    },
+    {
+      "comparison": "hidden_enriched_proxy_revenue minus candidate_logit_calibrated_revenue",
+      "bootstrap_delta_p2_5": -120545.08730282699,
+      "bootstrap_delta_p97_5": 846416.7408414775
+    }
+  ],
+  "crucial_caveat": "The hidden-enriched model is a fitted privileged-information proxy, NOT an exact conditional-probability oracle. Neither fitted benchmark is a guaranteed statistical upper bound. All results on synthetic data."
+}

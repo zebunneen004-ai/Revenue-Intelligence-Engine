@@ -1,0 +1,44 @@
+-- Additional validated business-safe measures for Power BI Desktop.
+-- Import the CSV files; create each measure separately.
+-- A model is selected using the disconnected DimModel table.
+
+Avg Weekly Forecast AED =
+AVERAGEX(VALUES(DimDate[date]), CALCULATE([Forecast AED]))
+
+Avg Weekly Actual Won AED =
+AVERAGEX(VALUES(DimDate[date]), CALCULATE([Actual Won Revenue AED]))
+
+Current Snapshot Won Deals in 60 Days =
+IF(
+    HASONEVALUE(DimDate[date]),
+    SUM(FactOpportunitySnapshot[won_within_60]),
+    BLANK()
+)
+
+Current Snapshot Stale Share =
+IF(
+    HASONEVALUE(DimDate[date]),
+    DIVIDE([Current Snapshot At Risk Deals], [Current Snapshot Open Deals]),
+    BLANK()
+)
+
+Current Snapshot Close Date In Window =
+IF(
+    HASONEVALUE(DimDate[date]),
+    CALCULATE(
+        COUNTROWS(FactOpportunitySnapshot),
+        FactOpportunitySnapshot[close_date_in_window_60] = TRUE()
+    ),
+    BLANK()
+)
+
+Current Snapshot Close Date In Window Share =
+DIVIDE([Current Snapshot Close Date In Window], [Current Snapshot Open Deals])
+
+-- For a selected week, a signed forecast error. Do NOT sum this across weeks.
+Current Snapshot Bias AED =
+IF(HASONEVALUE(DimDate[date]), [Forecast Bias AED], BLANK())
+
+-- For a model-name row in a table, [Revenue MAE AED] is automatically
+-- evaluated using the row's DimModel[model_name] context through SWITCH.
+-- Do not relate DimModel directly to FactOpportunitySnapshot.

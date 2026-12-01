@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.egg-info/
+/build/
+**/.pbi/
+*.pbix
+# Generated raw synthetic inputs and large intermediate predictions
+/data/bronze/*.csv
+/data/clean/*.csv
+/results/mvp_snapshots_*.csv
+/results/mvp_test_predictions_*.csv
+/data/external/
+/results/real_validation/olist_test_predictions.csv

@@ -1,0 +1,112 @@
+{
+  "horizon_days": 60,
+  "calibration_snapshot_dates_per_refit": 13,
+  "n_test_dates": 60,
+  "expanding_metrics": [
+    {
+      "model": "baseline_1_raw_inwindow_revenue",
+      "revenue_mae": 30633668.307333335,
+      "relative_mae": 1.3817393838643124,
+      "revenue_rmse": 30784790.521487746,
+      "forecast_bias": 30633668.307333335,
+      "n_snapshot_dates": 60
+    },
+    {
+      "model": "baseline_2_stage_weighted_revenue",
+      "revenue_mae": 6584561.199341666,
+      "relative_mae": 0.2969983040658968,
+      "revenue_rmse": 6998910.380996418,
+      "forecast_bias": -6584561.199341666,
+      "n_snapshot_dates": 60
+    },
+    {
+      "model": "baseline_3_hist_stage_revenue",
+      "revenue_mae": 1685321.3124068354,
+      "relative_mae": 0.07601684553269639,
+      "revenue_rmse": 2027213.9075087528,
+      "forecast_bias": -600001.8031809813,
+      "n_snapshot_dates": 60
+    },
+    {
+      "model": "baseline_4_forecast_category_revenue",
+      "revenue_mae": 8144361.74725,
+      "relative_mae": 0.3673535036585665,
+      "revenue_rmse": 8516440.058080513,
+      "forecast_bias": -8144361.74725,
+      "n_snapshot_dates": 60
+    },
+    {
+      "model": "baseline_5_stage_age_logit_revenue",
+      "revenue_mae": 1894210.2497147187,
+      "relative_mae": 0.08543883406623323,
+      "revenue_rmse": 2359555.366733383,
+      "forecast_bias": -1243389.8707250932,
+      "n_snapshot_dates": 60
+    },
+    {
+      "model": "candidate_logit_calibrated_revenue",
+      "revenue_mae": 1776812.5250867049,
+      "relative_mae": 0.08014357990120226,
+      "revenue_rmse": 2192455.142499726,
+      "forecast_bias": -1057315.3230231812,
+      "n_snapshot_dates": 60
+    }
+  ],
+  "comparison": [
+    {
+      "model": "baseline_1_raw_inwindow_revenue",
+      "revenue_mae_frozen": 30633668.30733333,
+      "forecast_bias_frozen": 30633668.30733333,
+      "revenue_mae_expanding": 30633668.307333335,
+      "forecast_bias_expanding": 30633668.307333335,
+      "mae_change_expanding_minus_frozen": 3.725290298461914e-09,
+      "bias_change_expanding_minus_frozen": 3.725290298461914e-09
+    },
+    {
+      "model": "baseline_2_stage_weighted_revenue",
+      "revenue_mae_frozen": 6584561.199341666,
+      "forecast_bias_frozen": -6584561.199341666,
+      "revenue_mae_expanding": 6584561.199341666,
+      "forecast_bias_expanding": -6584561.199341666,
+      "mae_change_expanding_minus_frozen": 0.0,
+      "bias_change_expanding_minus_frozen": 0.0
+    },
+    {
+      "model": "baseline_3_hist_stage_revenue",
+      "revenue_mae_frozen": 1612130.0224736824,
+      "forecast_bias_frozen": 574.5269862833122,
+      "revenue_mae_expanding": 1685321.3124068354,
+      "forecast_bias_expanding": -600001.8031809813,
+      "mae_change_expanding_minus_frozen": 73191.28993315296,
+      "bias_change_expanding_minus_frozen": -600576.3301672647
+    },
+    {
+      "model": "baseline_4_forecast_category_revenue",
+      "revenue_mae_frozen": 8144361.74725,
+      "forecast_bias_frozen": -8144361.74725,
+      "revenue_mae_expanding": 8144361.74725,
+      "forecast_bias_expanding": -8144361.74725,
+      "mae_change_expanding_minus_frozen": 0.0,
+      "bias_change_expanding_minus_frozen": 0.0
+    },
+    {
+      "model": "baseline_5_stage_age_logit_revenue",
+      "revenue_mae_frozen": 1723150.413271598,
+      "forecast_bias_frozen": -957520.3468345364,
+      "revenue_mae_expanding": 1894210.2497147187,
+      "forecast_bias_expanding": -1243389.8707250932,
+      "mae_change_expanding_minus_frozen": 171059.8364431206,
+      "bias_change_expanding_minus_frozen": -285869.52389055677
+    },
+    {
+      "model": "candidate_logit_calibrated_revenue",
+      "revenue_mae_frozen": 1722285.0748109326,
+      "forecast_bias_frozen": -1056991.8027932995,
+      "revenue_mae_expanding": 1776812.5250867049,
+      "forecast_bias_expanding": -1057315.3230231812,
+      "mae_change_expanding_minus_frozen": 54527.45027577225,
+      "bias_change_expanding_minus_frozen": -323.52022988162935
+    }
+  ],
+  "note": "All numerical results are on synthetic data. Hyperparameters remain fixed; only model fits/calibration and historical stage rates update using matured history."
+}

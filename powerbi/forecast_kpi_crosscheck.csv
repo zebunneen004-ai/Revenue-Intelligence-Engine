@@ -1,0 +1,7 @@
+model_name,weekly_revenue_mae,mean_forecast_bias,mean_actual,n_weeks
+Historical stage rates,1612130.02,574.53,22170366.33,60
+Rich CRM logistic,1722285.07,-1056991.8,22170366.33,60
+Simple logistic,1723150.41,-957520.35,22170366.33,60
+Fixed stage weighting,6584561.2,-6584561.2,22170366.33,60
+Forecast category,8144361.75,-8144361.75,22170366.33,60
+Raw in-window pipeline,30633668.31,30633668.31,22170366.33,60

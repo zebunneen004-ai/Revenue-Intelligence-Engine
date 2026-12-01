@@ -1,0 +1,17 @@
+{
+  "source_kind": "synthetic CRM test-snapshot predictions",
+  "target": "amount-weighted Closed Won within 60 days",
+  "rows_fact": 89939,
+  "unique_opportunities": 6992,
+  "snapshot_dates": 60,
+  "models": [
+    "Raw in-window pipeline",
+    "Fixed stage weighting",
+    "Historical stage rates",
+    "Forecast category",
+    "Simple logistic",
+    "Rich CRM logistic"
+  ],
+  "row_grain": "(opportunity_id, snapshot_date)",
+  "summation_warning": "Realized revenue is not duplicated across models in FactOpportunitySnapshot. Never sum weekly actuals across WeeklyModelAudit without filtering one model."
+}

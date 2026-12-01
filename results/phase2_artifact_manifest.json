@@ -1,0 +1,43 @@
+{
+  "project": "Revenue Intelligence Engine",
+  "generated_utc": "2026-11-21T10:22:47.108677+00:00",
+  "synthetic_data_only": true,
+  "n_baseline_opportunities": 20000,
+  "n_donor_universes": 20,
+  "n_donor_opportunities": 40000,
+  "n_seed_replications": 20,
+  "seed_replication_opportunities_per_run": 2000,
+  "tests_passed": 15,
+  "files": {
+    "config/scale20k.yaml": {
+      "bytes": 1310,
+      "sha256": "986dc217f4c8e89209b87fc78915589343de88f613da323ab9d880999076a06a"
+    },
+    "results/mvp_summary.json": {
+      "bytes": 2828,
+      "sha256": "222af2fb962656afb2980b950599dc2d9df805e2b930978d5677376d66ffe83d"
+    },
+    "results/update_policy_summary_60d.json": {
+      "bytes": 4159,
+      "sha256": "a19de5985d613a565dafc403bb90d95ee2951364f38a40a2caa91d0fc80b5cfb"
+    },
+    "results/update_uncertainty/summary.json": {
+      "bytes": 1971,
+      "sha256": "6f933fefda12c77ae95d7fccef0f274edc048bc03808a8ae0d43abde9c4d93f4"
+    },
+    "results/frozen_stage_sensitivity/summary.json": {
+      "bytes": 543,
+      "sha256": "7a4f09b5ed01247bc8206ce07a7a51ddc59d29e6be5147b4827cc4d26e536595"
+    },
+    "results/benchmarks/benchmark_summary.json": {
+      "bytes": 3015,
+      "sha256": "1f0b7d57592a21b63395b5b83d1cc36f847ce2a2885327226d21cdb0618b3c96"
+    },
+    "results/seed_sweep/summary.json": {
+      "bytes": 1319,
+      "sha256": "499c8030b71adc3fde717ad5821a3409fac0b1463086a32036b291e65160ebfb"
+    }
+  },
+  "n_historical_snapshots": 219879,
+  "n_test_weekly_dates": 60
+}

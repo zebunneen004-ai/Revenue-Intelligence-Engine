@@ -1,0 +1,34 @@
+table DimModel
+	lineageTag: f3a5b750-c691-4a34-802a-694cc4cabb5a
+
+	column model_name
+		dataType: string
+		lineageTag: b3a75cac-8f9b-439c-8d67-9e6141f28e30
+		summarizeBy: none
+		sourceColumn: model_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column forecast_column
+		dataType: string
+		lineageTag: f40b3d1a-c86b-45df-adb5-d23d8e6e31f6
+		summarizeBy: none
+		sourceColumn: forecast_column
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimModel = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("__REVENUE_DATA__/DimModel.csv"),[Delimiter=",", Columns=2, QuoteStyle=QuoteStyle.None]),
+				    #"Changed Type" = Table.TransformColumnTypes(Source,{{"Column1", type text}, {"Column2", type text}}),
+				    #"Promoted Headers" = Table.PromoteHeaders(#"Changed Type", [PromoteAllScalars=true]),
+				    #"Changed Type1" = Table.TransformColumnTypes(#"Promoted Headers",{{"model_name", type text}, {"forecast_column", type text}})
+				in
+				    #"Changed Type1"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

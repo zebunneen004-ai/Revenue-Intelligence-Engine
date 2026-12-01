@@ -1,0 +1,299 @@
+table FactOpportunitySnapshot
+	lineageTag: 14e9f58b-89e6-49e8-8cdb-efbc17e77645
+
+	measure 'Actual Revenue (60D)' = ```
+			
+			VAR SnapshotDate = MAX('DimDate'[date])
+			RETURN
+			CALCULATE(
+			    SUM('FactOpportunitySnapshot'[realized_revenue_60]),
+			    KEEPFILTERS('DimDate'[date] = SnapshotDate)
+			)
+			
+			```
+		formatString: "AED "#,0.00;-"AED "#,0.00;"AED "#,0.00
+		lineageTag: e0e9eec8-0a94-4839-a25f-420479f7b767
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Selected Model Forecast (60D)' = ```
+			
+			VAR SelectedModel =
+			    SELECTEDVALUE(
+			        'DimModel'[model_name],
+			        "Historical stage rates"
+			    )
+			VAR SnapshotDate = MAX('DimDate'[date])
+			RETURN
+			CALCULATE(
+			    SWITCH(
+			        SelectedModel,
+			        "Raw in-window pipeline",
+			            SUM('FactOpportunitySnapshot'[baseline_1_raw_inwindow_revenue]),
+			        "Fixed stage weighting",
+			            SUM('FactOpportunitySnapshot'[baseline_2_stage_weighted_revenue]),
+			        "Historical stage rates",
+			            SUM('FactOpportunitySnapshot'[baseline_3_hist_stage_revenue]),
+			        "Forecast category",
+			            SUM('FactOpportunitySnapshot'[baseline_4_forecast_category_revenue]),
+			        "Simple logistic",
+			            SUM('FactOpportunitySnapshot'[baseline_5_stage_age_logit_revenue]),
+			        "Rich CRM logistic",
+			            SUM('FactOpportunitySnapshot'[candidate_logit_calibrated_revenue]),
+			        BLANK()
+			    ),
+			    KEEPFILTERS('DimDate'[date] = SnapshotDate)
+			)
+			
+			```
+		formatString: "AED "#,0.00;-"AED "#,0.00;"AED "#,0.00
+		lineageTag: bc1b9e1c-7dcc-470a-a062-65234b2f33a0
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Forecast Error (AED)' = ```
+			
+			[Selected Model Forecast (60D)] - [Actual Revenue (60D)]
+			
+			```
+		formatString: "AED "#,0.00;-"AED "#,0.00;"AED "#,0.00
+		lineageTag: 149fa794-b97f-4c12-888f-3ed937f1ef22
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Forecast Error (%)' = ```
+			
+			DIVIDE(
+			    [Forecast Error (AED)],
+			    [Actual Revenue (60D)]
+			)
+			
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 7924c077-1536-48e4-973c-a7207c6f2dcb
+
+	column opportunity_id
+		dataType: string
+		lineageTag: b80d1a12-6d42-47ef-ae6c-b32d999ec2aa
+		summarizeBy: none
+		sourceColumn: opportunity_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column account_id
+		dataType: string
+		lineageTag: 2544cbb6-6f74-4822-a4d4-80270fdc4009
+		summarizeBy: none
+		sourceColumn: account_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column snapshot_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 11e08d50-5442-445a-85bd-702cd6263c5f
+		summarizeBy: none
+		sourceColumn: snapshot_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column rep_id
+		dataType: string
+		lineageTag: 9837b7b1-2c6b-4602-909f-2584e243a79f
+		summarizeBy: none
+		sourceColumn: rep_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column region
+		dataType: string
+		lineageTag: 2175878b-6196-4efd-8043-201e2d26ac8b
+		summarizeBy: none
+		sourceColumn: region
+
+		annotation SummarizationSetBy = Automatic
+
+	column segment
+		dataType: string
+		lineageTag: 9c2afe34-2501-474a-8cb6-8ff76eb2ba88
+		summarizeBy: none
+		sourceColumn: segment
+
+		annotation SummarizationSetBy = Automatic
+
+	column product
+		dataType: string
+		lineageTag: b58ba8ab-8285-4d85-8fb3-1d924e647c12
+		summarizeBy: none
+		sourceColumn: product
+
+		annotation SummarizationSetBy = Automatic
+
+	column stage
+		dataType: string
+		lineageTag: 1fe2715c-a48b-4369-8375-ea86c4f5ae57
+		summarizeBy: none
+		sourceColumn: stage
+
+		annotation SummarizationSetBy = Automatic
+
+	column forecast_category
+		dataType: string
+		lineageTag: cc42fa12-65ea-4265-be18-ecb96101bb1a
+		summarizeBy: none
+		sourceColumn: forecast_category
+
+		annotation SummarizationSetBy = Automatic
+
+	column amount
+		dataType: double
+		lineageTag: 2c98557a-aff0-411d-b666-98ef754f29ee
+		summarizeBy: sum
+		sourceColumn: amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column stage_age_days
+		dataType: int64
+		formatString: 0
+		lineageTag: 3f0a471e-cf2e-458b-a010-0b6964cce6e0
+		summarizeBy: sum
+		sourceColumn: stage_age_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column opportunity_age_days
+		dataType: int64
+		formatString: 0
+		lineageTag: cf7bedd4-ec74-47a0-b2d3-c325a0583cf0
+		summarizeBy: sum
+		sourceColumn: opportunity_age_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column won_within_60
+		dataType: int64
+		formatString: 0
+		lineageTag: c0f60739-51eb-4b13-88c7-8dd3922facf4
+		summarizeBy: sum
+		sourceColumn: won_within_60
+
+		annotation SummarizationSetBy = Automatic
+
+	column realized_revenue_60
+		dataType: double
+		lineageTag: 8750c3d4-4f74-4847-ac77-54871b037966
+		summarizeBy: sum
+		sourceColumn: realized_revenue_60
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column close_date_in_window_60
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: ea791b5e-1725-4354-985c-751f627d60fd
+		summarizeBy: none
+		sourceColumn: close_date_in_window_60
+
+		annotation SummarizationSetBy = Automatic
+
+	column baseline_5_stage_age_logit_prob
+		dataType: double
+		lineageTag: cb388e6d-c9f1-4e14-bbb8-582f656a0466
+		summarizeBy: sum
+		sourceColumn: baseline_5_stage_age_logit_prob
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column candidate_logit_calibrated_prob
+		dataType: double
+		lineageTag: 7cfe436b-ace7-4255-be5d-b85765d62990
+		summarizeBy: sum
+		sourceColumn: candidate_logit_calibrated_prob
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column baseline_1_raw_inwindow_revenue
+		dataType: double
+		lineageTag: b684ba62-b41c-430f-992a-525e9552fad1
+		summarizeBy: sum
+		sourceColumn: baseline_1_raw_inwindow_revenue
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column baseline_2_stage_weighted_revenue
+		dataType: double
+		lineageTag: 83d66740-2678-45a1-b1f6-f8e8a16e850a
+		summarizeBy: sum
+		sourceColumn: baseline_2_stage_weighted_revenue
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column baseline_3_hist_stage_revenue
+		dataType: double
+		lineageTag: 404b41e7-3c60-4556-bfa1-29c85097e890
+		summarizeBy: sum
+		sourceColumn: baseline_3_hist_stage_revenue
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column baseline_4_forecast_category_revenue
+		dataType: double
+		lineageTag: a4837466-37e4-4bb0-84e7-97306d480703
+		summarizeBy: sum
+		sourceColumn: baseline_4_forecast_category_revenue
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column baseline_5_stage_age_logit_revenue
+		dataType: double
+		lineageTag: 5fa31448-0de5-4a8b-906c-b5e51fb1e0d3
+		summarizeBy: sum
+		sourceColumn: baseline_5_stage_age_logit_revenue
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column candidate_logit_calibrated_revenue
+		dataType: double
+		lineageTag: 9e5e5884-5c75-4de1-aa19-f6a93174563f
+		summarizeBy: sum
+		sourceColumn: candidate_logit_calibrated_revenue
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition FactOpportunitySnapshot = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("__REVENUE_DATA__/FactOpportunitySnapshot.csv"),[Delimiter=",", Columns=23, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"opportunity_id", type text}, {"account_id", type text}, {"snapshot_date", type date}, {"rep_id", type text}, {"region", type text}, {"segment", type text}, {"product", type text}, {"stage", type text}, {"forecast_category", type text}, {"amount", type number}, {"stage_age_days", Int64.Type}, {"opportunity_age_days", Int64.Type}, {"won_within_60", Int64.Type}, {"realized_revenue_60", type number}, {"close_date_in_window_60", type logical}, {"baseline_5_stage_age_logit_prob", type number}, {"candidate_logit_calibrated_prob", type number}, {"baseline_1_raw_inwindow_revenue", type number}, {"baseline_2_stage_weighted_revenue", type number}, {"baseline_3_hist_stage_revenue", type number}, {"baseline_4_forecast_category_revenue", type number}, {"baseline_5_stage_age_logit_revenue", type number}, {"candidate_logit_calibrated_revenue", type number}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,26 @@
+table DimRep
+	lineageTag: 8f066358-a170-4d7d-a937-ad2073b77417
+
+	column rep_id
+		dataType: string
+		lineageTag: 8a729e73-f7a1-4b64-94a5-d159cce6e017
+		summarizeBy: none
+		sourceColumn: rep_id
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimRep = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("__REVENUE_DATA__/DimRep.csv"),[Delimiter=",", Columns=1, QuoteStyle=QuoteStyle.None]),
+				    #"Changed Type" = Table.TransformColumnTypes(Source,{{"Column1", type text}}),
+				    #"Promoted Headers" = Table.PromoteHeaders(#"Changed Type", [PromoteAllScalars=true]),
+				    #"Changed Type1" = Table.TransformColumnTypes(#"Promoted Headers",{{"rep_id", type text}})
+				in
+				    #"Changed Type1"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

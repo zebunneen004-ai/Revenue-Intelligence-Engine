@@ -1,0 +1,13 @@
+{
+  "historical_comparator": "training only",
+  "fairer_sensitivity": "training + validation",
+  "original_frozen_stage_mae": 1612130.022473682,
+  "train_val_frozen_stage_mae": 1617842.8608468121,
+  "stage_win_rates_train_val": {
+    "Contract": 0.7112602535421327,
+    "Develop": 0.12428271120959036,
+    "Propose": 0.35632943568886627,
+    "Prospect": 0.029425413432332095
+  },
+  "note": "No future test labels are used. Prior results preserved; this resolves a data-volume difference in the frozen baseline comparison. On synthetic data."
+}

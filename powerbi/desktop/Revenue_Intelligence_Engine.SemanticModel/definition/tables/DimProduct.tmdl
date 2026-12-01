@@ -1,0 +1,27 @@
+table DimProduct
+	lineageTag: 2cdc7cc3-fd9f-48a7-a627-6bf55cd87d57
+
+	column product
+		dataType: string
+		lineageTag: 2cd1aebb-5d25-49a4-8963-ea5e724f1cdc
+		summarizeBy: none
+		sourceColumn: product
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimProduct = m
+		mode: import
+		source =
+				let
+				    Source = File.Contents("__REVENUE_DATA__/DimProduct.csv"),
+				    Custom1 = Csv.Document(Source, [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    #"Changed Type" = Table.TransformColumnTypes(Custom1,{{"Column1", type text}}),
+				    #"Promoted Headers" = Table.PromoteHeaders(#"Changed Type", [PromoteAllScalars=true]),
+				    #"Changed Type1" = Table.TransformColumnTypes(#"Promoted Headers",{{"product", type text}})
+				in
+				    #"Changed Type1"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

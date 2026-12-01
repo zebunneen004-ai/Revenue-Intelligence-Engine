@@ -1,0 +1,26 @@
+table DimRegion
+	lineageTag: a83f2c07-0621-4a62-99fc-f6c7e413b166
+
+	column region
+		dataType: string
+		lineageTag: 7b2df836-57f8-4c9f-a36b-852e026a9cc6
+		summarizeBy: none
+		sourceColumn: region
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimRegion = m
+		mode: import
+		source =
+				let
+				    Source = File.Contents("__REVENUE_DATA__/DimRegion.csv"),
+				    Custom1 = Csv.Document(Source, [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Custom1, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"region", type text}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

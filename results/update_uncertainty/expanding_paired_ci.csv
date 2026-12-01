@@ -1,0 +1,7 @@
+comparison,method,point_delta_mae,ci_lower,ci_upper,n_replicates
+baseline_5_stage_age_logit_revenue minus baseline_3_hist_stage_revenue,deal_cluster,208888.9373078833,-226644.81435499614,505666.41023439815,300
+baseline_5_stage_age_logit_revenue minus baseline_3_hist_stage_revenue,time_block,208888.9373078833,-168826.7184275087,588040.08077627,1000
+candidate_logit_calibrated_revenue minus baseline_3_hist_stage_revenue,deal_cluster,91491.2126798695,-347426.3336984902,403374.9941408951,300
+candidate_logit_calibrated_revenue minus baseline_3_hist_stage_revenue,time_block,91491.2126798695,-276662.20269117097,454472.26504371857,1000
+candidate_logit_calibrated_revenue minus baseline_5_stage_age_logit_revenue,deal_cluster,-117397.72462801379,-337675.74130166427,84547.7923462308,300
+candidate_logit_calibrated_revenue minus baseline_5_stage_age_logit_revenue,time_block,-117397.72462801379,-261553.39132042901,25382.45677781901,1000

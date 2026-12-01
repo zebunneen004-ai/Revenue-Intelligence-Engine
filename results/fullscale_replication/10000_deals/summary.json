@@ -1,0 +1,77 @@
+{
+  "n_requested": 20,
+  "n_complete": 20,
+  "first_seed": 43001,
+  "opportunities_per_seed": 10000,
+  "single_seed_oracle": false,
+  "assessment": "Completed 20+ independent full-scale seeds.",
+  "results_on": "synthetic data",
+  "comparisons": [
+    {
+      "comparison": "rich_minus_stage_rate_mae",
+      "n_seeds": 20,
+      "median": -57174.15460686223,
+      "mean": -92231.98797856898,
+      "q25": -217132.45735611834,
+      "q75": 32770.40343711624,
+      "fraction_negative": 0.65,
+      "median_bootstrap_ci_low": -166209.00948022003,
+      "median_bootstrap_ci_high": 13952.443334090873
+    },
+    {
+      "comparison": "rich_minus_simple_mae",
+      "n_seeds": 20,
+      "median": -19790.577075573965,
+      "mean": -27270.7520944614,
+      "q25": -93528.71818160446,
+      "q75": 24890.552764271095,
+      "fraction_negative": 0.6,
+      "median_bootstrap_ci_low": -63518.15710134414,
+      "median_bootstrap_ci_high": 15143.08678909298
+    },
+    {
+      "comparison": "simple_minus_stage_rate_mae",
+      "n_seeds": 20,
+      "median": 15127.707272544794,
+      "mean": -64961.235884107606,
+      "q25": -153540.43787645805,
+      "q75": 50190.30075770605,
+      "fraction_negative": 0.45,
+      "median_bootstrap_ci_low": -138857.78629039717,
+      "median_bootstrap_ci_high": 40868.761004092055
+    },
+    {
+      "comparison": "rich_minus_simple_brier",
+      "n_seeds": 20,
+      "median": -0.0016248247633814106,
+      "mean": -0.001498628437721291,
+      "q25": -0.001825182190225174,
+      "q75": -0.00128020896500574,
+      "fraction_negative": 0.95,
+      "median_bootstrap_ci_low": -0.0017789648817428533,
+      "median_bootstrap_ci_high": -0.0013716452378532973
+    },
+    {
+      "comparison": "rich_minus_stage_rate_relative_mae",
+      "n_seeds": 20,
+      "median": -0.00622998895296667,
+      "mean": -0.009734418464954575,
+      "q25": -0.023415001303462454,
+      "q75": 0.0032828068546840172,
+      "fraction_negative": 0.65,
+      "median_bootstrap_ci_low": -0.01719351480139173,
+      "median_bootstrap_ci_high": 0.00134913208305968
+    },
+    {
+      "comparison": "simple_minus_stage_rate_relative_mae",
+      "n_seeds": 20,
+      "median": 0.0014708672467798126,
+      "mean": -0.00697276189283155,
+      "q25": -0.016826604998514984,
+      "q75": 0.0052387568990923394,
+      "fraction_negative": 0.45,
+      "median_bootstrap_ci_low": -0.014180533634946292,
+      "median_bootstrap_ci_high": 0.004098300022832305
+    }
+  ]
+}

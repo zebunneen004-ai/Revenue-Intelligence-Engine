@@ -1,0 +1,96 @@
+{
+  "source_sha256": {
+    "olist_marketing_qualified_leads_dataset.csv": "5537753b7549ce4068e52e2402c29f2773c5375fc0575520ae8f3f301f666573",
+    "olist_closed_deals_dataset.csv": "1433f402d8fff00ca167579de641d9525f6e846368958c166f699ef1b0c31f3d"
+  },
+  "model_metrics": {
+    "baseline_historical_prevalence": {
+      "average_precision": 0.0775134305448963,
+      "brier": 0.0721761481639356,
+      "log_loss": 0.2765798773026842,
+      "mean_predicted": 0.1034180543382997,
+      "observed_fraction": 0.0775134305448963,
+      "roc_auc": 0.5
+    },
+    "baseline_origin_smoothed": {
+      "average_precision": 0.121341594273667,
+      "brier": 0.0703844776890114,
+      "log_loss": 0.2641820485754483,
+      "mean_predicted": 0.098383762806802,
+      "observed_fraction": 0.0775134305448963,
+      "roc_auc": 0.6450964564010478
+    },
+    "logistic_raw": {
+      "average_precision": 0.1231173464476039,
+      "brier": 0.0707385948392325,
+      "log_loss": 0.2637702552134256,
+      "mean_predicted": 0.0998725232265792,
+      "observed_fraction": 0.0775134305448963,
+      "roc_auc": 0.6615006342564373
+    },
+    "logistic_calibrated": {
+      "average_precision": 0.1231173464476039,
+      "brier": 0.0711875112774897,
+      "log_loss": 0.268204175007768,
+      "mean_predicted": 0.1120610505240257,
+      "observed_fraction": 0.0775134305448963,
+      "roc_auc": 0.6615006342564373
+    }
+  },
+  "paired_comparisons": [
+    {
+      "model_a": "baseline_origin_smoothed",
+      "model_b": "baseline_historical_prevalence",
+      "brier_a_minus_b": -0.0017916704749242045,
+      "bootstrap_95pct_ci": [
+        -0.002872164142425759,
+        -0.0007244076941033795
+      ],
+      "bootstrap_replicates": 3000,
+      "seed": 2027
+    },
+    {
+      "model_a": "logistic_raw",
+      "model_b": "baseline_origin_smoothed",
+      "brier_a_minus_b": 0.0003541171502210933,
+      "bootstrap_95pct_ci": [
+        -0.0005685221652454239,
+        0.00121235537792418
+      ],
+      "bootstrap_replicates": 3000,
+      "seed": 2027
+    },
+    {
+      "model_a": "logistic_calibrated",
+      "model_b": "logistic_raw",
+      "brier_a_minus_b": 0.0004489164382571542,
+      "bootstrap_95pct_ci": [
+        7.099462630701394e-06,
+        0.0008489329424189431
+      ],
+      "bootstrap_replicates": 3000,
+      "seed": 2027
+    }
+  ],
+  "cohort_rate": [
+    {
+      "cohort": "train",
+      "leads": 1141,
+      "wins": 118,
+      "recorded_60d_rate": 0.10341805433829973
+    },
+    {
+      "cohort": "calibration",
+      "leads": 1028,
+      "wins": 119,
+      "recorded_60d_rate": 0.11575875486381323
+    },
+    {
+      "cohort": "test",
+      "leads": 1303,
+      "wins": 101,
+      "recorded_60d_rate": 0.07751343054489639
+    }
+  ],
+  "caveat": "Independent real recorded lead conversion, NOT Closed-Won revenue."
+}

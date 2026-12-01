@@ -1,0 +1,26 @@
+table DimSegment
+	lineageTag: 9c913853-7a0b-4911-9034-c128637bf17e
+
+	column segment
+		dataType: string
+		lineageTag: 9cc49d06-d1f2-45af-a966-83c2088080c9
+		summarizeBy: none
+		sourceColumn: segment
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimSegment = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("__REVENUE_DATA__/DimSegment.csv"),[Delimiter=",", Columns=1, QuoteStyle=QuoteStyle.None]),
+				    #"Changed Type" = Table.TransformColumnTypes(Source,{{"Column1", type text}}),
+				    #"Promoted Headers" = Table.PromoteHeaders(#"Changed Type", [PromoteAllScalars=true]),
+				    #"Changed Type1" = Table.TransformColumnTypes(#"Promoted Headers",{{"segment", type text}})
+				in
+				    #"Changed Type1"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

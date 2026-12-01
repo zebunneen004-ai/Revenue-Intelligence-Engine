@@ -1,0 +1,25 @@
+relationship fe8bb3ee-8968-4b0b-be44-1d979a01d5af
+	joinOnDateBehavior: datePartOnly
+	fromColumn: DimDate.date
+	toColumn: LocalDateTable_ff2502c7-3fa8-4bfd-902d-b42b9d4cfaae.Date
+
+relationship 588dd564-3dea-dbf4-8f6a-1fecc90af394
+	fromColumn: FactOpportunitySnapshot.snapshot_date
+	toColumn: DimDate.date
+
+relationship AutoDetected_99534fc6-4860-49b3-aca2-8c5b59196267
+	fromColumn: FactOpportunitySnapshot.region
+	toColumn: DimRegion.region
+
+relationship AutoDetected_7985a668-1b73-4fd5-a67d-7ebe52f8d707
+	fromColumn: FactOpportunitySnapshot.rep_id
+	toColumn: DimRep.rep_id
+
+relationship AutoDetected_48315818-d6d8-4a7a-a663-08709c0255d5
+	fromColumn: FactOpportunitySnapshot.segment
+	toColumn: DimSegment.segment
+
+relationship AutoDetected_ca3703d0-a4e6-4b64-a733-43f4931b803a
+	fromColumn: FactOpportunitySnapshot.product
+	toColumn: DimProduct.product
+

@@ -1,0 +1,16 @@
+{
+  "name": "Revenue Intelligence — Executive",
+  "dataColors": ["#087E87", "#3169CB", "#102B42", "#95A6B7", "#BC6922", "#B54849", "#5B9EA8", "#6287AE"],
+  "background": "#F4F7FB",
+  "foreground": "#102B42",
+  "tableAccent": "#087E87",
+  "good": "#087E87",
+  "neutral": "#95A6B7",
+  "bad": "#B54849",
+  "textClasses": {
+    "title": {"fontFace": "Segoe UI Semibold", "fontSize": 15, "color": "#102B42"},
+    "header": {"fontFace": "Segoe UI Semibold", "fontSize": 12, "color": "#102B42"},
+    "label": {"fontFace": "Segoe UI", "fontSize": 10, "color": "#586B7E"},
+    "callout": {"fontFace": "Segoe UI Semibold", "fontSize": 26, "color": "#102B42"}
+  }
+}

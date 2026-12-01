@@ -1,0 +1,3 @@
+metric,delta_definition,mean_delta,median_delta,p2_5,p97_5,fraction_candidate_better
+brier,candidate - baseline5; negative favors candidate,-0.00010854490833016017,-5.971686350809968e-05,-0.0030707121260680165,0.0024778295128734234,0.532
+logloss,candidate - baseline5; negative favors candidate,-0.0010382454408712548,-0.0011419523063816717,-0.009567860229635879,0.0069843078426533945,0.602

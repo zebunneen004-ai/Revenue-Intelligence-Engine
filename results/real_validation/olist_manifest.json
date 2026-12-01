@@ -1,0 +1,55 @@
+{
+  "quality": {
+    "raw_mql": 8000,
+    "raw_closed_deals": 842,
+    "invalid_win_before_contact_removed": 1,
+    "eligible_full_horizon_rows": 7999,
+    "observation_end_assumed": "2018-11-14",
+    "warning": "This date is an analyst-specified proxy; lack of a win record does not prove Closed Lost or full source completeness."
+  },
+  "design": {
+    "training_cohort": "Jan 2018",
+    "calibration_cohort": "Feb 2018",
+    "untouched_test_cohort": "May 2018",
+    "outcome": "recorded seller win within 60 days",
+    "currency": null,
+    "counts": {
+      "train": 1141,
+      "calibration": 1028,
+      "test": 1303
+    },
+    "recorded_wins": {
+      "train": 118,
+      "calibration": 119,
+      "test": 101
+    },
+    "paired_brier_CIs": {
+      "baseline_origin_smoothed": {
+        "paired_brier_delta_vs_prevalence": -0.0017916704749241983,
+        "95pct_lead_bootstrap_CI": [
+          -0.0028866009080220083,
+          -0.0007899619278933796
+        ]
+      },
+      "logistic_raw": {
+        "paired_brier_delta_vs_prevalence": -0.0014375533247030956,
+        "95pct_lead_bootstrap_CI": [
+          -0.003203619663563302,
+          8.87178682552183e-05
+        ]
+      },
+      "logistic_calibrated": {
+        "paired_brier_delta_vs_prevalence": -0.0009886368864459444,
+        "95pct_lead_bootstrap_CI": [
+          -0.0024303213576363507,
+          0.0005100556844618992
+        ]
+      }
+    },
+    "observed_features": [
+      "origin",
+      "weekday"
+    ],
+    "unobserved_target_warning": "Missing closed-deal record != Closed Lost; dataset follow-up completeness is not independently verified."
+  }
+}

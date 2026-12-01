@@ -1,0 +1,8 @@
+{
+  "frozen_before_test_interpretation": true,
+  "source_era": "validation",
+  "validation_strongest_baseline": "baseline_5_stage_age_logit_revenue",
+  "validation_strongest_baseline_mae": 1356831.1557353158,
+  "required_relative_mae_reduction": 0.02,
+  "required_absolute_mae_reduction": 27136.623114706315
+}
