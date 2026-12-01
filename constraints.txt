@@ -1,0 +1,8 @@
+# Core versions from the documented research environment.
+# This is a partial reproducibility constraint, not a full dependency lock.
+numpy==2.3.5
+pandas==2.2.3
+scipy==1.17.0
+scikit-learn==1.8.0
+PyYAML==6.0.3
+pytest==9.0.2
