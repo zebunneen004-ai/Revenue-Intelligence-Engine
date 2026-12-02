@@ -102,6 +102,32 @@ def render(result):
     def change(v,base):
         direction="increased" if v>0 else "decreased" if v<0 else "was unchanged"
         return direction if not v else f"{direction} by {cash(abs(v))} ({percent(abs(v),base)})"
+    # Assign each cohort movement once, even if both category and date changed.
+    drivers = defaultdict(int)
+    for row in c["evidence"]:
+        reason = row["reason"]
+        if reason in ("entered_cohort", "left_cohort"):
+            category_changed = row["previous_category"] != row["current_category"]
+            month_changed = row["previous_close"][:7] != row["current_close"][:7]
+            reason += "_both" if category_changed and month_changed else "_category" if category_changed else "_month"
+        if reason == "amount_change":
+            reason = "amount_up" if row["delta"] > 0 else "amount_down"
+        drivers[reason] += row["delta"]
+    if sum(drivers.values()) != c["delta_minor_units"]:
+        raise ValueError("Forecast drivers do not reconcile")
+    labels = {"newly_observed":"newly observed open deals", "reopened":"reopened deals",
+        "entered_cohort_both":"category and month changes into scope", "entered_cohort_category":"category changes into scope",
+        "entered_cohort_month":"closing-month changes into scope", "left_cohort_both":"category and month changes out of scope",
+        "left_cohort_category":"category changes out of scope", "left_cohort_month":"closing-month changes out of scope",
+        "closed_won":"observed wins", "closed_lost":"observed losses", "missing":"missing deals",
+        "amount_up":"value increases", "amount_down":"value decreases"}
+    def driver_text(sign):
+        return "; ".join(f"{cash(abs(v))} from {labels[k]}" for k,v in sorted(drivers.items(),key=lambda x:(-abs(x[1]),x[0])) if v*sign>0)
+    positive = driver_text(1)
+    negative = driver_text(-1)
+    driver_sentence = (" Reductions: "+negative+"." if negative else "") + (" Additions: "+positive+"." if positive else "")
+    if not driver_sentence:
+        driver_sentence = " No nonzero value movements were observed."
     counts=Counter(r["movement"] for r in m["evidence"])
     moves=m["movement_cents"]
     additions=moves["newly_observed_open"]+moves["reopened"]+moves["amount_increase"]
@@ -112,16 +138,16 @@ def render(result):
         f"Comparison: {m['previous_date']} to {m['current_date']} ({result['days_between_captures']} days).", "",
         "## Key highlights", "",
         f"1. Open pipeline stands at {cash(m['closing_pipeline_cents'])}. It {change(m['net_change_cents'],m['opening_pipeline_cents'])} compared with the earlier capture.",
-        f"2. Commit + Best Case for {result['target_month']} stands at {cash(c['closing_minor_units'])}. It {change(c['delta_minor_units'],c['opening_minor_units'])}. Both snapshots use the same target month.",
+        f"2. Commit + Best Case for {result['target_month']} stands at {cash(c['closing_minor_units'])}. It {change(c['delta_minor_units'],c['opening_minor_units'])}. Both snapshots use the same target month.{driver_sentence}",
         f"3. Gross open-pipeline additions total {cash(additions)}: {deals(counts['newly_observed_open'])} newly observed as open ({cash(moves['newly_observed_open'])}), {counts['reopened']} reopened ({cash(moves['reopened'])}) and {cash(moves['amount_increase'])} in increases to existing open deals.",
-        f"4. {deals(len(slips))} remain open with a later closing date; {len(crossed)} moved into a later calendar month, representing {cash(sum(r['current_amount_minor_units'] for r in crossed))} in current pipeline.",
+        f"4. {deals(len(slips))} {'remains' if len(slips)==1 else 'remain'} open with a later closing date; {len(crossed)} moved into a later calendar month, representing {cash(sum(r['current_amount_minor_units'] for r in crossed))} in current pipeline.",
         "", "## Observed closures", ""]
     for s in ("won","lost"):
         group=[r for r in result["observed_open_to_closed"] if r["status"]==s]
         lines.append(f"- Open to {s}: {deals(len(group))}, {cash(sum(r['current_amount_minor_units'] for r in group))} at current amounts. Prior open value removed: {cash(sum(r['prior_open_minor_units'] for r in group))}.")
     lines += ["", "## Management follow-up", ""]
     if m["unresolved_missing_count"]:
-        lines.append(f"- Investigate {deals(m['unresolved_missing_count'])} previously open and now missing from the latest capture, representing {cash(-moves['missing_from_current'])} of prior pipeline. Do not treat them as lost.")
+        lines.append(f"- Investigate {deals(m['unresolved_missing_count'])} previously open and now missing from the latest capture, representing {cash(-moves['missing_from_current'])} of prior pipeline. Do not classify missing records as lost.")
     if crossed:
         lines.append("- Confirm revised closing expectations with owners of deals pushed into a later month.")
     if c["delta_minor_units"]<0:

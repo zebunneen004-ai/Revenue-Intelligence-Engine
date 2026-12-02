@@ -19,7 +19,7 @@ def render_workspace(result):
     def cash(value):
         return money(value, cur)
     def change(value):
-        return ("+" if value > 0 else "") + cash(value)
+        return ("+" if value > 0 else "−" if value < 0 else "") + cash(abs(value))
     def table(headers, rows):
         head = "".join(f"<th scope='col'>{e(h)}</th>" for h in headers)
         body = "".join("<tr>" + "".join(f"<td>{e(v)}</td>" for v in row) + "</tr>" for row in rows)
@@ -31,13 +31,13 @@ def render_workspace(result):
     def metric(label, value, note):
         return f"<div class='metric'><small>{e(label)}</small><strong>{e(value)}</strong><p>{e(note)}</p></div>"
     def delta_note(value, base):
-        return change(value)+" ("+percent(abs(value),base)+" absolute change)"
+        return change(value)+" ("+(("+" if value>0 else "−" if value<0 else "")+percent(abs(value),base) if base else "N/A")+")"
     counts = Counter(r["movement"] for r in m["evidence"])
     additions = sum(m["movement_cents"][k] for k in ("newly_observed_open","reopened","amount_increase"))
     won = [r for r in result["observed_open_to_closed"] if r["status"]=="won"]
     cards = "".join([metric("Closing open pipeline",cash(m["closing_pipeline_cents"]),delta_note(m["net_change_cents"],m["opening_pipeline_cents"])),
         metric("Commit + Best Case · "+result["target_month"],cash(c["closing_minor_units"]),delta_note(c["delta_minor_units"],c["opening_minor_units"])),
-        metric("Gross pipeline additions",cash(additions),"Before reductions"),metric("Observed won",cash(sum(r["current_amount_minor_units"] for r in won)),f"{len(won)} deals · current amounts, not booked revenue")])
+        metric("Gross pipeline additions",cash(additions),"Before reductions"),metric("Observed won",cash(sum(r["current_amount_minor_units"] for r in won)),f"{len(won)} {'deal' if len(won)==1 else 'deals'} · current amounts, not booked revenue")])
     moves = m["movement_cents"]
     scale = max([abs(v) for v in moves.values()] + [1])
     bars = []
