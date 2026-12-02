@@ -134,6 +134,8 @@ def main():
         brief=render(result)
         (args.snapshot/"commercial_risk.json").write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")
         (args.snapshot/"commercial_risk.md").write_text(brief,encoding="utf-8")
+        from .risk_workspace import render_workspace
+        (args.snapshot/"commercial_risk.html").write_text(render_workspace(result),encoding="utf-8")
         print(brief)
         print("PASS — commercial review queue saved:",args.snapshot.resolve())
         return 0
