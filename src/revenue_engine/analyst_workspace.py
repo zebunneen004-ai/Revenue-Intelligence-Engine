@@ -13,28 +13,28 @@ from .grounded_query import Analyst, METRICS, QUESTIONS
 MAX_BODY = 8192
 
 
-def dispatch(analyst, body):
+def dispatch(analyst, body, router=None):
     if not isinstance(body, dict):
         raise ValueError("Expected an object")
     if set(body) == {"question"} and isinstance(body["question"], str):
         question = body["question"].strip()
         if not question or len(question) > 1000:
             raise ValueError("Question must contain 1–1000 characters")
-        return analyst.ask(question)
+        return analyst.ask(question) if router is None else router.ask(analyst, question)
     if set(body) == {"query"}:
         return analyst.query(body["query"])
     raise ValueError("Expected one question or structured query")
 
 
-def render_page(analyst, token):
+def render_page(analyst, token, ai_enabled=False):
     config = {"as_of": analyst.day.isoformat(), "currency": analyst.currency,
-              "token": token, "questions": [q.capitalize()+"?" for q in QUESTIONS if "prioritize" not in q],
+              "token": token, "ai_enabled": ai_enabled, "questions": [q.capitalize()+"?" for q in QUESTIONS if "prioritize" not in q],
               "metrics": list(METRICS), "filters": analyst.allowed}
     raw = json.dumps(config, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return HTML.replace("__CONFIG__", raw, 1)
 
 
-def make_server(analyst, port=8765):
+def make_server(analyst, port=8765, router=None):
     token = secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
@@ -67,7 +67,7 @@ def make_server(analyst, port=8765):
             if self.path != "/":
                 self.json_response(404, {"error":"Not found"})
                 return
-            self.send(200, render_page(analyst, token).encode("utf-8"), "text/html; charset=utf-8")
+            self.send(200, render_page(analyst, token, router is not None).encode("utf-8"), "text/html; charset=utf-8")
 
         def do_POST(self):
             if not self.valid_host() or self.headers.get("Origin") != f"http://127.0.0.1:{self.server.server_port}" or not secrets.compare_digest(self.headers.get("X-Analyst-Token",""), token):
@@ -84,7 +84,7 @@ def make_server(analyst, port=8765):
                 if not 0 < length <= MAX_BODY:
                     raise ValueError("Invalid request size")
                 body = json.loads(self.rfile.read(length))
-                result = dispatch(analyst, body)
+                result = dispatch(analyst, body, router)
             except (ValueError, TypeError, KeyError, ArithmeticError):
                 self.json_response(400, {"error":"Unsupported or invalid query. Check selected filters."})
                 return
@@ -102,10 +102,17 @@ def main():
     p.add_argument("snapshot", type=Path)
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--open", action="store_true", help="Open the local browser")
+    p.add_argument("--ai", action="store_true", help="Opt in to OpenAI routing for synthetic questions only")
     args = p.parse_args()
     try:
         analyst = Analyst.from_snapshot(args.snapshot)
-        with make_server(analyst, args.port) as server:
+        router = None
+        if args.ai:
+            from getpass import getpass
+            from .llm_router import OpenAIRouter
+            print("AI mode: question text is sent to OpenAI; use fictional questions only. API charges may apply.")
+            router = OpenAIRouter(getpass("OpenAI API key (hidden): "))
+        with make_server(analyst, args.port, router) as server:
             url = f"http://127.0.0.1:{server.server_port}/"
             print("Verified snapshot:", analyst.day.isoformat(), "(GST)", flush=True)
             print("Local analyst workspace:", url, flush=True)
@@ -133,8 +140,8 @@ h2{font-size:18px;margin:0 0 10px}.prompts{display:flex;flex-wrap:wrap;gap:8px}b
 .composer{display:flex;gap:10px;margin-top:14px}.composer input{flex:1;min-width:0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}label{display:block;font-weight:650;font-size:13px}select{width:100%;margin-top:4px}
 .turn{border-top:1px solid #dbe4ed;padding:16px 0}.question{background:#edf3f8;border-radius:7px;padding:10px;font-weight:650;overflow-wrap:anywhere}.answer{font-size:17px;font-weight:650;overflow-wrap:anywhere}.unavailable{color:#875810}details{margin:10px 0}summary{cursor:pointer;color:#125c69;font-weight:650}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#f4f7fa;padding:12px;max-height:350px;overflow:auto}.tablewrap{overflow:auto;max-height:350px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid #e5edf2;vertical-align:top}th{position:sticky;top:0;background:#edf3f8}footer{font-size:12px;color:#576b7d}@media(max-width:700px){.grid{grid-template-columns:1fr 1fr}main{padding:12px}}
 </style></head><body><header><small style="color:#b7d9d6">Revenue Intelligence Engine / V2</small><h1>Revenue Analyst</h1><p id="source"></p></header><main>
-<div class="notice"><strong>Offline analytical prototype.</strong> Exact supported questions and structured filters only. No language model, external requests, live Salesforce refresh or conversational memory.</div>
-<section class="panel"><h2>Ask about your snapshot</h2><p class="muted">Choose a supported question or type one. Other questions are explicitly declined.</p><div id="prompts" class="prompts"></div>
+<div class="notice" id="modeNotice"><strong>Offline analytical prototype.</strong> Exact supported questions and structured filters only. No language model, external requests, live Salesforce refresh or conversational memory.</div>
+<section class="panel"><h2>Ask about your snapshot</h2><p class="muted">Choose a supported question or type one. Unavailable or ambiguous requests are explicitly declined.</p><div id="prompts" class="prompts"></div>
 <form id="askForm" class="composer"><input id="question" aria-label="Question about the snapshot" maxlength="1000" required placeholder="What is our open pipeline?"><button class="primary" type="submit">Ask</button></form></section>
 <section class="panel"><details><summary>Build a precise analytical query</summary><form id="queryForm"><div id="filters" class="grid"></div><p class="muted">Optional filters combine with AND. Duplicate screening is full snapshot only.</p><button class="primary" type="submit">Run query</button></form></details></section>
 <section class="panel"><h2>Answers and supporting evidence</h2><p id="status" role="status">Ready.</p><div id="turns" aria-live="polite"></div><button id="clear" type="button">Clear conversation</button></section>
@@ -145,6 +152,7 @@ const cfg=JSON.parse(document.getElementById("config").textContent);
 const el=id=>document.getElementById(id);
 function add(parent,tag,value,cls){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;parent.appendChild(n);return n}
 el("source").textContent="Snapshot "+cfg.as_of+" (GST) · "+cfg.currency+" · Synthetic data";
+if(cfg.ai_enabled)el("modeNotice").textContent="AI-assisted interpretation enabled. Non-predefined question text is sent to OpenAI. Use synthetic questions only; no confidential content. Calculations and records stay local. No contextual memory yet. API charges may apply.";
 const label=v=>v.replaceAll("_"," ");
 for(const q of cfg.questions){const b=add(el("prompts"),"button",q);b.type="button";b.addEventListener("click",()=>{el("question").value=q;ask({question:q},q)})}
 const selects={};
@@ -156,6 +164,7 @@ let busy=false;
 function setBusy(value){busy=value;for(const b of document.querySelectorAll("button"))b.disabled=value}
 function show(question,r){const turn=add(el("turns"),"article",undefined,"turn");add(turn,"p",question,"question");add(turn,"p",r.answer,"answer "+(r.status==="unavailable"?"unavailable":""));
  add(turn,"small","Source: "+r.as_of+" (GST) · "+r.source+" · "+r.status.toUpperCase());
+ if(r.interpreter)add(turn,"p","Interpretation: "+r.interpreter,"muted");
  if(r.query){const q=add(turn,"details");add(q,"summary","Query scope");add(q,"pre",JSON.stringify(r.query,null,2))}
  if(r.metrics){const m=add(turn,"details");add(m,"summary","Calculated metrics (minor units: 100 = 1 currency unit)");add(m,"pre",JSON.stringify(r.metrics,null,2))}
  const det=add(turn,"details");add(det,"summary","View supporting evidence · "+r.evidence.length+" entries");
