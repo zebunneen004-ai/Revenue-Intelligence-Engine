@@ -98,6 +98,7 @@ def demo():
 def render(result):
     m=result["movement"]; c=result["commit_best_case"]; cur=m["currency"]
     def cash(v): return money(v,cur)
+    def deals(n): return f"{n} opportunity" if n == 1 else f"{n} opportunities"
     def change(v,base):
         direction="increased" if v>0 else "decreased" if v<0 else "was unchanged"
         return direction if not v else f"{direction} by {cash(abs(v))} ({percent(abs(v),base)})"
@@ -110,17 +111,17 @@ def render(result):
         "FICTIONAL HISTORICAL DEMONSTRATION — not Salesforce history." if result["source"]=="fictional_demo" else "Synthetic Salesforce captures — not production data.",
         f"Comparison: {m['previous_date']} to {m['current_date']} ({result['days_between_captures']} days).", "",
         "## Key highlights", "",
-        f"1. Open pipeline stands at {cash(m['closing_pipeline_cents'])} and {change(m['net_change_cents'],m['opening_pipeline_cents'])} compared with the earlier capture.",
-        f"2. Commit + Best Case for {result['target_month']} stands at {cash(c['closing_minor_units'])} and {change(c['delta_minor_units'],c['opening_minor_units'])}. Both snapshots use the same target month.",
-        f"3. Gross open-pipeline additions total {cash(additions)}: {counts['newly_observed_open']} newly observed open opportunities ({cash(moves['newly_observed_open'])}), {counts['reopened']} reopened ({cash(moves['reopened'])}) and {cash(moves['amount_increase'])} in increases to existing open deals.",
-        f"4. {len(slips)} continuing open opportunities have later closing dates; {len(crossed)} moved into a later calendar month, representing {cash(sum(r['current_amount_minor_units'] for r in crossed))} in current pipeline.",
+        f"1. Open pipeline stands at {cash(m['closing_pipeline_cents'])}. It {change(m['net_change_cents'],m['opening_pipeline_cents'])} compared with the earlier capture.",
+        f"2. Commit + Best Case for {result['target_month']} stands at {cash(c['closing_minor_units'])}. It {change(c['delta_minor_units'],c['opening_minor_units'])}. Both snapshots use the same target month.",
+        f"3. Gross open-pipeline additions total {cash(additions)}: {deals(counts['newly_observed_open'])} newly observed as open ({cash(moves['newly_observed_open'])}), {counts['reopened']} reopened ({cash(moves['reopened'])}) and {cash(moves['amount_increase'])} in increases to existing open deals.",
+        f"4. {deals(len(slips))} remain open with a later closing date; {len(crossed)} moved into a later calendar month, representing {cash(sum(r['current_amount_minor_units'] for r in crossed))} in current pipeline.",
         "", "## Observed closures", ""]
     for s in ("won","lost"):
         group=[r for r in result["observed_open_to_closed"] if r["status"]==s]
-        lines.append(f"- Open to {s}: {len(group)} opportunities, {cash(sum(r['current_amount_minor_units'] for r in group))} at current amounts. Prior open value removed: {cash(sum(r['prior_open_minor_units'] for r in group))}.")
+        lines.append(f"- Open to {s}: {deals(len(group))}, {cash(sum(r['current_amount_minor_units'] for r in group))} at current amounts. Prior open value removed: {cash(sum(r['prior_open_minor_units'] for r in group))}.")
     lines += ["", "## Management follow-up", ""]
     if m["unresolved_missing_count"]:
-        lines.append(f"- Investigate {m['unresolved_missing_count']} previously open opportunities missing from the latest capture, representing {cash(-moves['missing_from_current'])} of prior pipeline. Do not treat them as lost.")
+        lines.append(f"- Investigate {deals(m['unresolved_missing_count'])} previously open and now missing from the latest capture, representing {cash(-moves['missing_from_current'])} of prior pipeline. Do not treat them as lost.")
     if crossed:
         lines.append("- Confirm revised closing expectations with owners of deals pushed into a later month.")
     if c["delta_minor_units"]<0:
@@ -153,6 +154,8 @@ def main():
         brief=render(result)
         (out/"leadership_brief.json").write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")
         (out/"leadership_brief.md").write_text(brief,encoding="utf-8")
+        from .leadership_workspace import render_workspace
+        (out/"leadership_workspace.html").write_text(render_workspace(result),encoding="utf-8")
         print(brief)
         print("PASS — saved:",out.resolve())
         return 0
