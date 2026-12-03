@@ -88,3 +88,18 @@ comparable and do not count human confirmation as model accuracy. Human review
 is a usability and error-control measure, not a security authorization mechanism
 or evidence that the model has improved. Future evaluation should measure
 proposal correctness, reviewer comprehension, review time, and residual errors.
+
+## Model comparison checkpoint
+
+The browser proposal and rejection workflows were live-tested by the operator
+with the Saudi Arabia synthetic open-pipeline question. The approved result
+matched the prior independent CSV reconciliation. Rejection displayed the
+no-calculation message. These observations are not a general safety guarantee.
+
+Compare qwen3:4b-instruct against the existing qwen3:4b challenge run using the
+same snapshot, 32 cases, schema and policy. The instruction-only variant omits
+the thinking toggle. Record the installed model IDs from `ollama list` and
+avoid concurrent inference. Cold-load latency and available RAM can differ;
+compare descriptive per-case and warm latency, not a controlled hardware trial.
+No model superiority is assumed. The challenge suite is development data,
+not an independent final evaluation. No paid API is required.

@@ -9,6 +9,7 @@ import secrets
 import webbrowser
 
 from .grounded_query import Analyst, METRICS, QUESTIONS
+from .local_router import MODELS
 
 MAX_BODY = 8192
 
@@ -105,7 +106,7 @@ def main():
     modes = p.add_mutually_exclusive_group()
     modes.add_argument("--ai", action="store_true", help="Optional paid OpenAI routing for synthetic questions only")
     modes.add_argument("--local-ai", action="store_true", help="Use local Ollama; no paid provider fallback")
-    p.add_argument("--local-model", default="qwen3:4b", choices=["qwen3:1.7b","qwen3:4b","qwen3:8b"])
+    p.add_argument("--local-model", default="qwen3:4b", choices=MODELS)
     args = p.parse_args()
     try:
         analyst = Analyst.from_snapshot(args.snapshot)

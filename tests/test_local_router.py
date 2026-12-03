@@ -40,21 +40,28 @@ def test_no_cloud_or_unvalidated_fallback():
     bad=Mock(return_value=plan(metric="open_pipeline",amount=100))
     assert LocalRouter(transport=bad).ask(fixture(),"unknown question")["status"]=="unavailable"
 
-def test_local_http_boundary(monkeypatch):
+@pytest.mark.parametrize("model", ["qwen3:4b", "qwen3:4b-instruct"])
+def test_local_http_boundary(monkeypatch, model):
     from revenue_engine import local_router
     resp=Mock()
     resp.__enter__=Mock(return_value=resp)
     resp.__exit__=Mock(return_value=False)
-    resp.read.return_value=json.dumps({"done":True,"done_reason":"stop","model":"qwen3:4b",
+    resp.read.return_value=json.dumps({"done":True,"done_reason":"stop","model":model,
         "message":{"role":"assistant","content":json.dumps(plan(metric="open_pipeline"))}}).encode()
     opener=Mock()
     opener.open.return_value=resp
     build=Mock(return_value=opener)
     monkeypatch.setattr(local_router,"build_opener",build)
-    assert request_plan("qwen3:4b","test question")["metric"]=="open_pipeline"
+    assert request_plan(model,"test question")["metric"]=="open_pipeline"
     req=opener.open.call_args.args[0]
     assert req.full_url==ENDPOINT
-    assert json.loads(req.data)["stream"] is False
+    payload = json.loads(req.data)
+    assert payload["stream"] is False
+    assert payload["model"] == model
+    if model == "qwen3:4b-instruct":
+        assert "think" not in payload
+    else:
+        assert payload["think"] is False
     assert json.loads(req.data)["messages"][-1]["content"]=="test question"
     assert build.call_args.args[0].proxies=={}
     assert "Authorization" not in req.headers
