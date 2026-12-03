@@ -38,3 +38,24 @@ conversion, then read-only API ingestion and reconcile against admin counts.
 Do not widen permissions beyond approved read scope; if converted records
 are not visible, do not claim a complete rate. File import and browser
 integration remain future milestones.
+
+## Read-only Lead preflight
+
+Run with the existing dedicated read-only OAuth integration credentials and personal
+Developer Edition domain. The CLI prompts for credentials without echoing them.
+The query is restricted to Company beginning `SYN - LEAD - `, a new synthetic
+seed namespace. Only aggregate visibility counts and permission results are printed.
+Zero rows is expected before seeding, but cannot establish coverage or a conversion rate.
+Do not enable write permissions or use admin credentials to bypass the checks.
+A blocked result is a diagnostic, not a reason to widen access automatically.
+The Salesforce permission named View and Edit Converted Leads warrants particular
+care: compare converted visibility with administrator counts before deciding how
+to handle missing coverage without compromising least privilege.
+
+```powershell
+$env:PYTHONPATH = "src"
+py -3 -m revenue_engine.salesforce_lead_preflight --domain "https://YOUR-DEV-DOMAIN.develop.my.salesforce.com"
+```
+
+No live API test has yet been performed for this module. It does not import data,
+verify a conversion percentage, or connect the Lead module to the browser.
