@@ -103,3 +103,14 @@ avoid concurrent inference. Cold-load latency and available RAM can differ;
 compare descriptive per-case and warm latency, not a controlled hardware trial.
 No model superiority is assumed. The challenge suite is development data,
 not an independent final evaluation. No paid API is required.
+
+## Qwen3 instruction-only comparison (operator-reported)
+
+Same 32-case challenge: qwen3:4b-instruct passed 22/32 (68.75%), 8/16
+supported (50%), 14/16 unsupported (87.5%); 4 unexpected abstentions,
+2 execution errors, 2 wrong scopes and 2 inappropriate answers. Median
+supported latency 7.21075 s. Original qwen3:4b: 19/32, 13/16 supported,
+6/16 unsupported, median 7.6943 s. Neither qualifies for autonomous reporting.
+Retain both and the review-first browser; no default change or model winner.
+One run per variant on one synthetic snapshot is descriptive, not a definitive
+comparison. Prioritize data/metric coverage before further model tuning.
