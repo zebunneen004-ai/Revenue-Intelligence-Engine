@@ -46,6 +46,14 @@ class LocalRouter:
         self._transport=transport
 
     def ask(self, analyst, question):
+        """Automatic execution for controlled synthetic benchmarks, not the browser."""
+        return self._route(analyst, question, proposal_only=False)
+
+    def propose(self, analyst, question):
+        """Prepare a validated query for explicit user review."""
+        return self._route(analyst, question, proposal_only=True)
+
+    def _route(self, analyst, question, *, proposal_only):
         normalized=" ".join(question.strip().casefold().rstrip("?").split())
         if normalized in QUESTIONS:
             return {**analyst.ask(question),"interpreter":"offline exact match","routing_path":"offline_exact"}
@@ -62,7 +70,7 @@ class LocalRouter:
                 mismatch = scope_mismatch(question, plan)
                 if mismatch:
                     return policy_decline(analyst, mismatch, after_model=True)
-                result=analyst.query(plan)
-            return {**result,"interpreter":"Local AI ("+self.model+"); validated local calculation","routing_path":"model"}
+                result=analyst.propose(plan) if proposal_only else analyst.query(plan)
+            return {**result,"interpreter":("AI query suggestion; review required" if proposal_only and result["status"]=="confirmation_required" else "Local AI ("+self.model+"); validated local calculation"),"routing_path":"model"}
         except (URLError,OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
             return {**analyst.unavailable("Local AI interpretation could not be completed or validated. Check that Ollama is running and the selected model is installed, or use predefined questions or structured filters."),"interpreter":"Local AI unavailable; no external fallback","routing_path":"model_error"}

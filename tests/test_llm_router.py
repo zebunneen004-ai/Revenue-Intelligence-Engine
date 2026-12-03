@@ -23,7 +23,7 @@ def test_model_only_receives_question_and_answer_is_local():
     a=fixture()
     transport=Mock(return_value=plan(metric="open_pipeline",market="Qatar"))
     router=OpenAIRouter("fake-key",transport)
-    result=dispatch(a,{"question":"How much open pipeline do we have in Qatar?"},router)
+    result=router.ask(a,"How much open pipeline do we have in Qatar?")
     transport.assert_called_once_with("fake-key","How much open pipeline do we have in Qatar?")
     assert result["metrics"]["amount_minor_units"]==12345
     assert result["evidence"][0]["opportunity_id"]=="secret-record-id"

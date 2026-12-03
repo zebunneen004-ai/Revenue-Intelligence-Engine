@@ -20,9 +20,9 @@ def dispatch(analyst, body, router=None):
         question = body["question"].strip()
         if not question or len(question) > 1000:
             raise ValueError("Question must contain 1–1000 characters")
-        return analyst.ask(question) if router is None else router.ask(analyst, question)
+        return analyst.ask(question) if router is None else router.propose(analyst, question)
     if set(body) == {"query"}:
-        return analyst.query(body["query"])
+        return {**analyst.query(body["query"]), "interpreter":"Explicit structured query", "routing_path":"structured"}
     raise ValueError("Expected one question or structured query")
 
 
@@ -148,7 +148,7 @@ h2{font-size:18px;margin:0 0 10px}.prompts{display:flex;flex-wrap:wrap;gap:8px}b
 .turn{border-top:1px solid #dbe4ed;padding:16px 0}.question{background:#edf3f8;border-radius:7px;padding:10px;font-weight:650;overflow-wrap:anywhere}.answer{font-size:17px;font-weight:650;overflow-wrap:anywhere}.unavailable{color:#875810}details{margin:10px 0}summary{cursor:pointer;color:#125c69;font-weight:650}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#f4f7fa;padding:12px;max-height:350px;overflow:auto}.tablewrap{overflow:auto;max-height:350px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid #e5edf2;vertical-align:top}th{position:sticky;top:0;background:#edf3f8}footer{font-size:12px;color:#576b7d}@media(max-width:700px){.grid{grid-template-columns:1fr 1fr}main{padding:12px}}
 </style></head><body><header><small style="color:#b7d9d6">Revenue Intelligence Engine / V2</small><h1>Revenue Analyst</h1><p id="source"></p></header><main>
 <div class="notice" id="modeNotice"><strong>Offline analytical prototype.</strong> Exact supported questions and structured filters only. No language model, external requests, live Salesforce refresh or conversational memory.</div>
-<section class="panel"><h2>Ask about your snapshot</h2><p class="muted">Choose a supported question or type one. Unavailable or ambiguous requests are explicitly declined.</p><div id="prompts" class="prompts"></div>
+<section class="panel"><h2>Ask about your snapshot</h2><p class="muted">Choose a predefined question for an immediate calculation, or type a question for an AI query suggestion. Review the suggested scope before running it.</p><div id="prompts" class="prompts"></div>
 <form id="askForm" class="composer"><input id="question" aria-label="Question about the snapshot" maxlength="1000" required placeholder="What is our open pipeline?"><button class="primary" type="submit">Ask</button></form></section>
 <section class="panel"><details><summary>Build a precise analytical query</summary><form id="queryForm"><div id="filters" class="grid"></div><p class="muted">Optional filters combine with AND. Duplicate screening is full snapshot only.</p><button class="primary" type="submit">Run query</button></form></details></section>
 <section class="panel"><h2>Answers and supporting evidence</h2><p id="status" role="status">Ready.</p><div id="turns" aria-live="polite"></div><button id="clear" type="button">Clear conversation</button></section>
@@ -159,8 +159,8 @@ const cfg=JSON.parse(document.getElementById("config").textContent);
 const el=id=>document.getElementById(id);
 function add(parent,tag,value,cls){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;parent.appendChild(n);return n}
 el("source").textContent="Snapshot "+cfg.as_of+" (GST) · "+cfg.currency+" · Synthetic data";
-if(cfg.local_enabled)el("modeNotice").textContent="Local AI interpretation enabled. Questions go to Ollama on this computer; calculations and evidence stay in Python. No paid API fallback. No contextual memory yet.";
-else if(cfg.ai_enabled)el("modeNotice").textContent="AI-assisted interpretation enabled. Non-predefined question text is sent to OpenAI. Use synthetic questions only; no confidential content. Calculations and records stay local. No contextual memory yet. API charges may apply.";
+if(cfg.local_enabled)el("modeNotice").textContent="Local AI interpretation enabled. Questions go to Ollama on this computer. AI suggestions require your review before calculation. No paid API fallback. No contextual memory yet.";
+else if(cfg.ai_enabled)el("modeNotice").textContent="AI-assisted interpretation enabled. Non-predefined question text is sent to OpenAI. Use synthetic questions only; no confidential content. Calculations and records stay local. AI suggestions require your review before calculation. No contextual memory yet. API charges may apply.";
 const label=v=>v.replaceAll("_"," ");
 for(const q of cfg.questions){const b=add(el("prompts"),"button",q);b.type="button";b.addEventListener("click",()=>{el("question").value=q;ask({question:q},q)})}
 const selects={};
@@ -170,9 +170,33 @@ function sync(){const m=selects.metric.value;for(const [key,s] of Object.entries
 selects.metric.addEventListener("change",sync);sync();
 let busy=false;
 function setBusy(value){busy=value;for(const b of document.querySelectorAll("button"))b.disabled=value}
+const metricLabels={open_pipeline:"Unweighted open deal value",weighted_pipeline:"CRM-probability-weighted open deal value (not predicted revenue)",review_queue:"Unique flagged open opportunities",duplicate_screen:"Full-snapshot duplicate candidate screening"};
+const periodLabels={all:"All close dates",current_month_remaining:"Remaining calendar month (including snapshot date; excludes overdue)",next_calendar_month:"Next calendar month",next_90_days:"Snapshot date through day 89",past_due:"Before snapshot date"};
+const scopeLabels={market:"Billing country (not sales territory)",forecast_category:"Forecast category",opportunity_type:"Opportunity type",owner_id:"Owner ID",period:"Close-date period",priority:"Review priority",flag:"Review flag"};
+function showProposal(turn,question,r){
+ const box=add(turn,"div",undefined,"notice");
+ add(box,"h2","Review before calculation");
+ add(box,"p","This is an AI suggestion, not a verified answer. If any requested condition is missing or wrong, do not run it.");
+ const tbl=add(box,"table");
+ const fields=[["Metric",metricLabels[r.query.metric]||label(r.query.metric)]];
+ for(const [key,name] of Object.entries(scopeLabels)){
+   if(r.query.metric==="duplicate_screen"||(["priority","flag"].includes(key)&&r.query.metric!=="review_queue"))continue;
+   const value=key==="period"?(periodLabels[r.query[key]||"all"]||r.query[key]):(r.query[key]||"Any — no filter");
+   fields.push([name,value]);
+ }
+ for(const [name,value] of fields){const tr=add(tbl,"tr");add(tr,"th",name);add(tr,"td",value)}
+ if(r.query.metric==="duplicate_screen")add(box,"p","All markets and all open opportunities; no filters.");
+ add(box,"p","Snapshot: "+r.as_of+" (GST) · "+cfg.currency+" · Synthetic data");
+ const actions=add(box,"div",undefined,"prompts");
+ const approve=add(actions,"button","Confirm and calculate","primary");approve.type="button";
+ const reject=add(actions,"button","Reject suggestion");reject.type="button";
+ approve.addEventListener("click",()=>{if(busy)return;actions.remove();add(box,"p","Scope submitted by user.");ask({query:r.query},"Confirmed scope for: "+question)});
+ reject.addEventListener("click",()=>{if(busy)return;actions.remove();add(box,"p","Rejected. No calculation run. Use the structured query builder or rephrase your question.");});
+}
 function show(question,r){const turn=add(el("turns"),"article",undefined,"turn");add(turn,"p",question,"question");add(turn,"p",r.answer,"answer "+(r.status==="unavailable"?"unavailable":""));
  add(turn,"small","Source: "+r.as_of+" (GST) · "+r.source+" · "+r.status.toUpperCase());
  if(r.interpreter)add(turn,"p","Interpretation: "+r.interpreter,"muted");
+ if(r.status==="confirmation_required"){showProposal(turn,question,r);return;}
  if(r.query){const q=add(turn,"details");add(q,"summary","Query scope");add(q,"pre",JSON.stringify(r.query,null,2))}
  if(r.metrics){const m=add(turn,"details");add(m,"summary","Calculated metrics (minor units: 100 = 1 currency unit)");add(m,"pre",JSON.stringify(r.metrics,null,2))}
  const det=add(turn,"details");add(det,"summary","View supporting evidence · "+r.evidence.length+" entries");

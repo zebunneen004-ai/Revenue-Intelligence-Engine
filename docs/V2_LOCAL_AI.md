@@ -13,3 +13,12 @@ Model interpretation quality and latency must be measured on the user's
 hardware. Mock tests are not a live local model benchmark. Local use does not
 by itself authorize processing employer data. The application does not yet
 independently attest to Ollama cloud configuration; disable it before use.
+
+## Browser review checkpoint
+
+Non-predefined AI questions now return an unverified, schema- and snapshot-validated
+query suggestion with no financial metrics or evidence. Review all filters and
+explicitly confirm to submit the structured query, or reject and rephrase.
+Exact predefined questions and manually structured queries still calculate directly.
+The automatic router ask method remains for synthetic development benchmarks only.
+This review is not an authorization boundary and cannot guarantee intent correctness.
