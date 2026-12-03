@@ -27,3 +27,26 @@ independent source reconciliation. Duplicate-screen evidence is compared to
 the deterministic engine only. Latency includes cold load if applicable.
 Future independent held-out questions, repeated cold/warm tests, and source
 reconciliation are required before production claims.
+
+## Intent policy revision (v1)
+
+The first live 12-case run on Qwen3 4B returned 9/12 passes, including 6/6
+supported model questions but only 1/4 unsupported questions. Two inappropriate
+read answers and one execution error were observed; no write functionality
+was available. Supported median wall latency was 7.17825 seconds.
+
+A conservative deterministic intent precheck now declines recognized write,
+unsupported revenue/activity/ranking/comparison, multi-market/multi-category,
+and instruction-override requests before either model provider is called.
+Explicit supported market and forecast category anchors are also checked
+after routing, before the calculator runs. These lexical checks are not a
+complete semantic classifier or security boundary, may over-refuse, and do
+not guarantee prompt-injection resistance. The tool allowlist and lack of CRM
+write endpoints remain the actual capability boundary.
+
+Benchmark summaries now separate end-to-end pass rates from model-only
+subsets, routing paths and attempted model calls. A precheck refusal is an
+application pass, not evidence of model accuracy; a postcheck is also a
+policy intervention. Rerunning the same smoke cases is regression testing
+after inspecting failures, not independent validation. Use fresh unseen
+questions before making generalization claims.

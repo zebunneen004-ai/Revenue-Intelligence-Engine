@@ -6,6 +6,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import URLError
 
 from .grounded_query import METRICS, PERIODS, QUESTIONS
+from .query_policy import precheck, scope_mismatch, policy_decline
 
 MODEL = "gpt-4.1-mini-2025-04-14"
 ENDPOINT = "https://api.openai.com/v1/responses"
@@ -87,16 +88,22 @@ class OpenAIRouter:
     def ask(self,analyst,question):
         normalized=" ".join(question.strip().casefold().rstrip("?").split())
         if normalized in QUESTIONS:
-            return {**analyst.ask(question),"interpreter":"offline exact match"}
+            return {**analyst.ask(question),"interpreter":"offline exact match","routing_path":"offline_exact"}
         if not question.strip() or len(question)>1000:
-            return {**analyst.unavailable("Question must contain 1–1000 characters."),"interpreter":"input validation"}
+            return {**analyst.unavailable("Question must contain 1–1000 characters."),"interpreter":"input validation","routing_path":"input_validation"}
+        reason = precheck(question)
+        if reason:
+            return policy_decline(analyst, reason)
         try:
             plan=validate_plan(self._transport(self._key,question))
             if plan is None:
                 result=analyst.unavailable("This question needs data, context or an analytical operation that is not supported yet. Try one specific open-pipeline or review question.")
             else:
+                mismatch = scope_mismatch(question, plan)
+                if mismatch:
+                    return policy_decline(analyst, mismatch, after_model=True)
                 result=analyst.query(plan)
-            return {**result,"interpreter":"AI query interpretation; local validated calculation"}
+            return {**result,"interpreter":"AI query interpretation; local validated calculation","routing_path":"model"}
         except (URLError,OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
             # Do not expose API errors, keys, raw model output or invalid plans.
-            return {**analyst.unavailable("The AI interpretation could not be completed or validated. Try a predefined question or structured filters."),"interpreter":"AI interpretation unavailable"}
+            return {**analyst.unavailable("The AI interpretation could not be completed or validated. Try a predefined question or structured filters."),"interpreter":"AI interpretation unavailable","routing_path":"model_error"}

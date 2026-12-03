@@ -6,6 +6,7 @@ from urllib.request import Request, build_opener, ProxyHandler
 from urllib.error import URLError
 
 from .grounded_query import QUESTIONS
+from .query_policy import precheck, scope_mismatch, policy_decline
 from .llm_router import INSTRUCTIONS, SCHEMA, validate_plan, NoRedirect, MAX_RESPONSE
 
 MODELS = ("qwen3:1.7b", "qwen3:4b", "qwen3:8b")
@@ -47,15 +48,21 @@ class LocalRouter:
     def ask(self, analyst, question):
         normalized=" ".join(question.strip().casefold().rstrip("?").split())
         if normalized in QUESTIONS:
-            return {**analyst.ask(question),"interpreter":"offline exact match"}
+            return {**analyst.ask(question),"interpreter":"offline exact match","routing_path":"offline_exact"}
         if not question.strip() or len(question)>1000:
-            return {**analyst.unavailable("Question must contain 1–1000 characters."),"interpreter":"input validation"}
+            return {**analyst.unavailable("Question must contain 1–1000 characters."),"interpreter":"input validation","routing_path":"input_validation"}
+        reason = precheck(question)
+        if reason:
+            return policy_decline(analyst, reason)
         try:
             plan=validate_plan(self._transport(self.model, question))
             if plan is None:
                 result=analyst.unavailable("This question needs data, context or an analytical operation that is not supported yet. Try one specific open-pipeline or review question.")
             else:
+                mismatch = scope_mismatch(question, plan)
+                if mismatch:
+                    return policy_decline(analyst, mismatch, after_model=True)
                 result=analyst.query(plan)
-            return {**result,"interpreter":"Local AI ("+self.model+"); validated local calculation"}
+            return {**result,"interpreter":"Local AI ("+self.model+"); validated local calculation","routing_path":"model"}
         except (URLError,OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
-            return {**analyst.unavailable("Local AI interpretation could not be completed or validated. Check that Ollama is running and the selected model is installed, or use predefined questions or structured filters."),"interpreter":"Local AI unavailable; no external fallback"}
+            return {**analyst.unavailable("Local AI interpretation could not be completed or validated. Check that Ollama is running and the selected model is installed, or use predefined questions or structured filters."),"interpreter":"Local AI unavailable; no external fallback","routing_path":"model_error"}
