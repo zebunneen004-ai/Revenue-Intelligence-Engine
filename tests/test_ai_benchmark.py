@@ -29,7 +29,7 @@ def test_unavailable_is_not_execution_error():
     bad=SimpleNamespace(ask=lambda *_:result("Local AI unavailable; no external fallback"))
     rows=[evaluate(case,None,good),evaluate(case,None,bad)]
     assert [r["outcome"] for r in rows]==["pass","execution_error"]
-    assert summarize(rows)["groups"]["model_unsupported"]["pass_rate"]==0.5
+    assert summarize(rows)["groups"]["unsupported_end_to_end"]["pass_rate"]==0.5
 
 
 def test_scope_and_evidence():

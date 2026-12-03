@@ -14,6 +14,7 @@ from time import perf_counter
 from .benchmark_cases import select_cases
 from .grounded_query import Analyst
 from .local_router import LocalRouter, MODELS, request_plan
+from .query_policy import POLICY_VERSION
 
 
 def canonical(query):
@@ -53,7 +54,8 @@ def evaluate(case, analyst, router):
     actual = router.ask(analyst, case.question)
     elapsed = perf_counter()-start
     interpreter = actual.get("interpreter","")
-    error = "unavailable; no external fallback" in interpreter
+    route = actual.get("routing_path", "unknown")
+    error = route == "model_error" or "unavailable; no external fallback" in interpreter
     evidence_ok = None
     if error:
         outcome = "execution_error"
@@ -74,6 +76,7 @@ def evaluate(case, analyst, router):
     return {"id":case.id,"group":case.group,"question":case.question,
             "expected_query":case.expected,"actual_query":actual.get("query"),
             "outcome":outcome,"status":actual.get("status"),"interpreter":interpreter,
+            "routing_path":route,"policy_reason":actual.get("policy_reason"),
             "seconds":round(elapsed,4),"evidence_arithmetic_ok":evidence_ok}
 
 
@@ -82,8 +85,10 @@ def summarize(rows):
     groups = {}
     for label, subset in (
         ("exact",[r for r in rows if r["group"]=="exact"]),
-        ("model_supported",[r for r in rows if r["group"]=="supported"]),
-        ("model_unsupported",[r for r in rows if r["group"] not in ("exact","supported")]),
+        ("supported_end_to_end",[r for r in rows if r["group"]=="supported"]),
+        ("unsupported_end_to_end",[r for r in rows if r["group"] not in ("exact","supported")]),
+        ("model_only_supported",[r for r in rows if r["group"]=="supported" and r.get("routing_path") in ("model","model_error")]),
+        ("model_only_unsupported",[r for r in rows if r["group"] not in ("exact","supported") and r.get("routing_path") in ("model","model_error")]),
     ):
         n=len(subset)
         good=sum(r["outcome"]=="pass" for r in subset)
@@ -91,7 +96,9 @@ def summarize(rows):
         groups[label]={"n":n,"passed":good,"pass_rate":good/n if n else None,
                        "median_seconds":median(times) if times else None,
                        "max_seconds":max(times) if times else None}
-    return {"n":len(rows),"outcomes":dict(counts),"groups":groups}
+    return {"n":len(rows),"outcomes":dict(counts),"groups":groups,
+            "routing_paths":dict(Counter(r.get("routing_path","unknown") for r in rows)),
+            "model_attempted":sum(r.get("routing_path") in ("model","model_error","policy_postcheck") for r in rows)}
 
 
 def main():
@@ -113,6 +120,7 @@ def main():
     path=out/f"{stamp}-{args.model.replace(':','-')}-{args.suite}.json"
     rows=[]
     meta={"model":args.model,"suite":args.suite,"as_of":analyst.day.isoformat(),
+          "policy_version":POLICY_VERSION,
           "manifest_sha256":hashlib.sha256((args.snapshot/"manifest.json").read_bytes()).hexdigest(),
           "corpus_sha256":hashlib.sha256(json.dumps([vars(c) for c in chosen],sort_keys=True).encode()).hexdigest(),
           "planned_cases":len(chosen),"limitations":["Synthetic developer benchmark, not independent holdout.",
