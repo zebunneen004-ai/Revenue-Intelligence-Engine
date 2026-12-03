@@ -22,3 +22,12 @@ The model can misinterpret intent even when the schema is valid; query
 scope is shown for human verification. No follow-up memory, arbitrary
 grouping, historical query or drafting capability is included yet.
 Mocked tests are not a live API evaluation.
+
+## Browser review checkpoint
+
+Non-predefined AI questions now return an unverified, schema- and snapshot-validated
+query suggestion with no financial metrics or evidence. Review all filters and
+explicitly confirm to submit the structured query, or reject and rephrase.
+Exact predefined questions and manually structured queries still calculate directly.
+The automatic router ask method remains for synthetic development benchmarks only.
+This review is not an authorization boundary and cannot guarantee intent correctness.

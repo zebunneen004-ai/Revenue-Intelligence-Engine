@@ -21,7 +21,7 @@ def plan(**kw):
 def test_local_routing_and_grounding():
     a=fixture()
     t=Mock(return_value=plan(metric="open_pipeline",market="Qatar"))
-    r=dispatch(a,{"question":"How much open pipeline in Qatar?"},LocalRouter(transport=t))
+    r=LocalRouter(transport=t).ask(a,"How much open pipeline in Qatar?")
     t.assert_called_once_with("qwen3:4b","How much open pipeline in Qatar?")
     assert r["metrics"]["amount_minor_units"]==12345
     assert r["evidence"][0]["opportunity_id"]=="private-id"

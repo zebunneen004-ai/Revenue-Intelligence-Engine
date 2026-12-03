@@ -52,7 +52,7 @@ class Analyst:
         return {**self.base(None),"status":"unavailable","answer":reason,
                 "evidence":[],"limitations":["Only supported questions about the saved snapshot are answered."]}
 
-    def query(self, query):
+    def validate_query(self, query):
         if not isinstance(query, dict) or set(query)-({"metric"}|set(FILTERS)):
             raise ValueError("Unknown query field")
         metric = query.get("metric")
@@ -61,16 +61,30 @@ class Analyst:
         for k,v in query.items():
             if k != "metric" and (not isinstance(v,str) or v not in self.allowed[k]):
                 raise ValueError("Unsupported filter: "+k)
+        if metric == "duplicate_screen" and len(query) != 1:
+            raise ValueError("Duplicate screening supports full snapshot only")
+        if metric != "review_queue" and ({"priority","flag"} & query.keys()):
+            raise ValueError("Priority and flag filters require review_queue")
+
+    def propose(self, query):
+        """Validate available scope without calculating or returning any financial result."""
+        self.validate_query(query)
+        return {**self.base(dict(query)), "status":"confirmation_required",
+                "answer":"AI suggested a query. Check the metric and every filter before running it.",
+                "evidence":[],
+                "limitations":["This is an unverified interpretation, not an answer.",
+                               "Billing country is not sales territory. The saved snapshot is synthetic.",
+                               "Reject or use structured filters if the scope does not match the question."]}
+
+    def query(self, query):
+        self.validate_query(query)
+        metric = query["metric"]
         if metric == "duplicate_screen":
-            if len(query) != 1:
-                raise ValueError("Duplicate screening supports full snapshot only")
             d=self.risk["duplicate_screen"]
             return {**self.base(query),"status":"ok","answer":
                 f"Exact-key screening found {d['candidate_group_count']} candidate groups involving {d['candidate_opportunity_count']} opportunities. Reported pipeline remains {money(d['reported_pipeline_minor_units'],self.currency)}.",
                 "metrics":d,"evidence":self.risk["possible_duplicate_groups"],
                 "limitations":["Matches are not confirmed duplicates; contact and product identity are unavailable. No matches do not rule out duplicates. No records are excluded."]}
-        if metric != "review_queue" and ({"priority","flag"} & query.keys()):
-            raise ValueError("Priority and flag filters require review_queue")
         rows = self.rows
         for k in ("market","forecast_category","opportunity_type","owner_id"):
             if k in query:

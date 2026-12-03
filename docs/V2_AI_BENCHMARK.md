@@ -70,3 +70,21 @@ included in this checkpoint. Labels are based on the current supported
 scope, not on observed responses. This is a fresh development challenge,
 authored with knowledge of the architecture, not a blinded independent
 holdout. Preserve its first-run output before tuning.
+
+
+## First fresh challenge results and revised product boundary
+
+User-reported first run: 19/32 passed (59.375%), 13/16 supported (81.25%),
+6/16 unsupported (37.5%), 2 wrong scopes, 3 execution errors, 8 inappropriate
+answers. Supported median 7.6943 s, maximum 23.4372 s. All 32 attempted model
+routing. These are descriptive results on one synthetic development snapshot.
+The earlier 12/12 regression result did not generalize. No evidence of CRM
+writes or fabricated arithmetic; the issue is intent and missing constraints.
+
+The browser now requires explicit review and structured submission before
+calculating non-predefined AI suggestions. The existing benchmark deliberately
+retains automatic execution on synthetic data only so its scores remain
+comparable and do not count human confirmation as model accuracy. Human review
+is a usability and error-control measure, not a security authorization mechanism
+or evidence that the model has improved. Future evaluation should measure
+proposal correctness, reviewer comprehension, review time, and residual errors.

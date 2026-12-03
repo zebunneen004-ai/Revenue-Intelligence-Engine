@@ -57,3 +57,50 @@ def test_local_server_and_origin_token():
         finally:
             server.shutdown()
             worker.join(timeout=5)
+
+
+@pytest.mark.parametrize("provider",["local","cloud"])
+def test_ai_browser_requires_confirmation_before_calculation(provider):
+    from unittest.mock import Mock
+    from revenue_engine.local_router import LocalRouter
+    from revenue_engine.llm_router import OpenAIRouter, FIELDS
+    a=fixture()
+    original=a.query
+    a.query=Mock(wraps=original)
+    t=Mock(return_value={"decision":"query",**dict.fromkeys(FIELDS),
+                         "metric":"open_pipeline","market":"Qatar"})
+    router=LocalRouter(transport=t) if provider=="local" else OpenAIRouter("fake-key",transport=t)
+    proposal=dispatch(a,{"question":"Give me open deal value in Qatar."},router)
+    assert proposal["status"]=="confirmation_required"
+    assert proposal["query"]=={"metric":"open_pipeline","market":"Qatar"}
+    assert "metrics" not in proposal and proposal["evidence"]==[]
+    a.query.assert_not_called()
+    result=dispatch(a,{"query":proposal["query"]},router)
+    assert result["metrics"]["amount_minor_units"]==10001
+    assert result["routing_path"]=="structured"
+    a.query.assert_called_once_with(proposal["query"])
+    assert t.call_count==1
+    page=render_page(a,"token",local_enabled=True)
+    assert "Confirm and calculate" in page and "Reject suggestion" in page
+
+
+def test_invalid_proposal_fails_without_calculating():
+    from unittest.mock import Mock
+    from revenue_engine.local_router import LocalRouter
+    from revenue_engine.llm_router import FIELDS
+    a=fixture()
+    a.query=Mock(wraps=a.query)
+    t=Mock(return_value={"decision":"query",**dict.fromkeys(FIELDS),
+                         "metric":"open_pipeline","market":"Oman"})
+    result=dispatch(a,{"question":"Give me open pipeline in Oman."},LocalRouter(transport=t))
+    assert result["status"]=="unavailable" and result["evidence"]==[]
+    a.query.assert_not_called()
+
+
+def test_predefined_question_still_calculates_directly():
+    from unittest.mock import Mock
+    from revenue_engine.local_router import LocalRouter
+    t=Mock()
+    result=dispatch(fixture(),{"question":"What is our open pipeline?"},LocalRouter(transport=t))
+    assert result["status"]=="ok" and result["metrics"]["count"]==1
+    t.assert_not_called()
