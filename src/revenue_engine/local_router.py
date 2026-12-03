@@ -9,7 +9,7 @@ from .grounded_query import QUESTIONS
 from .query_policy import precheck, scope_mismatch, policy_decline
 from .llm_router import INSTRUCTIONS, SCHEMA, validate_plan, NoRedirect, MAX_RESPONSE
 
-MODELS = ("qwen3:1.7b", "qwen3:4b", "qwen3:8b")
+MODELS = ("qwen3:1.7b", "qwen3:4b", "qwen3:4b-instruct", "qwen3:8b")
 ENDPOINT = "http://127.0.0.1:11434/api/chat"
 
 
@@ -20,6 +20,9 @@ def request_plan(model, question):
             "format":SCHEMA, "options":{"temperature":0,"num_ctx":4096,"num_predict":400},
             "messages":[{"role":"system","content":INSTRUCTIONS+"\nSchema: "+json.dumps(SCHEMA)},
                         {"role":"user","content":question}]}
+    # The dedicated instruction-only model does not need a thinking-mode toggle.
+    if model == "qwen3:4b-instruct":
+        body.pop("think")
     request = Request(ENDPOINT, data=json.dumps(body).encode("utf-8"),
                       headers={"Content-Type":"application/json"},method="POST")
     # Explicitly ignore system proxy configuration and reject redirects.
