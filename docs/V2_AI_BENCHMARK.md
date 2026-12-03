@@ -50,3 +50,23 @@ application pass, not evidence of model accuracy; a postcheck is also a
 policy intervention. Rerunning the same smoke cases is regression testing
 after inspecting failures, not independent validation. Use fresh unseen
 questions before making generalization claims.
+
+
+## Fresh challenge suite (frozen after policy v1)
+
+User-observed regression results on the saved synthetic Salesforce snapshot:
+12/12 passed; six model calls passed, two exact questions passed, four policy
+prechecks declined unsupported requests. No model-only unsupported cases
+were attempted, so its refusal rate is not estimated by that run. Median
+supported latency was 8.95545 seconds (previous run 7.17825 seconds);
+no speed improvement established.
+
+The separate 32-case challenge suite adds 16 individually written supported
+questions and 16 unsupported requests covering excluded filters, ratios,
+unsupported dimensions, grouping, date ranges, history, context, writes
+and injection. Run with --suite challenge. The existing 200-case corpus and
+12-case regression subset remain unchanged. No policy or model changes are
+included in this checkpoint. Labels are based on the current supported
+scope, not on observed responses. This is a fresh development challenge,
+authored with knowledge of the architecture, not a blinded independent
+holdout. Preserve its first-run output before tuning.

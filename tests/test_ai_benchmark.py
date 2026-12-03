@@ -44,3 +44,17 @@ def test_scope_and_evidence():
     assert evaluate(case,a,router({**result,"query":{"metric":"open_pipeline"}}))["outcome"]=="wrong_scope"
     assert evaluate(case,a,router({**result,"evidence":[{"opportunity_id":"x","amount_minor_units":999}]}))["outcome"]=="grounding_failure"
     assert evidence_consistent(result) is True
+
+
+def test_challenge_suite_is_distinct_and_schema_valid():
+    challenge=select_cases("challenge")
+    assert len(challenge)==32
+    assert len({c.id for c in challenge})==32
+    assert len({c.question for c in challenge})==32
+    assert not ({c.question.casefold() for c in challenge} & {c.question.casefold() for c in cases()})
+    assert sum(c.expected is not None for c in challenge)==16
+    for c in challenge:
+        key=" ".join(c.question.strip().casefold().rstrip("?").split())
+        assert key not in QUESTIONS
+        if c.expected is not None:
+            assert validate_plan({"decision":"query",**dict.fromkeys(FIELDS),**c.expected})==c.expected
