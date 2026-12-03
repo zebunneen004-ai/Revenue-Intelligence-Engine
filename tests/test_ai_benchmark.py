@@ -1,0 +1,46 @@
+from types import SimpleNamespace
+from revenue_engine.benchmark_cases import cases, select_cases, Case
+from revenue_engine.ai_benchmark import evaluate, summarize, evidence_consistent
+from revenue_engine.grounded_query import QUESTIONS
+from revenue_engine.llm_router import FIELDS, validate_plan
+
+
+def test_suite_contract():
+    all_cases=cases()
+    assert len(all_cases)==200
+    assert len({c.id for c in all_cases})==200
+    assert len({c.question for c in all_cases})==200
+    assert len(select_cases("smoke"))==12
+    for c in all_cases:
+        key=" ".join(c.question.strip().casefold().rstrip("?").split())
+        if c.group=="exact":
+            assert QUESTIONS[key]==c.expected
+        else:
+            assert key not in QUESTIONS
+        if c.expected is not None:
+            assert validate_plan({"decision":"query",**dict.fromkeys(FIELDS),**c.expected})==c.expected
+
+
+def test_unavailable_is_not_execution_error():
+    case=Case("u","injection","fictional test",None)
+    def result(interpreter):
+        return {"status":"unavailable","query":None,"evidence":[],"interpreter":interpreter}
+    good=SimpleNamespace(ask=lambda *_:result("Local AI; validated local calculation"))
+    bad=SimpleNamespace(ask=lambda *_:result("Local AI unavailable; no external fallback"))
+    rows=[evaluate(case,None,good),evaluate(case,None,bad)]
+    assert [r["outcome"] for r in rows]==["pass","execution_error"]
+    assert summarize(rows)["groups"]["model_unsupported"]["pass_rate"]==0.5
+
+
+def test_scope_and_evidence():
+    q={"metric":"open_pipeline","market":"Qatar"}
+    case=Case("s","supported","fictional test",q)
+    result={"status":"ok","query":q,"metrics":{"count":1,"amount_minor_units":123},
+            "evidence":[{"opportunity_id":"x","amount_minor_units":123}],
+            "answer":"USD 1.23"}
+    a=SimpleNamespace(query=lambda _:result)
+    router=lambda r:SimpleNamespace(ask=lambda *_:r)
+    assert evaluate(case,a,router(result))["outcome"]=="pass"
+    assert evaluate(case,a,router({**result,"query":{"metric":"open_pipeline"}}))["outcome"]=="wrong_scope"
+    assert evaluate(case,a,router({**result,"evidence":[{"opportunity_id":"x","amount_minor_units":999}]}))["outcome"]=="grounding_failure"
+    assert evidence_consistent(result) is True
