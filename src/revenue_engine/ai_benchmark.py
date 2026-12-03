@@ -105,7 +105,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("snapshot",type=Path)
     p.add_argument("--model",choices=MODELS,default="qwen3:4b")
-    p.add_argument("--suite",choices=("smoke","full"),default="smoke")
+    p.add_argument("--suite",choices=("smoke","full","challenge"),default="smoke")
     args=p.parse_args()
     chosen=select_cases(args.suite)
     analyst=Analyst.from_snapshot(args.snapshot)
