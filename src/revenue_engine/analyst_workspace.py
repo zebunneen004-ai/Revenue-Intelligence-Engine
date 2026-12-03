@@ -26,9 +26,9 @@ def dispatch(analyst, body, router=None):
     raise ValueError("Expected one question or structured query")
 
 
-def render_page(analyst, token, ai_enabled=False):
+def render_page(analyst, token, ai_enabled=False, local_enabled=False):
     config = {"as_of": analyst.day.isoformat(), "currency": analyst.currency,
-              "token": token, "ai_enabled": ai_enabled, "questions": [q.capitalize()+"?" for q in QUESTIONS if "prioritize" not in q],
+              "token": token, "ai_enabled": ai_enabled, "local_enabled": local_enabled, "questions": [q.capitalize()+"?" for q in QUESTIONS if "prioritize" not in q],
               "metrics": list(METRICS), "filters": analyst.allowed}
     raw = json.dumps(config, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return HTML.replace("__CONFIG__", raw, 1)
@@ -67,7 +67,7 @@ def make_server(analyst, port=8765, router=None):
             if self.path != "/":
                 self.json_response(404, {"error":"Not found"})
                 return
-            self.send(200, render_page(analyst, token, router is not None).encode("utf-8"), "text/html; charset=utf-8")
+            self.send(200, render_page(analyst, token, router is not None and not getattr(router, 'local_only', False), getattr(router, 'local_only', False)).encode("utf-8"), "text/html; charset=utf-8")
 
         def do_POST(self):
             if not self.valid_host() or self.headers.get("Origin") != f"http://127.0.0.1:{self.server.server_port}" or not secrets.compare_digest(self.headers.get("X-Analyst-Token",""), token):
@@ -102,12 +102,19 @@ def main():
     p.add_argument("snapshot", type=Path)
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--open", action="store_true", help="Open the local browser")
-    p.add_argument("--ai", action="store_true", help="Opt in to OpenAI routing for synthetic questions only")
+    modes = p.add_mutually_exclusive_group()
+    modes.add_argument("--ai", action="store_true", help="Optional paid OpenAI routing for synthetic questions only")
+    modes.add_argument("--local-ai", action="store_true", help="Use local Ollama; no paid provider fallback")
+    p.add_argument("--local-model", default="qwen3:4b", choices=["qwen3:1.7b","qwen3:4b","qwen3:8b"])
     args = p.parse_args()
     try:
         analyst = Analyst.from_snapshot(args.snapshot)
         router = None
-        if args.ai:
+        if args.local_ai:
+            from .local_router import LocalRouter
+            router = LocalRouter(args.local_model)
+            print("Local AI mode: Ollama on 127.0.0.1:11434. No paid fallback. Disable Ollama cloud features before use.")
+        elif args.ai:
             from getpass import getpass
             from .llm_router import OpenAIRouter
             print("AI mode: question text is sent to OpenAI; use fictional questions only. API charges may apply.")
@@ -152,7 +159,8 @@ const cfg=JSON.parse(document.getElementById("config").textContent);
 const el=id=>document.getElementById(id);
 function add(parent,tag,value,cls){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;parent.appendChild(n);return n}
 el("source").textContent="Snapshot "+cfg.as_of+" (GST) · "+cfg.currency+" · Synthetic data";
-if(cfg.ai_enabled)el("modeNotice").textContent="AI-assisted interpretation enabled. Non-predefined question text is sent to OpenAI. Use synthetic questions only; no confidential content. Calculations and records stay local. No contextual memory yet. API charges may apply.";
+if(cfg.local_enabled)el("modeNotice").textContent="Local AI interpretation enabled. Questions go to Ollama on this computer; calculations and evidence stay in Python. No paid API fallback. No contextual memory yet.";
+else if(cfg.ai_enabled)el("modeNotice").textContent="AI-assisted interpretation enabled. Non-predefined question text is sent to OpenAI. Use synthetic questions only; no confidential content. Calculations and records stay local. No contextual memory yet. API charges may apply.";
 const label=v=>v.replaceAll("_"," ");
 for(const q of cfg.questions){const b=add(el("prompts"),"button",q);b.type="button";b.addEventListener("click",()=>{el("question").value=q;ask({question:q},q)})}
 const selects={};
