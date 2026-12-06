@@ -59,3 +59,26 @@ py -3 -m revenue_engine.salesforce_lead_preflight --domain "https://YOUR-DEV-DOM
 
 No live API test has yet been performed for this module. It does not import data,
 verify a conversion percentage, or connect the Lead module to the browser.
+
+## Administrator-only synthetic seed (stage 1)
+
+Operator-reported read-only preflight passed with all required fields, no
+object create/update/delete rights, and zero matching leads. Administrator
+LeadStatus query confirmed the three non-converted statuses and Closed - Converted.
+The seed script inserts 120 fictional Leads only, 20 per GCC country, using
+three active source values and three non-converted statuses. It does not set
+historical creation dates or assign multiple owners. It rejects a nonempty seed
+namespace and non-Developer Edition org; DML and post-insert assertions execute
+in a single anonymous Apex transaction. Org-specific validation/automation may
+still affect execution. Verify the exact personal org alias before running:
+
+```powershell
+sf apex run --target-org RevenueIntelDev --file scripts/salesforce/seed_leads.apex
+sf data query --target-org RevenueIntelDev --query "SELECT Country, IsConverted, COUNT(Id) FROM Lead WHERE Company LIKE 'SYN - LEAD - %' GROUP BY Country, IsConverted ORDER BY Country"
+```
+
+This is an explicit administrator write action, not part of the read-only app.
+No conversions are performed yet. Check admin and read-only visibility before
+converting a controlled subset. Conversion can create related records; isolate
+those from the existing opportunity and account analytics scope and reconcile
+before/after counts. The Apex script has not been executed or compiled in a live org.
