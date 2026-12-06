@@ -124,3 +124,14 @@ def test_full_snapshot_overview_is_deterministic_and_separate():
     page=render_page(CommercialWorkspace(a,leads),"token")
     assert "Full snapshots" in page and "showComparisonChart" in page
     assert 'id="clear"' in page and page.count('id="clear"')==1
+
+
+def test_structured_advanced_filters_through_dispatch():
+    a=fixture()
+    q={"metric":"open_pipeline","probability_operator":"gte","probability_threshold":"50","next_step":"missing"}
+    result=dispatch(a,{"query":q})
+    assert result["status"]=="ok" and result["metrics"]["amount_minor_units"]==10001
+    assert result["evidence"][0]["probability"]=="50"
+    assert result["evidence"][0]["next_step_present"] is False
+    with pytest.raises(ValueError):
+        dispatch(a,{"query":{"metric":"open_pipeline","probability_threshold":"50"}})
