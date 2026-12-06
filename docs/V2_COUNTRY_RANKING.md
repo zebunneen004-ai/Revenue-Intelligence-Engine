@@ -33,3 +33,10 @@ opportunities has zero value; a lead rate without a denominator is unavailable.
 Evidence coverage is verified against the same filtered full query.
 Ascending summary says lowest rather than first place. Live scoped-ranking
 validation and new CI verification are pending.
+
+Live retest at deb9fea: all five dated rankings completed. Remaining-month
+open pipeline USD 3,247,000 (33), next-90-day weighted pipeline USD
+5,330,850 (123), overdue open USD 657,000 (10) reconcile to prior reports.
+December lead cohort has all 120 captured leads; November has no captured
+leads and all rates correctly unavailable. CI passed. These are aggregate
+checks, not independent record-level recalculation.

@@ -18,6 +18,7 @@ from .local_router import MODELS
 from .analytical_comparison import compare, config as comparison_config
 from .comparison_router import comparison_question, propose_comparison
 from .country_ranking import ranking_question, propose as propose_ranking, execute as execute_ranking
+from .composite_plan import propose as propose_composite, execute as execute_composite
 from .conversation_scope import is_followup, propose_followup
 from .lead_workspace import CommercialWorkspace, LeadAnalyst, LEAD_METRICS, LEAD_FIELDS, LEAD_QUESTIONS
 
@@ -31,6 +32,8 @@ def dispatch(analyst, body, router=None, history=None):
         question = body["question"].strip()
         if not question or len(question) > 1000:
             raise ValueError("Question must contain 1–1000 characters")
+        if ";" in question:
+            return propose_composite(analyst,question,router)
         if is_history_question(question):
             opp = analyst.opportunities if isinstance(analyst, CommercialWorkspace) else analyst
             return history_answer(opp, history)
@@ -46,6 +49,8 @@ def dispatch(analyst, body, router=None, history=None):
         if isinstance(analyst, CommercialWorkspace):
             return analyst.route_question(question, router)
         return analyst.ask(question) if router is None else router.propose(analyst, question)
+    if set(body) == {"composite"}:
+        return execute_composite(analyst,body["composite"])
     if set(body) == {"plan_question"}:
         return propose_plan(analyst,body["plan_question"],router)
     if set(body) == {"plan"}:
@@ -325,6 +330,27 @@ function showProposal(turn,question,r){
  const box=add(turn,"div",undefined,"notice");
  add(box,"h2","Review before calculation");
  add(box,"p","Check that the metric, groups and filters match your question. No figures have been calculated yet.");
+ if(r.query.composite){
+   for(const [i,step] of r.query.composite.entries()){
+     const q=step.request;add(box,"h3","Operation "+(i+1)+" · "+label(step.kind)+" · "+(metricLabels[q.metric]||label(q.metric)));
+     add(box,"p","Snapshot: "+(isLead(q.metric)?cfg.lead_as_of:cfg.as_of)+" (GST)");
+     const tbl=add(box,"table");
+     const fieldNames={...scopeLabels,lead_country:"Lead country",lead_period:"Lead creation cohort",lead_source:"Lead source",lead_group_by:"Breakdown",lead_owner_id:"Lead owner ID"};
+     const display=(k,v)=>k==="period"?(periodLabels[v]||({this_month:"Leads created this month",last_month:"Leads created last month"}[v])||v):k==="lead_period"?({all:"All captured creation dates",this_month:"Leads created this month",last_month:"Leads created last month"}[v]||v):v;
+     const fields=step.kind==="ranking"?[["Countries","All observed countries"],["Order",q.direction==="ascending"?"Lowest to highest":"Highest to lowest"],["Date scope",display(isLead(q.metric)?"lead_period":"period",q.period||"all")]]:
+       step.kind==="comparison"?[["Compare by",fieldNames[q.dimension]||label(q.dimension)],["Groups (first is baseline)",q.values.join(" → ")],["Date scope",display(isLead(q.metric)?"lead_period":"period",q.filters[isLead(q.metric)?"lead_period":"period"]||"all")],...Object.entries(q.filters).filter(([k])=>!["period","lead_period"].includes(k)).map(([k,v])=>[fieldNames[k]||label(k),display(k,v)])]:
+       Object.entries(q).filter(([k])=>k!=="metric").map(([k,v])=>[fieldNames[k]||label(k),display(k,v)]);
+     if(!fields.length)add(box,"p","All available records; no additional filters.");
+     for(const [k,v] of fields){const tr=add(tbl,"tr");add(tr,"th",k);add(tr,"td",String(v))}
+     add(box,"p","Other filters unrestricted; independent calculation.","muted");
+   }
+   const actions=add(box,"div",undefined,"prompts");pendingReview=actions;
+   const approve=add(actions,"button","Confirm all operations","primary");approve.type="button";
+   const reject=add(actions,"button","Reject plan");reject.type="button";
+   approve.addEventListener("click",()=>{if(busy||pendingReview!==actions)return;actions.remove();finishReview();add(box,"p","Scope submitted by user.");ask({composite:r.query.composite},"Confirmed plan for: "+question)});
+   reject.addEventListener("click",()=>{if(busy||pendingReview!==actions)return;actions.remove();finishReview();updateContext(null);add(box,"p","Rejected. No calculation run.");el("status").textContent="Ready."});
+   return;
+ }
  if(r.query.ranking){
    const q=r.query.ranking;
    const tbl=add(box,"table");
@@ -398,7 +424,7 @@ function show(question,r,parent=el("turns")){const turn=add(parent,"article",und
  add(turn,"small","Source: "+(r.snapshot_label||r.as_of+" (GST)")+" · "+r.source+" · "+r.status.toUpperCase());
  if(r.interpreter)add(turn,"p","Interpretation: "+r.interpreter,"muted");
  if(r.status==="confirmation_required"){showProposal(turn,question,r);return;}
- if(r.results){for(const [i,result] of r.results.entries())show("Operation "+(i+1)+" · "+label(result.query.metric),result,turn);for(const note of r.limitations)add(turn,"p",note,"muted");return;}
+ if(r.results){for(const [i,result] of r.results.entries())show("Operation "+(i+1)+" · "+label(result.query.metric||result.query.ranking?.metric||result.query.comparison?.metric||"analysis"),result,turn);for(const note of r.limitations)add(turn,"p",note,"muted");return;}
  if(r.query){const q=add(turn,"details");add(q,"summary","Query scope");add(q,"pre",JSON.stringify(r.query,null,2))}
  if(r.metrics){const m=add(turn,"details");add(m,"summary",r.currency?"Calculated metrics (minor units: 100 = 1 currency unit)":"Calculated lead metrics");add(m,"pre",JSON.stringify(r.metrics,null,2))}
  if(r.ranking){
