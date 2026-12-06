@@ -96,7 +96,54 @@ def explicit_global_metrics(text):
                 found.add(metric)
     return found
 
-def propose(analyst,question,router,*,transport=request_plan):
+# Strong separators identify independent clauses, not ordinary metric/country lists.
+CLAUSE_BOUNDARY = re.compile(r"\s*[,;]?\s+\b(?:plus|alongside|together with|as well as)\b\s+|\s*;\s*")
+RANK_CUE = r"\b(?:rank|ranking|order|sort|ascending|descending|highest|lowest|largest|smallest)\b"
+COMPARE_CUE = r"\b(?:compare|comparison|versus|vs\.?|difference between|side by side)\b"
+CORRECTION_HINTS = {
+    "query_contract": "Use a scalar query for one country or a total. Comparison requires two or more distinct countries in the countries array; never also set country. Ranking uses direction and no country filters.",
+    "missing_metric": "Include each requested metric, independently scoped.",
+    "overall_scope": "Preserve explicitly overall metrics as unrestricted scalar queries.",
+    "country_scope": "Preserve every named country and assign it only to the operation it qualifies.",
+    "comparison_order": "Keep comparison operands in their original mention order.",
+    "missing_ranking": "Include the requested ranking operation.",
+    "missing_comparison": "Include the requested comparison operation.",
+    "ranking_direction": "Preserve requested sorting direction.",
+    "clause_scope": "Treat independently separated clauses as separate requests; totals are scalar queries, not rankings, and each operation keeps its own countries.",
+    "scope_validation": "Return a complete valid plan with the exact requested operations and scopes.",
+}
+CORRECTION_PREFIX = "\nOne correction attempt: the previous proposal was rejected. Re-read the original question independently; do not omit unsupported portions or change their meaning. "
+
+def clause_constraints(text, steps):
+    """Only check clearly independent, single-metric clauses. Not a full parser."""
+    clauses=CLAUSE_BOUNDARY.split(text)
+    if len(clauses)<2:
+        return True
+    for clause in clauses:
+        metrics=explicit_metrics(clause)
+        if len(metrics)!=1:
+            continue
+        metric=next(iter(metrics))
+        if metric not in SPECS:
+            continue
+        named=countries_in_order(clause)
+        matches=[s for s in steps if s["request"]["metric"]==metric]
+        if re.search(COMPARE_CUE,clause) and len(named)>=2:
+            if not any(s["kind"]=="comparison" and s["request"]["values"]==named for s in matches):
+                return False
+        elif re.search(RANK_CUE,clause):
+            if not any(s["kind"]=="ranking" for s in matches):
+                return False
+        elif len(named)==1:
+            dim="lead_country" if metric in LEAD_METRICS else "market"
+            if not any(s["kind"]=="query" and s["request"]=={"metric":metric,dim:named[0]} for s in matches):
+                return False
+        elif not named and re.search(r"\b(?:total|overall|global|company[- ]wide)\b",clause):
+            if not any(s["kind"]=="query" and s["request"]=={"metric":metric} for s in matches):
+                return False
+    return True
+
+def _propose_once(analyst,question,router,*,transport=request_plan,instructions=INSTRUCTIONS):
     a=analyst.opportunities if isinstance(analyst,CommercialWorkspace) else analyst
     def decline(message, diagnostic):
         return {**a.unavailable(message),"interpreter":"Experimental AI tool-plan validation",
@@ -116,7 +163,7 @@ def propose(analyst,question,router,*,transport=request_plan):
         or re.search(r"\b(?:excluding|except|without|only|owner|rep|bdm|source|territor(?:y|ies)|won|lost|revenue|forecast|predict|growth|trend|historical|newly|created|renewals?|upsell|cross.sell|top\s+\d+|bottom\s+\d+|why|cause|because|average|ratio|subtract|divide|sum|combined|based on|of those)\b",text)):
         return decline("This experimental planner supports independent country analytics across all captured dates only.","policy_scope")
     try:
-        plan=transport(router.model,question,schema=SCHEMA,instructions=INSTRUCTIONS)
+        plan=transport(router.model,question,schema=SCHEMA,instructions=instructions)
     except (URLError,OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
         return decline("The local model response was incomplete or unavailable. No calculation ran.","model_response")
     if isinstance(plan,dict) and plan=={"decision":"unavailable","operations":[]}:
@@ -134,6 +181,8 @@ def propose(analyst,question,router,*,transport=request_plan):
         for metric in global_metrics:
             if not any(s["kind"]=="query" and s["request"]=={"metric":metric} for s in steps):
                 return decline("An explicitly overall metric was not preserved as an unrestricted calculation. Clarify the country scope.","overall_scope")
+        if not clause_constraints(text,steps):
+            return decline("An independently requested metric has the wrong operation or country scope.","clause_scope")
         named=countries_in_order(text)
         supplied=set()
         for s in steps:
@@ -158,3 +207,14 @@ def propose(analyst,question,router,*,transport=request_plan):
                 "interpreter":"Experimental local AI tool selection; review required"}
     except (URLError,OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
         return decline("The local AI did not return a complete valid tool plan. No calculation ran.","scope_validation")
+
+def propose(analyst,question,router,*,transport=request_plan):
+    """One bounded replan for a rejected plan; no retries for policy/transport declines."""
+    first=_propose_once(analyst,question,router,transport=transport)
+    reason=first.get("plan_diagnostic")
+    if first.get("status")!="unavailable" or reason not in CORRECTION_HINTS:
+        return first
+    second=_propose_once(analyst,question,router,transport=transport,
+        instructions=INSTRUCTIONS+CORRECTION_PREFIX+CORRECTION_HINTS[reason])
+    # All original policy and contract checks apply again. Never execute here.
+    return {**second,"initial_plan_diagnostic":reason,"correction_attempted":True}

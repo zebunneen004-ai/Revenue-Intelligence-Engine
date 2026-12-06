@@ -53,3 +53,29 @@ schema/prompt hash. This is for fixed synthetic local benchmark questions only;
 keep reports under build/ and do not upload arbitrary business questions or
 model output to the public repository. Existing 32 cases and scoring remain
 unchanged. New live scores and stronger-model comparisons are pending.
+
+## Scope-diagnostics-v2 operator results (6cf8f96)
+
+On the same 32 development cases and reported capture dates, Qwen3:4b produced
+16/20 correct supported plans, four supported declines (S09, S14, S18, S20),
+zero wrong plans and 12/12 policy declines. Qwen3:4b-instruct produced 16/20,
+three supported declines (S15, S18, S20), one wrong plan (S05) and 12/12 policy
+declines. Both overall scores were 28/32. These are operator-reported local
+runs with identical planner prompt/schema hash; no raw snapshot data committed.
+The instruction-only wrong plan ranked a requested scalar total. Other failures
+were invalid comparison/ranking arguments or incorrectly narrowed global scope.
+
+## Bounded replan revision
+
+Keep the original tool schema and initial prompt. For a recognized plan-contract
+or semantic rejection, permit exactly one additional model call with a fixed
+diagnostic instruction, then apply the same full precheck and validations.
+No retry for policy declines, explicit model declines or transport failures.
+No auto-execution. A conservative additional check covers explicit independent
+clauses separated by plus, alongside, together with, as well as or semicolons:
+one recognized metric with unambiguous operation/country anchors. This does not
+prove natural-language intent for arbitrary wording or shared scopes. The
+benchmark preserves both model proposals, initial rejection code, model call
+count and total latency. Existing 32 reference cases are unchanged. Prompt hash
+includes correction instructions. Mocked regression tests exercise both repair
+and persistent rejection; new live results and unseen-set evaluation pending.
