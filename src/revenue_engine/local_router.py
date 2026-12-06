@@ -13,12 +13,12 @@ MODELS = ("qwen3:1.7b", "qwen3:4b", "qwen3:4b-instruct", "qwen3:8b")
 ENDPOINT = "http://127.0.0.1:11434/api/chat"
 
 
-def request_plan(model, question):
+def request_plan(model, question, *, schema=SCHEMA, instructions=INSTRUCTIONS):
     if model not in MODELS:
         raise ValueError("Only allowlisted local model tags are supported")
     body = {"model":model, "stream":False, "think":False,
-            "format":SCHEMA, "options":{"temperature":0,"num_ctx":4096,"num_predict":400},
-            "messages":[{"role":"system","content":INSTRUCTIONS+"\nSchema: "+json.dumps(SCHEMA)},
+            "format":schema, "options":{"temperature":0,"num_ctx":4096,"num_predict":400},
+            "messages":[{"role":"system","content":instructions+"\nSchema: "+json.dumps(schema)},
                         {"role":"user","content":question}]}
     # The dedicated instruction-only model does not need a thinking-mode toggle.
     if model == "qwen3:4b-instruct":
