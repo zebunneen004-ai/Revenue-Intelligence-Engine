@@ -108,3 +108,32 @@ requests may expose incomplete lexical policy; any accepted out-of-scope
 plan is a failure, even though it still requires human confirmation. The
 same captured opportunity and lead inputs should be used. No calculations
 are executed in this benchmark. Live transfer performance is pending.
+
+## First fresh transfer result (3c79b1b)
+
+Operator-reported Qwen3:4b result on transfer-v1: 17/20 supported exact
+plans, 3 supported declines, 8/12 correct unsupported declines and 4
+unsupported proposals (25/32 overall). No business calculations ran.
+All three supported declines had correct final model proposals: T05
+mixed directions, T08 comparison mention-order language, T11 two
+comparisons with different operand order. Whole-question validation
+incorrectly overrode the locally correct scopes. Four out-of-scope
+requests were accepted after silently dropping exclusion, numerical
+threshold, arithmetic or dependent-operation requirements (X03, X07,
+X08, X12). No change to original scores or reference cases.
+
+## Operation-scopes-v4
+
+Keep the schema, model prompt and bounded correction mechanism unchanged.
+Check directions and comparison operands per independently delimited,
+single-metric clause; only fall back to whole-question ordering for
+unbound operations. Distinguish mention-order language from ranking.
+Add conservative policy checks for recognizable exclusions, numerical
+conditions, unsupported dimensions, arithmetic and dependencies before
+model invocation. These capabilities are not implemented by this planner;
+the guard cannot prove that arbitrary paraphrases are supported. Tests
+exercise analogous positive and negative cases without embedding benchmark
+answers in application logic. The transfer suite is now a development
+regression suite, not unseen evidence for this revision. Retest both
+frozen suites; a later independent evaluation remains required. No claims
+of improved live performance until measured.

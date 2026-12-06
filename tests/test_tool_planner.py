@@ -111,3 +111,41 @@ def test_correction_never_bypasses_original_scope():
     r=propose(workspace(),"Overall lead count plus open pipeline in Qatar.",ROUTER,transport=transport)
     assert r["status"]=="unavailable" and r["plan_diagnostic"]=="overall_scope"
     assert r["initial_plan_diagnostic"]=="query_contract" and transport.call_count==2
+
+@pytest.mark.parametrize("question,operations",[
+    ("Rank countries by lead conversion in descending order; rank countries by open pipeline in ascending order.",
+     [{"kind":"ranking","metric":"lead_conversion","direction":"descending"},{"kind":"ranking","metric":"open_pipeline","direction":"ascending"}]),
+    ("Compare lead conversion across Oman and Qatar in that order; show overall weighted pipeline.",
+     [{"kind":"comparison","metric":"lead_conversion","countries":["Oman","Qatar"]},{"kind":"query","metric":"weighted_pipeline"}]),
+    ("Compare Oman with Qatar by open pipeline; compare Qatar with Oman by lead count.",
+     [{"kind":"comparison","metric":"open_pipeline","countries":["Oman","Qatar"]},{"kind":"comparison","metric":"lead_count","countries":["Qatar","Oman"]}]),
+])
+def test_operation_local_scope_not_overridden_by_global_order(question,operations):
+    transport=Mock(return_value={"decision":"plan","operations":operations})
+    r=propose(workspace(),question,ROUTER,transport=transport)
+    assert r["status"]=="confirmation_required" and transport.call_count==1
+
+def test_wrong_local_order_is_still_rejected():
+    plan={"decision":"plan","operations":[{"kind":"comparison","metric":"open_pipeline","countries":["Oman","Qatar"]},{"kind":"comparison","metric":"lead_count","countries":["Oman","Qatar"]}]}
+    r=propose(workspace(),"Compare Oman with Qatar by open pipeline; compare Qatar with Oman by lead count.",ROUTER,transport=Mock(return_value=plan))
+    assert r["status"]=="unavailable" and r["plan_diagnostic"]=="clause_scope"
+
+def test_wrong_local_ranking_direction_is_still_rejected():
+    plan={"decision":"plan","operations":[{"kind":"ranking","metric":"open_pipeline","direction":"ascending"},{"kind":"ranking","metric":"lead_count","direction":"ascending"}]}
+    r=propose(workspace(),"Rank countries by open pipeline ascending; rank countries by lead count descending.",ROUTER,transport=Mock(return_value=plan))
+    assert r["status"]=="unavailable" and r["plan_diagnostic"]=="clause_scope"
+
+@pytest.mark.parametrize("question",[
+    "Show weighted pipeline and lead count but skip deals missing next steps.",
+    "Give open pipeline and lead count for probabilities above 60 percent.",
+    "Show open pipeline per lead for each market.",
+    "Rank countries by lead count and give weighted pipeline for the highest-ranked market.",
+    "Show open pipeline and lead count by product.",
+    "Compare lead conversion and weighted pipeline but leave out Oman.",
+    "Show weighted pipeline divided by lead count.",
+])
+def test_known_unrepresentable_constraint_is_blocked_before_model(question):
+    transport=Mock()
+    r=propose(workspace(),question,ROUTER,transport=transport)
+    assert r["status"]=="unavailable" and r["plan_diagnostic"]=="policy_scope"
+    transport.assert_not_called()
