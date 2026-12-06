@@ -98,7 +98,20 @@ def explicit_global_metrics(text):
 
 # Strong separators identify independent clauses, not ordinary metric/country lists.
 CLAUSE_BOUNDARY = re.compile(r"\s*[,;]?\s+\b(?:plus|alongside|together with|as well as)\b\s+|\s*;\s*")
-RANK_CUE = r"\b(?:rank|ranking|order|sort|ascending|descending|highest|lowest|largest|smallest)\b"
+# "In that order" preserves comparison operands, not a ranking request.
+RANK_CUE = r"\b(?:rank|ranking|sort|ascending|descending|highest|lowest|largest|smallest)\b|\border\s+(?:all\s+|the\s+)?(?:countries|markets|gcc countries)\b"
+ASC_CUE = r"\b(?:lowest to highest|ascending|smallest to largest)\b"
+DESC_CUE = r"\b(?:highest to lowest|descending|largest to smallest)\b"
+# Only concepts outside this narrow independent-country tool contract.
+# Lexical checks are deliberately conservative, not a complete semantic parser.
+UNSUPPORTED_CONSTRAINTS = (
+    r"\b(?:omit(?:ted|ting)?|skip(?:ping)?|leave out|drop(?:ping)?|disregard|exclude[ds]?|exclusion|filter out)\b",
+    r"\b(?:next steps?|probability threshold|greater than|less than|at least|at most|above|below|more than|fewer than|minimum|maximum)\b|\d|[%<>≤≥]",
+    r"\b(?:divid(?:e[ds]?|ing)|multipli(?:ed|es|cation)|multiply(?:ing)?|subtrac(?:t(?:ed|ing)?|tion)|quotient|per (?:lead|opportunity|deal|customer)|difference as a percentage)\b",
+    r"\b(?:first|last|highest|lowest|top|bottom|best|worst)[- ]ranked\b|\b(?:resulting|selected|winning)\s+(?:country|market|countries|markets)\b|\b(?:rank\s+(?:one|two|three)|of (?:these|those|them)|for (?:the winner|the leader))\b",
+    r"\b(?:product|industry|segment|acquisition channel|sales stage|salesperson|paying customers?)\b",
+)
+
 COMPARE_CUE = r"\b(?:compare|comparison|versus|vs\.?|difference between|side by side)\b"
 CORRECTION_HINTS = {
     "query_contract": "Use a scalar query for one country or a total. Comparison requires two or more distinct countries in the countries array; never also set country. Ranking uses direction and no country filters.",
@@ -114,11 +127,20 @@ CORRECTION_HINTS = {
 }
 CORRECTION_PREFIX = "\nOne correction attempt: the previous proposal was rejected. Re-read the original question independently; do not omit unsupported portions or change their meaning. "
 
+def requested_directions(text):
+    return {direction for direction,pattern in (("ascending",ASC_CUE),("descending",DESC_CUE))
+            if re.search(pattern,text)}
+
 def clause_constraints(text, steps):
-    """Only check clearly independent, single-metric clauses. Not a full parser."""
+    """Validate explicit independent clauses and record locally bound operations.
+
+    Whole-question order is a fallback only for operations without local binding.
+    No inferred shared filters, arbitrary sentence parsing or automatic correction.
+    """
     clauses=CLAUSE_BOUNDARY.split(text)
+    bound=set()
     if len(clauses)<2:
-        return True
+        return True,bound
     for clause in clauses:
         metrics=explicit_metrics(clause)
         if len(metrics)!=1:
@@ -127,21 +149,26 @@ def clause_constraints(text, steps):
         if metric not in SPECS:
             continue
         named=countries_in_order(clause)
-        matches=[s for s in steps if s["request"]["metric"]==metric]
+        candidates=[(i,s) for i,s in enumerate(steps) if s["request"]["metric"]==metric]
         if re.search(COMPARE_CUE,clause) and len(named)>=2:
-            if not any(s["kind"]=="comparison" and s["request"]["values"]==named for s in matches):
-                return False
+            matches=[i for i,s in candidates if s["kind"]=="comparison" and s["request"]["values"]==named]
         elif re.search(RANK_CUE,clause):
-            if not any(s["kind"]=="ranking" for s in matches):
-                return False
+            directions=requested_directions(clause)
+            if len(directions)>1:
+                return False,bound
+            matches=[i for i,s in candidates if s["kind"]=="ranking" and
+                     (not directions or s["request"]["direction"] in directions)]
         elif len(named)==1:
             dim="lead_country" if metric in LEAD_METRICS else "market"
-            if not any(s["kind"]=="query" and s["request"]=={"metric":metric,dim:named[0]} for s in matches):
-                return False
+            matches=[i for i,s in candidates if s["kind"]=="query" and s["request"]=={"metric":metric,dim:named[0]}]
         elif not named and re.search(r"\b(?:total|overall|global|company[- ]wide)\b",clause):
-            if not any(s["kind"]=="query" and s["request"]=={"metric":metric} for s in matches):
-                return False
-    return True
+            matches=[i for i,s in candidates if s["kind"]=="query" and s["request"]=={"metric":metric}]
+        else:
+            continue
+        if len(matches)!=1:
+            return False,bound
+        bound.add(matches[0])
+    return True,bound
 
 def _propose_once(analyst,question,router,*,transport=request_plan,instructions=INSTRUCTIONS):
     a=analyst.opportunities if isinstance(analyst,CommercialWorkspace) else analyst
@@ -160,6 +187,7 @@ def _propose_once(analyst,question,router,*,transport=request_plan,instructions=
     if (reason not in (None,"unsupported_ranking","unsupported_comparison","multiple_markets")
         or explicit_creation_period(date_text)!="all"
         or anchors(text,CATEGORY_PATTERNS)
+        or any(re.search(pattern,text) for pattern in UNSUPPORTED_CONSTRAINTS)
         or re.search(r"\b(?:excluding|except|without|only|owner|rep|bdm|source|territor(?:y|ies)|won|lost|revenue|forecast|predict|growth|trend|historical|newly|created|renewals?|upsell|cross.sell|top\s+\d+|bottom\s+\d+|why|cause|because|average|ratio|subtract|divide|sum|combined|based on|of those)\b",text)):
         return decline("This experimental planner supports independent country analytics across all captured dates only.","policy_scope")
     try:
@@ -181,26 +209,29 @@ def _propose_once(analyst,question,router,*,transport=request_plan,instructions=
         for metric in global_metrics:
             if not any(s["kind"]=="query" and s["request"]=={"metric":metric} for s in steps):
                 return decline("An explicitly overall metric was not preserved as an unrestricted calculation. Clarify the country scope.","overall_scope")
-        if not clause_constraints(text,steps):
+        clauses_ok,bound=clause_constraints(text,steps)
+        if not clauses_ok:
             return decline("An independently requested metric has the wrong operation or country scope.","clause_scope")
         named=countries_in_order(text)
         supplied=set()
-        for s in steps:
+        for i,s in enumerate(steps):
             q=s["request"]
             if s["kind"]=="comparison":
-                if q["values"]!=[v for v in named if v in q["values"]]:
+                if i not in bound and q["values"]!=[v for v in named if v in q["values"]]:
                     return decline("Comparison countries or mention order did not match the request.","comparison_order")
                 supplied.update(q["values"])
             elif s["kind"]=="query":
                 supplied.update(v for k,v in q.items() if k in ("market","lead_country"))
         if supplied!=set(named):
             return decline("The plan did not preserve the explicitly named country scope.","country_scope")
-        if re.search(r"\b(?:rank|ranking|order|sort|largest|smallest|highest|lowest)\b",text) and not any(s["kind"]=="ranking" for s in steps):
+        if re.search(RANK_CUE,text) and not any(s["kind"]=="ranking" for s in steps):
             return decline("A ranking operation was omitted.","missing_ranking")
         if re.search(r"\b(?:compare|comparison|versus|vs\.?|difference between|side by side)\b",text) and not any(s["kind"]=="comparison" for s in steps):
             return decline("A comparison operation was omitted.","missing_comparison")
-        if re.search(r"\b(?:lowest to highest|ascending|smallest to largest)\b",text) and any(s["kind"]=="ranking" and s["request"]["direction"]!="ascending" for s in steps):
-            return decline("The requested ascending order was not preserved.","ranking_direction")
+        directions=requested_directions(text)
+        for i,s in enumerate(steps):
+            if s["kind"]=="ranking" and i not in bound and directions and (len(directions)>1 or s["request"]["direction"] not in directions):
+                return decline("The requested ranking direction was not preserved or is ambiguous.","ranking_direction")
         return {**plan_metadata(analyst,[s["request"] for s in steps]),"query":{"composite":steps},
                 "status":"confirmation_required","answer":"Review the AI-selected operations and scopes before calculating.",
                 "evidence":[],"limitations":["Model interpretation may be incomplete or misassign filters. Reject any mismatch. No figures calculated."],

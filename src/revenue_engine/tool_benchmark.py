@@ -163,7 +163,7 @@ def run(analyst,model,*,transport=request_plan,cases=CASES,progress=None,suite_n
     unsupported=len(cases)-supported
     return {"benchmark":suite_name,"model":model,
             "case_set_sha256":hashlib.sha256(json.dumps([{"id":c.id,"question":c.question,"expected":c.expected} for c in cases],sort_keys=True).encode("utf-8")).hexdigest(),
-            "planner_revision":"bounded-replan-v3",
+            "planner_revision":"operation-scopes-v4",
             "planner_schema_prompt_sha256":hashlib.sha256(json.dumps({"schema":SCHEMA,"instructions":INSTRUCTIONS,"correction_prefix":CORRECTION_PREFIX,"correction_hints":CORRECTION_HINTS},sort_keys=True).encode("utf-8")).hexdigest(),
             "opportunity_as_of":analyst.opportunities.day.isoformat(),
             "lead_as_of":analyst.leads.day.isoformat(),
