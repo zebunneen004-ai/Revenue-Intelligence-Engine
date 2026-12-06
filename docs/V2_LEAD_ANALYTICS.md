@@ -150,3 +150,23 @@ dates, cross-domain calculations and paid-provider lead routing are not supporte
 The source vocabulary for local AI is the three synthetic seed sources; structured
 filters reflect the actual snapshot. No financial result is shown until approval
 except predefined questions or explicit structured queries. No new CRM writes.
+
+## Live browser smoke test and date-scope regression
+
+All ten predefined browser queries returned OK. The operator then tested six
+new questions. Three local Lead proposals incorrectly added this_month despite
+no requested date: Saudi conversion, conversion grouped by country, UAE linked
+rate. The Saudi proposal was confirmed and returned 60%, coincidentally equal
+to the all-time cohort because the seed was created in one month. Qatar count
+and Saudi open pipeline proposals were correctly scoped but not confirmed in
+the submitted output. Future conversion prediction was declined.
+
+The revised Lead planner instructions explicitly require all creation dates
+when no date is requested. A deterministic lexical date-scope gate rejects
+invented or missing supported date filters; explicit month cohorts require
+creation wording. Ambiguous month and unsupported time references are declined,
+not silently rewritten. Regression tests use a two-month fixture where all-time
+conversion is 50%, this month 100%, previous month 0%. Tests use mocked model
+plans, not independent model evaluation. The gate is conservative and incomplete;
+other semantic errors and false refusals remain possible. Review-before-calculation
+remains mandatory for model proposals. Original opportunity routing is unchanged.
