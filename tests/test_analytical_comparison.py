@@ -23,7 +23,7 @@ def test_rates_and_disjoint_evidence():
     r=dispatch(a,{"comparison":request()})
     g=r["comparison"]["groups"]
     assert g[0]["value"]=="66.67%" and g[1]["value"]=="33.33%"
-    assert g[1]["difference_from_first"]=="-33.34 pp"
+    assert g[1]["difference_from_first"]=="-33.33 pp"
     assert len(r["evidence"])==6
     assert r["source"]=="synthetic_salesforce_lead_snapshot"
     assert "compareForm" in render_page(a,"token")
@@ -60,10 +60,10 @@ def test_management_summary_rate_direction_and_counts():
     r=compare(workspace(),request())
     assert "Saudi Arabia: lead conversion rate is 66.67% (2 of 3 leads)." in r["answer"]
     assert "Qatar: 33.33% (1 of 3 leads)." in r["answer"]
-    assert "33.34 percentage points lower than Saudi Arabia." in r["answer"]
-    assert any("rounded to two decimal places" in s for s in r["limitations"])
+    assert "33.33 percentage points lower than Saudi Arabia." in r["answer"]
+    assert any("rounded once to two decimal places" in s for s in r["limitations"])
     r=compare(workspace(),request(values=["Qatar","Saudi Arabia"]))
-    assert "33.34 percentage points higher than Qatar." in r["answer"]
+    assert "33.33 percentage points higher than Qatar." in r["answer"]
 
 def test_management_summary_unavailable():
     r=compare(workspace(),request(filters={"lead_period":"last_month"}))
@@ -90,3 +90,31 @@ def test_management_summary_money():
     assert "weighted pipeline is USD 100.00" in answer
     assert "higher than A" in answer
     assert "10.00" in answer
+
+
+@pytest.mark.parametrize("numerator,denominator,expected", [
+    (1,3,"0.33"),(-1,3,"-0.33"),(1,200,"0.01"),(-1,200,"-0.01"),
+    (1,201,"0.00"),(-1,201,"0.00"),(0,1,"0.00"),
+])
+def test_exact_difference_rounding(numerator,denominator,expected):
+    from fractions import Fraction
+    from revenue_engine.analytical_comparison import round_percentage_points
+    assert str(round_percentage_points(Fraction(numerator,denominator))) == expected
+
+def test_weighted_missing_probability_explanation():
+    from revenue_engine.management_summary import summarize_comparison
+    groups=[{"group":"A","raw_value":10000,"value":"USD 100.00","difference_raw":"0"},
+            {"group":"B","raw_value":None,"value":"Unavailable","difference_raw":None,
+             "metrics":{"count":3,"probability_covered_count":2}}]
+    answer=summarize_comparison("weighted_pipeline",groups,"USD")
+    assert "CRM probability present for 2 of 3 opportunities" in answer
+    assert "no leads" not in answer
+    assert "difference cannot be calculated" in answer
+
+def test_subprecision_rate_difference_not_an_exact_tie():
+    from revenue_engine.management_summary import summarize_comparison
+    groups=[{"group":"A","raw_value":"1.00","value":"1.00%","difference_raw":"0.00",
+             "metrics":{"leads":10000,"converted_leads":100}},
+            {"group":"B","raw_value":"1.00","value":"1.00%","difference_raw":"0.00",
+             "difference_exact_zero":False,"metrics":{"leads":100000,"converted_leads":1001}}]
+    assert "rounds to 0.00 percentage points" in summarize_comparison("lead_conversion",groups,None)
