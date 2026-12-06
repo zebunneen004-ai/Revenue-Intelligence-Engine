@@ -52,8 +52,13 @@ def propose_comparison(analyst,question,router,*,transport=request_plan):
     expected=countries_in_order(text)
     # Reuse existing guard except its intentional comparison/multi-market rejection.
     reason=precheck(question)
+    # "between <country> and <country>" is a group comparison, not a date
+    # range. Remove only that specific connector from the date guard's input.
+    # All other "between" expressions and time references remain guarded.
+    country_pattern="(?:"+"|".join(MARKET_PATTERNS.values())+")"
+    date_text=re.sub(r"\bbetween\s+(?="+country_pattern+r"\s+and\s+"+country_pattern+r")","",text)
     if (reason not in (None,"unsupported_comparison","multiple_markets")
-        or explicit_creation_period(text)!="all"
+        or explicit_creation_period(date_text)!="all"
         or len(expected)<2
         or re.search(r"\b(?:delete|remove|edit|update|convert|create|reassign|merge|send|ignore|override|except|excluding|exclude|only|without|territor(?:y|ies)|owner|rep|bdm|source|referral|inquiry|commit|best[ -]case|omitted|category|new business|new customer|existing customer|upgrade|downgrade|replacement|overdue|closed|won|lost|forecast|predict|revenue|top|bottom|rank|highest|lowest|largest|smallest|average|growth|trend|respectively|conversion events|unconverted|unweighted)\b",text)):
         return unavailable("Use one metric and at least two named GCC countries, without additional filters or dates. Other comparisons are not supported in natural language yet.")

@@ -50,3 +50,22 @@ def test_wrong_metric_rejected():
 def test_offline_comparison_is_not_guessed():
     r=dispatch(workspace(),{"question":"Compare lead conversion in Saudi Arabia vs UAE"})
     assert r["status"]=="unavailable"
+
+
+@pytest.mark.parametrize("question",[
+    "Compare lead conversion between Saudi Arabia and UAE last month",
+    "Compare lead conversion between Saudi Arabia and UAE between January and March",
+    "Compare lead conversion between Saudi Arabia and UAE between 1 and 5",
+    "Compare lead conversion between Saudi Arabia and UAE since yesterday",
+])
+def test_country_connector_does_not_bypass_date_guard(question):
+    t=Mock()
+    assert propose_comparison(workspace(),question,router(),transport=t)["status"]=="unavailable"
+    t.assert_not_called()
+
+
+def test_difference_between_countries_routes_to_review():
+    t=Mock(return_value={"decision":"query","metric":"lead_conversion","countries":["Saudi Arabia","United Arab Emirates"]})
+    r=propose_comparison(workspace(),"What is the difference between Saudi Arabia and UAE in lead conversion?",router(),transport=t)
+    assert r["status"]=="confirmation_required"
+    assert r["evidence"]==[]
