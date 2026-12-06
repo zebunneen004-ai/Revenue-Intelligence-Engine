@@ -17,3 +17,19 @@ Competition ranks preserve exact ties and unavailable values are unranked.
 No unobserved country is assumed zero. The table and chart preserve group
 values and counts. No joins, forecasts or causal claims. Browser testing
 and nonzero live portfolio benchmarks remain pending.
+
+Live acceptance at f8e7028: all four rankings returned expected ordering
+and the ambiguous lead month request declined. Reported aggregates reconcile:
+USD 14,639,500 open, USD 6,889,375 weighted, 170 opportunities, 120 leads,
+45 converted, 30 linked. Qatar and UAE share ascending rank four at 30%.
+CI initially failed three decline tests because the opportunity test double
+lacked unavailable(); 288 passed. Replace the incomplete fixture with a
+real Analyst. Lead-only unsupported rankings now use lead source dates.
+Add explicit scoped ranking requests for remaining month, next month,
+next 90 days, overdue close dates and leads created this/last month.
+Ambiguous lead conversion event periods remain unsupported. Country groups
+remain the observed full-snapshot universe; a group without scoped open
+opportunities has zero value; a lead rate without a denominator is unavailable.
+Evidence coverage is verified against the same filtered full query.
+Ascending summary says lowest rather than first place. Live scoped-ranking
+validation and new CI verification are pending.
