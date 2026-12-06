@@ -66,7 +66,7 @@ def forecast_comparison(analyst, question):
             a.validate_query({"metric":metric, "forecast_category":category, **filters})
         request = {"metric":metric,"dimension":"forecast_category","values":categories,"filters":filters}
         return {**a.base({"comparison":request}),"status":"confirmation_required",
-                "answer":"Review the forecast categories and close-date scope. This month means remaining calendar month (excluding overdue).",
+                "answer":"Review the forecast categories and close-date scope before calculating.",
                 "evidence":[],"limitations":["No comparison calculated before confirmation."],
                 "interpreter":"Deterministic forecast comparison; review required","routing_path":"forecast_comparison"}
     except (ValueError, KeyError, TypeError, AttributeError):

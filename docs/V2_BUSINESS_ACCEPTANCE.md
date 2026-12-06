@@ -19,3 +19,8 @@ or intermediate field history; newly observed open opportunities cannot
 establish newly created pipeline. Actual lead-to-won and meeting-to-won
 conversion require distinct event and linkage evidence and are not implemented.
 No production data, CRM writes or employer identifiers are included.
+
+Live browser results at e0368c2: remaining December Commit USD 167,000 and
+Best Case USD 0 (2 evidence rows); next 90 days Commit USD 671,000 and Best
+Case USD 1,355,000 (20 evidence rows). Differences reconcile to reported
+totals. CI passed. Record-level 90-day re-summation remains pending.
