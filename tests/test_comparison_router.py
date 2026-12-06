@@ -69,3 +69,55 @@ def test_difference_between_countries_routes_to_review():
     r=propose_comparison(workspace(),"What is the difference between Saudi Arabia and UAE in lead conversion?",router(),transport=t)
     assert r["status"]=="confirmation_required"
     assert r["evidence"]==[]
+
+
+def forecast_fixture():
+    from revenue_engine.grounded_query import Analyst
+    from datetime import date
+    rows=[]
+    for oid,category,amount,close in [
+        ("a","Commit",16700000,date(2026,12,20)),
+        ("b","Best Case",20000000,date(2026,12,22)),
+        ("c","Commit",5000000,date(2026,12,1)),
+        ("d","Best Case",3000000,date(2027,1,2))]:
+        rows.append(dict(opportunity_id=oid,account_id=oid,owner_id="u",market="Qatar",status="open",
+                         amount_minor_units=amount,forecast_category=category,opportunity_type="New Customer",close_date=close))
+    return Analyst({"as_of":"2026-12-02","currency":"USD"},
+        {"open_pipeline_minor_units":44700000,"status_counts":{"open":4}},rows,
+        {r["opportunity_id"]:{"probability":"50","next_step_present":True} for r in rows})
+
+
+def test_forecast_comparison_review_and_month_scope():
+    a=forecast_fixture()
+    model=Mock()
+    proposal=propose_comparison(a,"Compare Commit and Best Case pipeline for this month.",router(),transport=model)
+    model.assert_not_called()
+    assert proposal["status"]=="confirmation_required"
+    assert proposal["evidence"]==[] and "metrics" not in proposal
+    q=proposal["query"]["comparison"]
+    assert q["values"]==["Commit","Best Case"]
+    assert q["filters"]=={"period":"current_month_remaining"}
+    answer=dispatch(a,{"comparison":q})
+    assert [g["raw_value"] for g in answer["comparison"]["groups"]]==[16700000,20000000]
+    assert len(answer["evidence"])==2
+
+
+@pytest.mark.parametrize("question",[
+    "Compare Commit and Best Case pipeline for last month",
+    "Compare Commit and Best Case pipeline for this month excluding Qatar",
+    "Compare Commit and Best Case pipeline for this month including overdue",
+])
+def test_forecast_unsupported_scope_not_silently_dropped(question):
+    a=forecast_fixture()
+    model=Mock()
+    assert propose_comparison(a,question,router(),transport=model)["status"]=="unavailable"
+    model.assert_not_called()
+
+
+def test_forecast_comparison_weighted_reverse_order():
+    a=forecast_fixture()
+    r=dispatch(a,{"question":"Compare Best Case versus Commit weighted pipeline for next 90 days"})
+    assert r["status"]=="confirmation_required"
+    q=r["query"]["comparison"]
+    assert q["metric"]=="weighted_pipeline" and q["values"]==["Best Case","Commit"]
+    assert q["filters"]=={"period":"next_90_days"}
