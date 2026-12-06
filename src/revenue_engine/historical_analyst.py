@@ -30,7 +30,7 @@ def history_answer(analyst, history):
                        "days":history["days_between_captures"],"rows":rows,
                        "opening":cash(m["opening_pipeline_cents"]),"closing":cash(m["closing_pipeline_cents"]),
                        "net":cash(m["net_change_cents"]),"gross":cash(gross),
-                       "brief":render(history),"forecast_evidence":history["commit_best_case"]["evidence"],
+                       "brief":render(history).replace("Gross open-pipeline additions total", "Observed positive endpoint movements total").replace("Opportunity IDs and movement amounts are in leadership_brief.json.", "Opportunity IDs and movement amounts are in the supporting evidence sections."),"review_change":history.get("review_change"),"forecast_evidence":history["commit_best_case"]["evidence"],
                        "close_date_pushes":history["close_date_pushes"],"observed_closures":history["observed_open_to_closed"]},
             "evidence":m["evidence"],"limitations":history["limitations"]+m["warnings"]+
                 ["Observed positive endpoint movements are not transaction-level gross additions; intermediate movements are not captured.",
