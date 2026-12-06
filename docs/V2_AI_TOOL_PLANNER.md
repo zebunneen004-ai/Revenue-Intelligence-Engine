@@ -14,3 +14,11 @@ decline; no silent fallback. No captured records are sent to the model.
 Regression tests use mocked transport and real analytical fixtures; live
 local-model testing remains pending. Do not interpret results as overall AI
 accuracy or production readiness.
+
+Live acceptance at 0477777: two distinct supported tool plans succeeded
+(weighted ranking + lead count, ascending lead conversion ranking + weighted
+total). One repeated supported question also succeeded. Unsupported meeting
+analytics declined. The Qatar/Saudi comparison plus total open pipeline was
+not included in the returned tool-planner logs. Prior CI passed. A frozen
+32-case development benchmark now evaluates exact operation semantics without
+executing any plans. See V2_TOOL_BENCHMARK.md.
