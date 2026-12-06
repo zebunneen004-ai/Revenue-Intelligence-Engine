@@ -328,7 +328,7 @@ function showProposal(turn,question,r){
  if(r.query.ranking){
    const q=r.query.ranking;
    const tbl=add(box,"table");
-   for(const [k,v] of [["Metric",metricLabels[q.metric]||label(q.metric)],["Country scope",r.ranking_scope.values.join(", ")],["Country definition",isLead(q.metric)?"Lead country":"Billing country"],["Order",q.direction==="ascending"?"Lowest to highest":"Highest to lowest"],["Dates",isLead(q.metric)?"All captured creation dates":"All close dates"]]){const tr=add(tbl,"tr");add(tr,"th",k);add(tr,"td",v)}
+   for(const [k,v] of [["Metric",metricLabels[q.metric]||label(q.metric)],["Country scope",r.ranking_scope.values.join(", ")],["Country definition",isLead(q.metric)?"Lead country":"Billing country"],["Order",q.direction==="ascending"?"Lowest to highest":"Highest to lowest"],["Dates",r.ranking_scope.date_label]]){const tr=add(tbl,"tr");add(tr,"th",k);add(tr,"td",v)}
    const actions=add(box,"div",undefined,"prompts");pendingReview=actions;
    const approve=add(actions,"button","Confirm ranking","primary");approve.type="button";
    const reject=add(actions,"button","Reject ranking");reject.type="button";
