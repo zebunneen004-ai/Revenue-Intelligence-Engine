@@ -79,3 +79,32 @@ benchmark preserves both model proposals, initial rejection code, model call
 count and total latency. Existing 32 reference cases are unchanged. Prompt hash
 includes correction instructions. Mocked regression tests exercise both repair
 and persistent rejection; new live results and unseen-set evaluation pending.
+
+## Bounded-replan-v3 operator result (aefff13)
+
+Qwen3:4b, unchanged captures and frozen development cases, planner hash
+8fff0cb9a3ee5e6cea37850bd4434530435e7764223b971d482ba8e8bc7fa321:
+19/20 supported exact plans, one supported decline (S18), zero wrong plans,
+12/12 unsupported declines. Overall 31/32 (96.875%). Supported latency based
+on printed rounded per-case times: 278.86 seconds total, 13.94 seconds mean,
+10.075 seconds median. Compared with v2, supported accuracy increased by
+15 percentage points, while retries increase latency. One run is not a
+statistical guarantee. CI at aefff13: 332 passed, V1 release audit successful.
+S18 remains ambiguous under some readings; retain the reference unchanged
+and do not optimize the planner solely for that case.
+
+## Fresh transfer evaluation
+
+The optional --suite transfer selects a separate, author-designed set of 20
+supported and 12 out-of-scope compound requests. It is frozen before any live
+results; the planner is unchanged from aefff13. Cases probe mixed directions,
+repeated metrics, independent scopes, differing operand order, shared scopes,
+unsupported dimensions, dependencies, unfamiliar geography and missing filters.
+Reference plans are not given to the model. This is a fresh transfer check,
+not a third-party independently authored or secret held-out test. Report
+results separately; do not pool with or overwrite the development benchmark.
+Both suites retain per-case diagnostics and a case-set hash. Some unsupported
+requests may expose incomplete lexical policy; any accepted out-of-scope
+plan is a failure, even though it still requires human confirmation. The
+same captured opportunity and lead inputs should be used. No calculations
+are executed in this benchmark. Live transfer performance is pending.

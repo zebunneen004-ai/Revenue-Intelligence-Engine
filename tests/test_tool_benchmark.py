@@ -56,3 +56,19 @@ def test_benchmark_retains_both_attempts():
     row=r["rows"][0]
     assert row["model_attempts"]==[bad,good] and row["model_calls"]==2
     assert row["initial_diagnostic"]=="query_contract" and row["outcome"]=="correct_plan"
+
+def test_transfer_is_separate_and_frozen():
+    from revenue_engine.tool_benchmark import TRANSFER_CASES, SUITES
+    assert len(TRANSFER_CASES)==32
+    assert sum(c.expected is not None for c in TRANSFER_CASES)==20
+    assert len({c.id for c in TRANSFER_CASES})==32
+    assert not {c.id for c in CASES}&{c.id for c in TRANSFER_CASES}
+    assert not {c.question for c in CASES}&{c.question for c in TRANSFER_CASES}
+    assert SUITES["development"] is CASES and SUITES["transfer"] is TRANSFER_CASES
+
+def test_transfer_report_has_distinct_identity():
+    case=Case("T","Lead count in Oman plus weighted pipeline in Qatar.",[query("lead_count","Oman"),query("weighted_pipeline","Qatar")])
+    model=Mock(return_value={"decision":"plan","operations":[{"kind":"query","metric":"lead_count","country":"Oman"},{"kind":"query","metric":"weighted_pipeline","country":"Qatar"}]})
+    r=run(workspace(),"qwen3:4b",transport=model,cases=[case],suite_name="tool-selection-transfer-v1")
+    assert r["benchmark"]=="tool-selection-transfer-v1"
+    assert len(r["case_set_sha256"])==64 and r["supported_correct"]==1
