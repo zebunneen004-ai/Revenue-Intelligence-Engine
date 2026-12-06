@@ -42,7 +42,42 @@ def countries_in_order(text):
             found.append((match.start(),country))
     return [country for _,country in sorted(found)]
 
+def forecast_comparison(analyst, question):
+    """Exact bounded forecast-category comparison; no model or arithmetic."""
+    text = normalize(question).rstrip("?.").strip()
+    match = re.fullmatch(
+        r"compare (commit|best[ -]case) (?:and|vs\.?|versus) (commit|best[ -]case)"
+        r" (open pipeline|pipeline|weighted pipeline)"
+        r"(?: (?:for |in )?(this month|remaining this month|next 90 days|all close dates))?",
+        text)
+    if not match:
+        return None
+    a = analyst.opportunities if isinstance(analyst, CommercialWorkspace) else analyst
+    categories = ["Commit" if v == "commit" else "Best Case" for v in match.group(1, 2)]
+    metric = "weighted_pipeline" if match.group(3) == "weighted pipeline" else "open_pipeline"
+    period = {None:"all", "all close dates":"all", "this month":"current_month_remaining",
+              "remaining this month":"current_month_remaining", "next 90 days":"next_90_days"}[match.group(4)]
+    try:
+        choices = config(analyst).get(metric, {}).get("forecast_category", [])
+        if len(set(categories)) != 2 or any(v not in choices for v in categories):
+            raise ValueError("Invalid comparison groups")
+        filters = {"period":period}
+        for category in categories:
+            a.validate_query({"metric":metric, "forecast_category":category, **filters})
+        request = {"metric":metric,"dimension":"forecast_category","values":categories,"filters":filters}
+        return {**a.base({"comparison":request}),"status":"confirmation_required",
+                "answer":"Review the forecast categories and close-date scope. This month means remaining calendar month (excluding overdue).",
+                "evidence":[],"limitations":["No comparison calculated before confirmation."],
+                "interpreter":"Deterministic forecast comparison; review required","routing_path":"forecast_comparison"}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return {**a.unavailable("Forecast categories or close-date scope unavailable."),
+                "interpreter":"Deterministic comparison scope validation","routing_path":"comparison_decline"}
+
+
 def propose_comparison(analyst,question,router,*,transport=request_plan):
+    forecast = forecast_comparison(analyst, question)
+    if forecast is not None:
+        return forecast
     a=domain(analyst,question)
     text=normalize(question)
     def unavailable(message):
