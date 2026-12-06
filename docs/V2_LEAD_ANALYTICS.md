@@ -170,3 +170,20 @@ conversion is 50%, this month 100%, previous month 0%. Tests use mocked model
 plans, not independent model evaluation. The gate is conservative and incomplete;
 other semantic errors and false refusals remain possible. Review-before-calculation
 remains mandatory for model proposals. Original opportunity routing is unchanged.
+
+## Retest and reusable comparisons
+
+The five targeted live retests all returned correctly scoped proposals and confirmed
+calculations. November had no leads, so the conversion percentage was unavailable.
+The date-gate commit passed CI. This is not broad model accuracy evidence.
+
+The browser now provides a structured Compare groups panel. It uses the same
+validated deterministic query functions, with a single selected metric and disjoint
+group values from the loaded snapshot. Supports pipeline, weighted pipeline,
+lead count, conversion and lead-to-opportunity. Comparisons report each group,
+its complete metrics, difference from the first group, and tagged record evidence.
+Rate differences are calculated from displayed two-decimal rates (percentage
+points). Missing metrics are unavailable, not zero. UI supports two groups and
+all captured dates; the bounded backend accepts 2–8 groups and validated common
+filters. No new natural-language comparison routing, cross-domain joins, or
+contextual memory yet. This separates calculation validation from AI interpretation.
