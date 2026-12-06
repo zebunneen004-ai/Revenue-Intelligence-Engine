@@ -18,6 +18,11 @@ def plan_schema(metrics=None):
     fields = {k:v for k,v in FIELDS.items() if k!="metric" and (
         (k.startswith("lead_") and any(m in LEAD_METRICS for m in metrics)) or
         (not k.startswith("lead_") and any(m in METRICS for m in metrics)))}
+    # The public planner vocabulary uses a single semantic country dimension.
+    # The compiler maps it to the actual dataset-specific field.
+    fields.pop("market",None)
+    fields.pop("lead_country",None)
+    fields["country"]=list(MARKET_PATTERNS)
     properties={"metric":{"type":"string","enum":metrics}}
     properties.update({k:{"type":["string","null"],"enum":v+[None]} for k,v in fields.items()})
     return {"type":"object","additionalProperties":False,"required":["decision","queries"],
@@ -33,15 +38,24 @@ def normalize_model_queries(queries):
         raise ValueError("Invalid model query collection")
     result=[]
     for q in queries:
-        if not isinstance(q,dict) or set(q)-FIELDS.keys() or "metric" not in q:
+        if not isinstance(q,dict) or set(q)-(FIELDS.keys()|{"country"}) or "metric" not in q:
             raise ValueError("Invalid model query fields")
-        result.append({k:v for k,v in q.items() if k=="metric" or v is not None})
+        compiled={k:v for k,v in q.items() if k=="metric" or v is not None}
+        if "country" in compiled:
+            country=compiled.pop("country")
+            if country not in MARKET_PATTERNS or {"market","lead_country"} & compiled.keys():
+                raise ValueError("Invalid or conflicting country scope")
+            key="lead_country" if compiled["metric"] in LEAD_METRICS else "market"
+            compiled[key]=country
+        result.append(compiled)
     return result
 INSTRUCTIONS="""Plan two to four independent read-only commercial queries. Never calculate.
 Each query has one metric and optional filters from the schema; omit unused filters or use null.
-For lead metrics use only lead_country, lead_source, lead_period, lead_group_by.
-For opportunity metrics use only market, forecast_category, period, priority, flag.
+Use the single country field for either dataset. Never use market or lead_country in model output.
+For lead metrics use only country, lead_source, lead_period, lead_group_by.
+For opportunity metrics use only country, forecast_category, period, priority, flag.
 Never put an opportunity filter on a lead operation or a lead filter on an opportunity operation.
+Example: weighted pipeline and lead conversion in UAE => queries [{"metric":"weighted_pipeline","country":"United Arab Emirates"},{"metric":"lead_conversion","country":"United Arab Emirates"}].
 Examples: total lead count and lead conversion => queries [{"metric":"lead_count"},{"metric":"lead_conversion"}].
 Open pipeline and lead conversion => queries [{"metric":"open_pipeline"},{"metric":"lead_conversion"}].
 Use all requested metrics, preserve explicit country and category filters.
@@ -99,6 +113,20 @@ def validate_queries(analyst, queries):
 def base(analyst):
     a=analyst.opportunities if isinstance(analyst,CommercialWorkspace) else analyst
     return a
+
+def plan_metadata(analyst, queries):
+    """Describe datasets without implying mixed-date results share one capture."""
+    a=base(analyst)
+    has_lead=any(q["metric"] in LEAD_METRICS for q in queries)
+    has_opp=any(q["metric"] in METRICS for q in queries)
+    if has_lead and not has_opp:
+        return {**analyst.leads.base({"plan":queries}),
+                "snapshot_label":"Lead snapshot "+analyst.leads.day.isoformat()+" (GST)"}
+    if has_lead and has_opp:
+        return {**a.base({"plan":queries}),"as_of":None,"currency":None,
+                "source":"independent_synthetic_snapshot_queries",
+                "snapshot_label":"Opportunity "+a.day.isoformat()+" (GST) · Lead "+analyst.leads.day.isoformat()+" (GST)"}
+    return a.base({"plan":queries})
 
 def propose(analyst,question,router,*,transport=request_plan):
     a=base(analyst)
@@ -161,7 +189,7 @@ def propose(analyst,question,router,*,transport=request_plan):
             return decline("Dated multi-query opportunity plans are not supported yet. Use individual queries.")
         if not date_terms and any(q.get("period","all")!="all" or q.get("lead_period","all")!="all" for q in queries):
             return decline("The plan introduced an unrequested date filter.")
-        return {**a.base({"plan":queries}),"status":"confirmation_required",
+        return {**plan_metadata(analyst,queries),"status":"confirmation_required",
                 "answer":"Review every operation and filter. Each result will be calculated independently from its own snapshot.",
                 "evidence":[],"limitations":["The model can omit or misunderstand requested details. Reject incomplete plans."],
                 "interpreter":"Local AI multi-query suggestion; review required"}
@@ -173,8 +201,7 @@ def execute(analyst,queries):
     results=[analyst.query(q) for q in queries]
     if any(r["status"]!="ok" for r in results):
         raise ValueError("Plan did not complete")
-    a=base(analyst)
-    return {**a.base({"plan":queries}),"source":"independent_synthetic_snapshot_queries",
+    return {**plan_metadata(analyst,queries),"source":"independent_synthetic_snapshot_queries",
             "status":"ok","answer":f"Completed {len(results)} independent analytical operations.",
             "interpreter":"Explicit confirmed structured plan","results":results,"evidence":[],
             "limitations":["Results retain their own dates, filters and evidence. Overlapping records are possible; do not sum results or infer cross-dataset relationships."]}

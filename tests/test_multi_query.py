@@ -143,3 +143,38 @@ def test_model_failure_is_distinct_from_invalid_query():
     r=propose(a,"Give me lead count and lead conversion",SimpleNamespace(local_only=True,model="qwen3:4b"),
               transport=Mock(side_effect=ValueError("synthetic transport failure")))
     assert r["status"]=="unavailable" and r["plan_diagnostic"]=="model_response"
+
+
+@pytest.mark.parametrize("country",["United Arab Emirates","Saudi Arabia"])
+def test_shared_country_compiles_to_correct_dataset_fields(country):
+    from revenue_engine.multi_query import normalize_model_queries, plan_schema
+    props=plan_schema(["weighted_pipeline","lead_conversion"])["properties"]["queries"]["items"]["properties"]
+    assert "country" in props and "market" not in props and "lead_country" not in props
+    queries=normalize_model_queries([{"metric":"weighted_pipeline","country":country},
+                                    {"metric":"lead_conversion","country":country}])
+    assert queries==[{"metric":"weighted_pipeline","market":country},
+                     {"metric":"lead_conversion","lead_country":country}]
+
+def test_country_conflict_rejected():
+    from revenue_engine.multi_query import normalize_model_queries
+    with pytest.raises(ValueError):
+        normalize_model_queries([{"metric":"lead_conversion","country":"Saudi Arabia","market":"United Arab Emirates"}])
+
+def test_mixed_country_plan_and_dates_on_real_analysts():
+    a=real_workspace()
+    transport=Mock(return_value={"decision":"query","queries":[
+        {"metric":"weighted_pipeline","country":"Saudi Arabia"},
+        {"metric":"lead_conversion","country":"Saudi Arabia"}]})
+    r=propose(a,"Show weighted pipeline and lead conversion rate in Saudi Arabia",
+              SimpleNamespace(local_only=True,model="qwen3:4b"),transport=transport)
+    assert r["status"]=="confirmation_required" and r["as_of"] is None
+    assert "2026-12-07" in r["snapshot_label"] and "2026-12-06" in r["snapshot_label"]
+    result=execute(a,r["query"]["plan"])
+    assert result["as_of"] is None
+    assert [x["as_of"] for x in result["results"]]==["2026-12-07","2026-12-06"]
+    assert [x["metrics"]["count"] if x["currency"] else x["metrics"]["leads"] for x in result["results"]]==[1,2]
+
+def test_lead_only_parent_date_is_lead_capture():
+    a=real_workspace()
+    r=execute(a,[{"metric":"lead_count"},{"metric":"lead_conversion"}])
+    assert r["as_of"]=="2026-12-06" and r["currency"] is None
