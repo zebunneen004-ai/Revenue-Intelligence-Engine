@@ -5,6 +5,8 @@ import argparse
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 import json
+import re
+from operator import gt, ge, lt, le, eq
 from pathlib import Path
 
 from .advanced_commercial import probability
@@ -13,7 +15,16 @@ from .commercial_risk import assess
 
 METRICS = ("open_pipeline", "weighted_pipeline", "review_queue", "duplicate_screen")
 PERIODS = ("all", "current_month_remaining", "next_calendar_month", "next_90_days", "past_due")
-FILTERS = ("market", "forecast_category", "opportunity_type", "owner_id", "period", "priority", "flag")
+ADVANCED_FILTERS = ("probability_operator", "probability_threshold", "next_step")
+PROBABILITY_OPERATORS = {"gt":gt,"gte":ge,"lt":lt,"lte":le,"eq":eq}
+FILTERS = ("market", "forecast_category", "opportunity_type", "owner_id", "period", "priority", "flag")+ADVANCED_FILTERS
+
+def threshold_value(value):
+    # Bounded decimal string; no exponent, floats, bools or non-finite values.
+    if not isinstance(value,str) or not re.fullmatch(r"[0-9]{1,3}(?:\.[0-9]{1,6})?",value):
+        raise ValueError("Probability threshold must be a decimal string from 0 to 100")
+    return probability(value)
+
 QUESTIONS = {
     "what is our open pipeline": {"metric":"open_pipeline"},
     "what is our weighted pipeline": {"metric":"weighted_pipeline"},
@@ -58,8 +69,21 @@ class Analyst:
         metric = query.get("metric")
         if metric not in METRICS:
             raise ValueError("Unsupported metric")
+        advanced = set(ADVANCED_FILTERS) & query.keys()
+        if advanced and metric not in ("open_pipeline","weighted_pipeline"):
+            raise ValueError("Advanced filters require open or weighted pipeline")
+        pair={"probability_operator","probability_threshold"}
+        if advanced & pair and not pair <= advanced:
+            raise ValueError("Probability operator and threshold must be supplied together")
+        if pair <= advanced:
+            op=query["probability_operator"]
+            if not isinstance(op,str) or op not in PROBABILITY_OPERATORS:
+                raise ValueError("Unsupported probability operator")
+            threshold_value(query["probability_threshold"])
+        if "next_step" in advanced and query["next_step"] not in ("present","missing"):
+            raise ValueError("Next-step filter must be present or missing")
         for k,v in query.items():
-            if k != "metric" and (not isinstance(v,str) or v not in self.allowed[k]):
+            if k != "metric" and k not in ADVANCED_FILTERS and (not isinstance(v,str) or v not in self.allowed[k]):
                 raise ValueError("Unsupported filter: "+k)
         if metric == "duplicate_screen" and len(query) != 1:
             raise ValueError("Duplicate screening supports full snapshot only")
@@ -100,6 +124,20 @@ class Analyst:
                 or (period=="next_90_days" and self.day<=d<self.day+timedelta(days=90))
                 or (period=="past_due" and d<self.day))
         rows=[r for r in rows if date_matches(r)]
+        if "next_step" in query:
+            desired=query["next_step"]=="present"
+            rows=[r for r in rows if self.advanced[r["opportunity_id"]]["next_step_present"] is desired]
+        if "probability_operator" in query:
+            threshold=threshold_value(query["probability_threshold"])
+            op=PROBABILITY_OPERATORS[query["probability_operator"]]
+            candidates=[(r,probability(self.advanced[r["opportunity_id"]]["probability"])) for r in rows]
+            unknown=sum(p is None for _,p in candidates)
+            if unknown:
+                # An unknown probability may satisfy the threshold: do not report a partial total as exact.
+                return {**self.unavailable(f"Probability-filtered total is unavailable: {unknown} of {len(candidates)} otherwise matching opportunities have no recorded probability."),
+                        "query":dict(query),"metrics":{"candidate_count":len(candidates),"missing_probability_count":unknown},
+                        "limitations":["Unknown probability prevents exact threshold membership. No partial pipeline total is reported."]}
+            rows=[r for r,p in candidates if op(p,threshold)]
         if metric=="review_queue":
             rows=[r for r in rows if r["opportunity_id"] in self.review]
             if "priority" in query:
@@ -118,8 +156,10 @@ class Analyst:
                 covered+=1
             item={k:r[k] for k in ("opportunity_id","market","owner_id","forecast_category","opportunity_type","amount_minor_units")}
             item["close_date"]=r["close_date"].isoformat()
-            if metric=="weighted_pipeline":
+            if metric=="weighted_pipeline" or "probability_operator" in query:
                 item["probability"]=str(p) if p is not None else None
+            if "next_step" in query:
+                item["next_step_present"]=self.advanced[oid]["next_step_present"]
             if metric=="review_queue":
                 item.update({k:self.review[oid][k] for k in ("priority","flags","actions")})
             evidence.append(item)
@@ -127,6 +167,10 @@ class Analyst:
         limitations=["Saved synthetic snapshot, not live data. Billing country is not sales territory."]
         if period!="all":
             limitations.append("Current month excludes overdue; next 90 days includes today through day 89.")
+        if "probability_operator" in query:
+            limitations.append("Threshold uses the recorded CRM probability in percent (0–100), not a model estimate.")
+        if "next_step" in query:
+            limitations.append("Next-step filter uses recorded nonblank presence only, not next-step quality or activity history.")
         if metric=="weighted_pipeline":
             metrics["weighted_minor_units"]=int(weighted.quantize(Decimal("1"),rounding=ROUND_HALF_UP)) if covered==len(rows) else None
             metrics["probability_covered_count"]=covered

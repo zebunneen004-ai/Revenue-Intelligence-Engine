@@ -137,3 +137,31 @@ answers in application logic. The transfer suite is now a development
 regression suite, not unseen evidence for this revision. Retest both
 frozen suites; a later independent evaluation remains required. No claims
 of improved live performance until measured.
+
+## Operation-scopes-v4 transfer regression (37fc875)
+
+Operator-reported Qwen3:4b run: all 20 supported plans correct and all 12
+unsupported requests declined, 32/32 overall. Same transfer case hash
+0dfa626693de1c51a777e36f6623d053f928b32a9e8bfa1defdcadce6d23e804,
+same captures and planner prompt/schema hash as the first transfer run.
+This is a regression result after examining failures, not an unseen
+accuracy estimate. X02 and X04 required model calls; the other ten
+unsupported requests were declined without model calls. GitHub CI:
+346 tests passed, V1 release audit successful. Development suite retest
+and further unseen evaluation remain outstanding.
+
+## Advanced structured opportunity filters
+
+The deterministic open/weighted pipeline query contract now supports a
+paired probability_operator (gt/gte/lt/lte/eq) and probability_threshold
+(decimal string 0–100, up to six decimal places), plus next_step
+(present/missing). Existing date, market, forecast and other filters
+combine with AND. The browser's structured query form exposes these
+controls; evidence includes the underlying probability or next-step
+presence. Any unknown probability in the otherwise matching population
+makes an exact threshold total unavailable rather than reporting a
+partial total. Next-step presence is not a measure of activity or quality.
+No change to the natural-language model schemas or the tool planner's
+limited scope; historical benchmark cases remain defined for that planner.
+No new Salesforce capture, CRM writes or external data processing.
+Automated and operator browser validation pending at implementation.
