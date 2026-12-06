@@ -21,6 +21,8 @@ The result table, evidence, raw metrics, source, and snapshot date remain availa
 Operator reported successful live lead conversion and open pipeline comparisons
 on 2026-12-06 at commit e5a7475. Saudi Arabia/UAE conversion was 60%/45% and
 open pipeline USD 3,404,500/USD 1,402,000, a difference of USD 2,002,500.
-Lead-to-opportunity live presentation validation is still pending.
-The subsequent precision and unavailable-value changes require regression
-testing. No new forecasting capability or production deployment is implied.
+At commit f658904, the operator reported lead-to-opportunity 40%/30% and
+weighted pipeline USD 1,520,350/USD 716,525 (difference USD 803,825).
+Reported arithmetic reconciles; underlying weighted rows were not independently
+re-summed in this retest. The precision and unavailable-value regression
+suite passed CI. No new forecasting capability or production deployment is implied.

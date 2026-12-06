@@ -104,3 +104,23 @@ def test_predefined_question_still_calculates_directly():
     result=dispatch(fixture(),{"question":"What is our open pipeline?"},LocalRouter(transport=t))
     assert result["status"]=="ok" and result["metrics"]["count"]==1
     t.assert_not_called()
+
+
+def test_full_snapshot_overview_is_deterministic_and_separate():
+    from revenue_engine.analyst_workspace import snapshot_overview
+    from revenue_engine.lead_workspace import CommercialWorkspace, LeadAnalyst
+    from datetime import datetime
+    a=fixture()
+    rows=[{"lead_id":"l","created_date_gst":"2026-12-06","is_converted":True,
+           "converted_opportunity_id":None,"country":"Qatar","lead_source":"Other","owner_id":"u"}]
+    leads=LeadAnalyst(rows,datetime.fromisoformat("2026-12-06T12:00:00+04:00"),{"limitations":[]})
+    sections=snapshot_overview(CommercialWorkspace(a,leads))
+    assert [s["date"] for s in sections]==["2026-12-02","2026-12-06"]
+    assert [s["title"] for s in sections]==["Opportunity snapshot","Lead snapshot"]
+    assert sections[0]["cards"][0]["value"]=="USD 100.01"
+    assert sections[0]["cards"][1]["value"]=="USD 50.01"
+    assert sections[1]["cards"][1]["value"]=="100.00%"
+    assert sections[1]["cards"][2]["value"]=="0.00%"
+    page=render_page(CommercialWorkspace(a,leads),"token")
+    assert "Full snapshots" in page and "showComparisonChart" in page
+    assert 'id="clear"' in page and page.count('id="clear"')==1
