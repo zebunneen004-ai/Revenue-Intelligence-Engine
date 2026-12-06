@@ -110,3 +110,26 @@ The script has not yet been compiled or executed in the org. After admin
 verification, rerun the read-only preflight to compare converted and linked
 counts. Do not enable converted-lead edit or other write permissions to
 resolve visibility without separately checking effective privileges.
+
+## Read-only capture (stage 3)
+
+Operator reported successful actual conversion: 120 leads, 45 converted, 30 linked,
+15 converted without opportunity; admin country counts matched the seed design.
+Read-only preflight returned the same aggregate counts with all write flags false.
+The conversion transaction reported unchanged original pipeline membership and
+selected fields. No general org-wide coverage or ongoing pipeline guarantee.
+
+Run the new capture CLI using the read-only OAuth credentials:
+
+```powershell
+py -3 -m revenue_engine.salesforce_lead_snapshot --domain "https://YOUR-DEV-DOMAIN.develop.my.salesforce.com"
+```
+
+The fixed experiment is reconciled by synthetic company key, country, conversion
+status and linked-opportunity presence before saving normalized rows under
+build/lead_snapshots. Rates are calculated from captured rows, not target rates.
+Expected 37.50% and 25.00%. Manifest includes capture times, hash and metrics.
+The loader checks the CSV hash, schema and summary, not cryptographic authenticity.
+This checkpoint intentionally accepts only the fixed 120-lead experiment; it is
+not a general-purpose Lead importer. Browser and natural-language integration
+are still pending. Do not add or convert more leads before this test.
