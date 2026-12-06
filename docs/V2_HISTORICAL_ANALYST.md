@@ -20,3 +20,14 @@ No historical model interpretation, date inference, contextual historical
 follow-ups or event-level opportunity creation/meeting metrics are implemented.
 The unit tests use the existing independently fictional demo pair; actual
 capture-pair browser validation is pending.
+
+Live operator test: Dec 2 to Dec 7, 2026, opening and closing USD 14,639,500,
+all seven endpoint movement categories zero, fixed-month Commit/Best Case
+USD 300,500. These are reported browser results; no intermediate history
+is established. High-priority KPI increased from 12 / USD 1,120,500 to
+15 / USD 1,259,000. A new optional review-population comparison uses both
+advanced captures and the same priority rules to reconcile entries, exits and
+affected value changes. Earlier commercial-only captures retain historical
+movement support but cannot provide review movement. Live review-change
+validation remains pending. The historical full target month includes overdue
+deals, unlike the remaining-month query. No CRM writes or source changes.
