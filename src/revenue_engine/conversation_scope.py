@@ -7,12 +7,15 @@ from .analytical_comparison import config
 METRICS = {"open pipeline":"open_pipeline", "weighted pipeline":"weighted_pipeline",
            "lead count":"lead_count", "lead conversion":"lead_conversion",
            "lead conversion rate":"lead_conversion", "lead-to-opportunity rate":"lead_to_opportunity"}
-COMPARE = {"compare the two", "compare them", "compare both"}
+POLITE_COMPARE = r"(?:(?:can|could|would) you (?:please )?|please )?"
+
+def comparison_followup(text):
+    return bool(re.fullmatch(POLITE_COMPARE + r"(?:compare the two|compare them|compare both)(?: please)?", text))
 PREFIX = r"(?:what about|how about|and)\s+"
 
 def is_followup(question):
     text = normalize(question).rstrip("?.").strip()
-    return text in COMPARE or bool(re.match(PREFIX,text))
+    return comparison_followup(text) or bool(re.match(PREFIX,text))
 
 def propose_followup(analyst, question, history):
     def decline(message):
@@ -39,7 +42,7 @@ def propose_followup(analyst, question, history):
         domain, field = validated(history[-1])
         latest = dict(history[-1])
         text = normalize(question).rstrip("?.").strip()
-        if text in COMPARE:
+        if comparison_followup(text):
             if len(history)!=2:
                 return decline("Run two compatible country-specific queries before comparing them.")
             prior = history[0]

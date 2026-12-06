@@ -12,3 +12,9 @@ Pending proposals are not added to history. The latest completed query order is
 shown; this is not general natural-language memory or an authorization boundary.
 The server revalidates client-provided scopes. No persistent conversation storage.
 Live browser validation remains pending.
+
+The browser permits only one pending proposal: other submission buttons and the
+question input are disabled until confirmation or rejection; clearing the
+conversation discards the pending proposal. Polite comparison requests such as
+'Can you compare the two?' are supported, without broadening date/filter scope.
+Automated markup checks are not a substitute for a real browser interaction test.
