@@ -13,7 +13,7 @@ REQUIRED = ("Id","Company","CreatedDate","IsConverted","ConvertedOpportunityId",
 FLAGS = ("createable","updateable","deletable")
 
 
-def check_leads(origin, key, secret, *, transport=request_json):
+def read_leads(origin, key, secret, *, transport=request_json):
     origin = validate_origin(origin)
     if not key.strip() or not secret.strip():
         raise ValueError("Both credentials are required")
@@ -34,9 +34,9 @@ def check_leads(origin, key, secret, *, transport=request_json):
               "scope":"Company begins SYN - LEAD - ; personal Developer Edition only",
               "coverage":"Visible matching records only; compare with separately verified admin counts."}
     if any(v is not False for v in flags.values()):
-        return {**result,"status":"BLOCKED_WRITE_PERMISSIONS"}
+        return {**result,"status":"BLOCKED_WRITE_PERMISSIONS"}, []
     if missing or meta.get("queryable") is not True:
-        return {**result,"status":"BLOCKED_READ_OR_FIELDS"}
+        return {**result,"status":"BLOCKED_READ_OR_FIELDS"}, []
     soql = "SELECT "+", ".join(REQUIRED)+" FROM Lead WHERE Company LIKE 'SYN - LEAD - %' ORDER BY Id"
     records = query_all(origin,token,soql,transport=transport)
     seen=set()
@@ -63,7 +63,12 @@ def check_leads(origin, key, secret, *, transport=request_json):
             "visible_unconverted_leads":len(records)-converted,
             "visible_opportunity_linked_leads":linked,
             "conversion_rate_verified":False,
-            "note":"No records written or saved. Zero visible leads is not evidence of a zero conversion rate."}
+            "note":"No records written or saved. Zero visible leads is not evidence of a zero conversion rate."}, records
+
+
+def check_leads(origin, key, secret, *, transport=request_json):
+    result, _ = read_leads(origin, key, secret, transport=transport)
+    return result
 
 
 def main():
