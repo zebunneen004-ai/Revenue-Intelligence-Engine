@@ -48,3 +48,31 @@ def test_omitted_metric_and_invalid_fields_decline():
 def test_comparison_reversed_order_declines():
     plan={"decision":"plan","operations":[{"kind":"comparison","metric":"lead_conversion","countries":["Saudi Arabia","Qatar"]},{"kind":"query","metric":"open_pipeline"}]}
     assert propose(workspace(),"Lead conversion in Qatar versus Saudi Arabia plus open pipeline.",ROUTER,transport=Mock(return_value=plan))["status"]=="unavailable"
+
+
+@pytest.mark.parametrize("question,metric,other,country",[
+    ("Overall open pipeline and lead conversion in Oman.","open_pipeline","lead_conversion","Oman"),
+    ("Company-wide lead count and weighted pipeline in Qatar.","lead_count","weighted_pipeline","Qatar"),
+    ("Global lead-to-opportunity rate, plus open pipeline in Qatar.","lead_to_opportunity","open_pipeline","Qatar"),
+])
+def test_explicit_overall_scope_cannot_be_silently_narrowed(question,metric,other,country):
+    plan={"decision":"plan","operations":[{"kind":"query","metric":metric,"country":country},{"kind":"query","metric":other,"country":country}]}
+    r=propose(workspace(),question,ROUTER,transport=Mock(return_value=plan))
+    assert r["status"]=="unavailable" and r["plan_diagnostic"]=="overall_scope"
+    del plan["operations"][0]["country"]
+    r=propose(workspace(),question,ROUTER,transport=Mock(return_value=plan))
+    assert r["status"]=="confirmation_required"
+
+def test_direct_country_qualifier_is_not_an_overall_conflict():
+    plan={"decision":"plan","operations":[{"kind":"query","metric":"lead_count","country":"Oman"},{"kind":"query","metric":"weighted_pipeline","country":"Qatar"}]}
+    r=propose(workspace(),"Overall lead count in Oman, plus weighted pipeline in Qatar.",ROUTER,transport=Mock(return_value=plan))
+    assert r["status"]=="confirmation_required"
+
+def test_model_decline_and_invalid_contract_diagnostics():
+    a=workspace()
+    q="Lead count and open pipeline."
+    for plan,reason in [({"decision":"unavailable","operations":[]},"model_declined"),({"decision":"plan","operations":[]},"query_contract")]:
+        r=propose(a,q,ROUTER,transport=Mock(return_value=plan))
+        assert r["status"]=="unavailable" and r["plan_diagnostic"]==reason
+    r=propose(a,q,ROUTER,transport=Mock(side_effect=OSError("offline")))
+    assert r["plan_diagnostic"]=="model_response"

@@ -5,6 +5,7 @@ import argparse
 from collections import Counter
 from dataclasses import dataclass
 import json
+import hashlib
 from pathlib import Path
 from time import perf_counter
 
@@ -12,7 +13,7 @@ from .grounded_query import Analyst
 from .lead_workspace import LeadAnalyst, CommercialWorkspace
 from .local_router import LocalRouter, MODELS, request_plan
 from .composite_plan import validate
-from .tool_planner import propose
+from .tool_planner import propose, SCHEMA, INSTRUCTIONS
 
 @dataclass(frozen=True)
 class Case:
@@ -92,10 +93,13 @@ def run(analyst,model,*,transport=request_plan,cases=CASES,progress=None):
     for case in cases:
         calls=0
         failed=False
+        model_proposal=None
         def tracked(*args,**kwargs):
-            nonlocal calls,failed
+            nonlocal calls,failed,model_proposal
             calls+=1
-            try: return transport(*args,**kwargs)
+            try:
+                model_proposal=transport(*args,**kwargs)
+                return model_proposal
             except Exception:
                 failed=True
                 raise
@@ -105,6 +109,8 @@ def run(analyst,model,*,transport=request_plan,cases=CASES,progress=None):
         row={"id":case.id,"question":case.question,"expected":case.expected,
              "actual":(result.get("query") or {}).get("composite"),
              "outcome":outcome,"model_calls":calls,
+             "diagnostic":result.get("plan_diagnostic"),
+             "model_proposal":model_proposal,
              "seconds":round(perf_counter()-start,3)}
         rows.append(row)
         if progress: progress(row)
@@ -112,6 +118,8 @@ def run(analyst,model,*,transport=request_plan,cases=CASES,progress=None):
     supported=sum(c.expected is not None for c in cases)
     unsupported=len(cases)-supported
     return {"benchmark":"tool-selection-development-v1","model":model,
+            "planner_revision":"scope-diagnostics-v2",
+            "planner_schema_prompt_sha256":hashlib.sha256(json.dumps({"schema":SCHEMA,"instructions":INSTRUCTIONS},sort_keys=True).encode("utf-8")).hexdigest(),
             "opportunity_as_of":analyst.opportunities.day.isoformat(),
             "lead_as_of":analyst.leads.day.isoformat(),
             "supported":supported,"unsupported":unsupported,

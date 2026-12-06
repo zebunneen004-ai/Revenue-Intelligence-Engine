@@ -3,7 +3,7 @@ import re
 from urllib.error import URLError
 from .analytical_comparison import SPECS
 from .lead_workspace import CommercialWorkspace, LEAD_METRICS, explicit_creation_period
-from .multi_query import explicit_metrics, plan_metadata
+from .multi_query import explicit_metrics, plan_metadata, METRIC_PATTERNS
 from .composite_plan import validate
 from .comparison_router import countries_in_order
 from .query_policy import normalize, precheck, anchors, MARKET_PATTERNS, CATEGORY_PATTERNS
@@ -30,6 +30,12 @@ lead_count for all leads, lead_conversion for converted leads divided by all lea
 lead_to_opportunity for linked leads divided by all leads, not won deals.
 All operations cover all captured dates. Countries mean billing country for opportunities and lead country for leads.
 UAE means United Arab Emirates; KSA means Saudi Arabia.
+Assign country scope separately to each operation, not globally. A metric explicitly requested
+as overall or across all countries has no country filter unless it has its own local qualifier.
+A country qualifying a second metric must not narrow a separately requested overall metric.
+A country repeated for two different metrics must be applied to both, without merging them.
+Comparison operands belong to the comparison only, not an independent total. Preserve
+comparison mention order and use separate scalar queries for separately requested totals.
 Example: order markets by weighted pipeline and give total lead count:
 {"decision":"plan","operations":[{"kind":"ranking","metric":"weighted_pipeline","direction":"descending"},{"kind":"query","metric":"lead_count"}]}
 No dates, forecast categories, owners, sources, top-N, causal explanations, dependencies, joined datasets,
@@ -71,14 +77,34 @@ def compile_plan(analyst, plan):
         steps.append({"kind":kind,"request":q})
     return validate(analyst,steps)
 
+def explicit_global_metrics(text):
+    """Conservative guard for directly modified metrics, not a full grammar.
+
+    "Overall lead count and lead conversion in X" identifies a global count.
+    "Overall lead count in X" does not: the metric has its own local qualifier.
+    Do not infer a global filter from an isolated word such as "total".
+    """
+    found=set()
+    for metric,pattern in METRIC_PATTERNS.items():
+        if metric not in SPECS:
+            continue
+        for m in re.finditer(r"\b(?:overall|company[- ]wide|global)\s+(?:"+pattern+r")",text):
+            tail=text[m.end():]
+            # Only guard a clearly separated metric or the end of a request.
+            # Permit a rate suffix; do not treat a direct country qualifier as global.
+            if re.match(r"^(?:\s+(?:rate|percentage))?\s*(?:[,;.!?]|$|\b(?:and|plus|alongside|together with|as well as)\b)",tail):
+                found.add(metric)
+    return found
+
 def propose(analyst,question,router,*,transport=request_plan):
     a=analyst.opportunities if isinstance(analyst,CommercialWorkspace) else analyst
-    def decline(message):
-        return {**a.unavailable(message),"interpreter":"Experimental AI tool-plan validation"}
+    def decline(message, diagnostic):
+        return {**a.unavailable(message),"interpreter":"Experimental AI tool-plan validation",
+                "plan_diagnostic":diagnostic}
     if not isinstance(question,str) or not 0<len(question.strip())<=1000:
-        return decline("Enter a question of 1–1000 characters.")
+        return decline("Enter a question of 1–1000 characters.","input_validation")
     if not getattr(router,"local_only",False):
-        return decline("Experimental tool planning requires local AI.")
+        return decline("Experimental tool planning requires local AI.","local_ai_disabled")
     text=normalize(question)
     reason=precheck(question)
     # Allow the known ranking and comparison intents, not other unsupported concepts.
@@ -88,35 +114,47 @@ def propose(analyst,question,router,*,transport=request_plan):
         or explicit_creation_period(date_text)!="all"
         or anchors(text,CATEGORY_PATTERNS)
         or re.search(r"\b(?:excluding|except|without|only|owner|rep|bdm|source|territor(?:y|ies)|won|lost|revenue|forecast|predict|growth|trend|historical|newly|created|renewals?|upsell|cross.sell|top\s+\d+|bottom\s+\d+|why|cause|because|average|ratio|subtract|divide|sum|combined|based on|of those)\b",text)):
-        return decline("This experimental planner supports independent country analytics across all captured dates only.")
+        return decline("This experimental planner supports independent country analytics across all captured dates only.","policy_scope")
     try:
         plan=transport(router.model,question,schema=SCHEMA,instructions=INSTRUCTIONS)
+    except (URLError,OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
+        return decline("The local model response was incomplete or unavailable. No calculation ran.","model_response")
+    if isinstance(plan,dict) and plan=={"decision":"unavailable","operations":[]}:
+        return decline("The model did not propose a supported plan. No calculation ran.","model_declined")
+    try:
         steps=compile_plan(analyst,plan)
+    except (ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
+        return decline("The model proposed an invalid operation or filter. No calculation ran.","query_contract")
+    try:
         requested=explicit_metrics(question)
         proposed={s["request"]["metric"] for s in steps}
         if not requested<=proposed:
-            return decline("A recognized requested metric was omitted.")
+            return decline("A recognized requested metric was omitted.","missing_metric")
+        global_metrics=explicit_global_metrics(text)
+        for metric in global_metrics:
+            if not any(s["kind"]=="query" and s["request"]=={"metric":metric} for s in steps):
+                return decline("An explicitly overall metric was not preserved as an unrestricted calculation. Clarify the country scope.","overall_scope")
         named=countries_in_order(text)
         supplied=set()
         for s in steps:
             q=s["request"]
             if s["kind"]=="comparison":
                 if q["values"]!=[v for v in named if v in q["values"]]:
-                    return decline("Comparison countries or mention order did not match the request.")
+                    return decline("Comparison countries or mention order did not match the request.","comparison_order")
                 supplied.update(q["values"])
             elif s["kind"]=="query":
                 supplied.update(v for k,v in q.items() if k in ("market","lead_country"))
         if supplied!=set(named):
-            return decline("The plan did not preserve the explicitly named country scope.")
+            return decline("The plan did not preserve the explicitly named country scope.","country_scope")
         if re.search(r"\b(?:rank|ranking|order|sort|largest|smallest|highest|lowest)\b",text) and not any(s["kind"]=="ranking" for s in steps):
-            return decline("A ranking operation was omitted.")
+            return decline("A ranking operation was omitted.","missing_ranking")
         if re.search(r"\b(?:compare|comparison|versus|vs\.?|difference between|side by side)\b",text) and not any(s["kind"]=="comparison" for s in steps):
-            return decline("A comparison operation was omitted.")
+            return decline("A comparison operation was omitted.","missing_comparison")
         if re.search(r"\b(?:lowest to highest|ascending|smallest to largest)\b",text) and any(s["kind"]=="ranking" and s["request"]["direction"]!="ascending" for s in steps):
-            return decline("The requested ascending order was not preserved.")
+            return decline("The requested ascending order was not preserved.","ranking_direction")
         return {**plan_metadata(analyst,[s["request"] for s in steps]),"query":{"composite":steps},
                 "status":"confirmation_required","answer":"Review the AI-selected operations and scopes before calculating.",
                 "evidence":[],"limitations":["Model interpretation may be incomplete or misassign filters. Reject any mismatch. No figures calculated."],
                 "interpreter":"Experimental local AI tool selection; review required"}
     except (URLError,OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
-        return decline("The local AI did not return a complete valid tool plan. No calculation ran.")
+        return decline("The local AI did not return a complete valid tool plan. No calculation ran.","scope_validation")
