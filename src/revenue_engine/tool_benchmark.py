@@ -13,7 +13,7 @@ from .grounded_query import Analyst
 from .lead_workspace import LeadAnalyst, CommercialWorkspace
 from .local_router import LocalRouter, MODELS, request_plan
 from .composite_plan import validate
-from .tool_planner import propose, SCHEMA, INSTRUCTIONS
+from .tool_planner import propose, SCHEMA, INSTRUCTIONS, CORRECTION_HINTS, CORRECTION_PREFIX
 
 @dataclass(frozen=True)
 class Case:
@@ -94,11 +94,13 @@ def run(analyst,model,*,transport=request_plan,cases=CASES,progress=None):
         calls=0
         failed=False
         model_proposal=None
+        model_attempts=[]
         def tracked(*args,**kwargs):
             nonlocal calls,failed,model_proposal
             calls+=1
             try:
                 model_proposal=transport(*args,**kwargs)
+                model_attempts.append(model_proposal)
                 return model_proposal
             except Exception:
                 failed=True
@@ -110,7 +112,9 @@ def run(analyst,model,*,transport=request_plan,cases=CASES,progress=None):
              "actual":(result.get("query") or {}).get("composite"),
              "outcome":outcome,"model_calls":calls,
              "diagnostic":result.get("plan_diagnostic"),
-             "model_proposal":model_proposal,
+             "model_proposal":model_proposal,"model_attempts":model_attempts,
+             "initial_diagnostic":result.get("initial_plan_diagnostic"),
+             "correction_attempted":result.get("correction_attempted",False),
              "seconds":round(perf_counter()-start,3)}
         rows.append(row)
         if progress: progress(row)
@@ -118,8 +122,8 @@ def run(analyst,model,*,transport=request_plan,cases=CASES,progress=None):
     supported=sum(c.expected is not None for c in cases)
     unsupported=len(cases)-supported
     return {"benchmark":"tool-selection-development-v1","model":model,
-            "planner_revision":"scope-diagnostics-v2",
-            "planner_schema_prompt_sha256":hashlib.sha256(json.dumps({"schema":SCHEMA,"instructions":INSTRUCTIONS},sort_keys=True).encode("utf-8")).hexdigest(),
+            "planner_revision":"bounded-replan-v3",
+            "planner_schema_prompt_sha256":hashlib.sha256(json.dumps({"schema":SCHEMA,"instructions":INSTRUCTIONS,"correction_prefix":CORRECTION_PREFIX,"correction_hints":CORRECTION_HINTS},sort_keys=True).encode("utf-8")).hexdigest(),
             "opportunity_as_of":analyst.opportunities.day.isoformat(),
             "lead_as_of":analyst.leads.day.isoformat(),
             "supported":supported,"unsupported":unsupported,

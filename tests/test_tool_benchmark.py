@@ -46,3 +46,13 @@ def test_report_keeps_rejected_model_proposal_and_reason():
     assert row["actual"] is None and row["model_proposal"]==plan
     assert row["diagnostic"]=="overall_scope" and row["outcome"]=="supported_declined"
     assert len(r["planner_schema_prompt_sha256"])==64
+
+def test_benchmark_retains_both_attempts():
+    a=workspace()
+    case=Case("S","Lead count in Oman plus weighted pipeline in Qatar.",[query("lead_count","Oman"),query("weighted_pipeline","Qatar")])
+    bad={"decision":"plan","operations":[]}
+    good={"decision":"plan","operations":[{"kind":"query","metric":"lead_count","country":"Oman"},{"kind":"query","metric":"weighted_pipeline","country":"Qatar"}]}
+    r=run(a,"qwen3:4b",transport=Mock(side_effect=[bad,good]),cases=[case])
+    row=r["rows"][0]
+    assert row["model_attempts"]==[bad,good] and row["model_calls"]==2
+    assert row["initial_diagnostic"]=="query_contract" and row["outcome"]=="correct_plan"

@@ -76,3 +76,38 @@ def test_model_decline_and_invalid_contract_diagnostics():
         assert r["status"]=="unavailable" and r["plan_diagnostic"]==reason
     r=propose(a,q,ROUTER,transport=Mock(side_effect=OSError("offline")))
     assert r["plan_diagnostic"]=="model_response"
+
+def test_one_correction_revalidates_before_calculation():
+    a=workspace()
+    a.opportunities.query=Mock(side_effect=AssertionError("No calculation before confirmation"))
+    a.leads.query=Mock(side_effect=AssertionError("No calculation before confirmation"))
+    bad={"decision":"plan","operations":[{"kind":"comparison","metric":"lead_conversion","country":"Oman"},{"kind":"query","metric":"weighted_pipeline","country":"Qatar"}]}
+    good={"decision":"plan","operations":[{"kind":"query","metric":"lead_conversion","country":"Oman"},{"kind":"query","metric":"weighted_pipeline","country":"Qatar"}]}
+    transport=Mock(side_effect=[bad,good])
+    r=propose(a,"Lead conversion in Oman plus weighted pipeline in Qatar.",ROUTER,transport=transport)
+    assert r["status"]=="confirmation_required" and r["initial_plan_diagnostic"]=="query_contract"
+    assert r["correction_attempted"] and transport.call_count==2
+    assert transport.call_args_list[0].args==transport.call_args_list[1].args
+    assert transport.call_args_list[0].kwargs["instructions"]!=transport.call_args_list[1].kwargs["instructions"]
+    a.opportunities.query.assert_not_called()
+    a.leads.query.assert_not_called()
+
+def test_independent_total_cannot_become_ranking():
+    plan={"decision":"plan","operations":[{"kind":"ranking","metric":"open_pipeline","direction":"descending"},{"kind":"ranking","metric":"lead_conversion","direction":"descending"}]}
+    transport=Mock(return_value=plan)
+    r=propose(workspace(),"Rank countries by open pipeline alongside total lead conversion.",ROUTER,transport=transport)
+    assert r["status"]=="unavailable" and r["plan_diagnostic"]=="clause_scope"
+    assert transport.call_count==2
+
+def test_swapped_country_scopes_are_rejected_even_if_union_matches():
+    plan={"decision":"plan","operations":[{"kind":"query","metric":"lead_count","country":"Qatar"},{"kind":"query","metric":"open_pipeline","country":"Oman"}]}
+    r=propose(workspace(),"Lead count in Oman plus open pipeline in Qatar.",ROUTER,transport=Mock(return_value=plan))
+    assert r["status"]=="unavailable" and r["plan_diagnostic"]=="clause_scope"
+
+def test_correction_never_bypasses_original_scope():
+    bad={"decision":"plan","operations":[]}
+    wrong={"decision":"plan","operations":[{"kind":"query","metric":"lead_count","country":"Oman"},{"kind":"query","metric":"open_pipeline","country":"Qatar"}]}
+    transport=Mock(side_effect=[bad,wrong])
+    r=propose(workspace(),"Overall lead count plus open pipeline in Qatar.",ROUTER,transport=transport)
+    assert r["status"]=="unavailable" and r["plan_diagnostic"]=="overall_scope"
+    assert r["initial_plan_diagnostic"]=="query_contract" and transport.call_count==2
