@@ -223,14 +223,14 @@ const scopeLabels={market:"Billing country (not sales territory)",forecast_categ
 function showProposal(turn,question,r){
  const box=add(turn,"div",undefined,"notice");
  add(box,"h2","Review before calculation");
- add(box,"p","This is an AI suggestion, not a verified answer. If any requested condition is missing or wrong, do not run it.");
+ add(box,"p","Check that the metric, groups and filters match your question. No figures have been calculated yet.");
  const tbl=add(box,"table");
  const c=r.query.comparison;
  const metric=c?c.metric:r.query.metric;
  const fields=[["Metric",metricLabels[metric]||label(metric)]];
  const leadLabels={lead_country:"Lead country (not sales territory)",lead_source:"Lead source",lead_owner_id:"Lead owner ID",lead_period:"Creation-date cohort (GST)",lead_group_by:"Breakdown"};
  const leadPeriods={all:"All creation dates through capture",this_month:"This calendar month through capture",last_month:"Previous calendar month"};
- if(c){fields.push(["Compare by",isLead(metric)?"Lead country":"Billing country (not territory)"],["Groups in order",c.values.join(" → ")],["Baseline",c.values[0]],["Date scope",isLead(metric)?(leadPeriods[c.filters.lead_period||"all"]||c.filters.lead_period):(periodLabels[c.filters.period||"all"]||c.filters.period)],["Common filters",Object.entries(c.filters).filter(([k])=>!["period","lead_period"].includes(k)).map(([k,v])=>(leadLabels[k]||scopeLabels[k]||label(k))+" = "+v).join(" · ")||"None — all other available records"])}
+ if(c){fields.push(["Compare by",leadLabels[c.dimension]||scopeLabels[c.dimension]||label(c.dimension)],["Groups in order",c.values.join(" → ")],["Baseline",c.values[0]],["Date scope",isLead(metric)?(leadPeriods[c.filters.lead_period||"all"]||c.filters.lead_period):(periodLabels[c.filters.period||"all"]||c.filters.period)],["Common filters",Object.entries(c.filters).filter(([k])=>!["period","lead_period"].includes(k)).map(([k,v])=>(leadLabels[k]||scopeLabels[k]||label(k))+" = "+v).join(" · ")||"None — all other available records"])}
  else for(const [key,name] of Object.entries(isLead(r.query.metric)?leadLabels:scopeLabels)){
    if(r.query.metric==="duplicate_screen"||(["priority","flag"].includes(key)&&r.query.metric!=="review_queue"))continue;
    const value=key==="lead_period"?leadPeriods[r.query[key]||"all"]:key==="period"?(periodLabels[r.query[key]||"all"]||r.query[key]):(r.query[key]||"Any — no filter");
@@ -257,7 +257,11 @@ function show(question,r){const turn=add(el("turns"),"article",undefined,"turn")
  const det=add(turn,"details");add(det,"summary","View supporting evidence · "+r.evidence.length+" entries");
  if(!r.evidence.length)add(det,"p","No evidence entries returned.");
  else{const table=add(add(det,"div",undefined,"tablewrap"),"table");const keys=[...new Set(r.evidence.flatMap(row=>Object.keys(row)))];const head=add(add(table,"thead"),"tr");for(const k of keys)add(head,"th",label(k));const body=add(table,"tbody");for(const row of r.evidence){const tr=add(body,"tr");for(const k of keys){const v=row[k];add(tr,"td",v===undefined||v===null?"—":Array.isArray(v)?v.join("; "):String(v))}}}
- const limits=add(turn,"ul");for(const s of r.limitations)add(limits,"li",s,"muted");
+ if(r.status==="ok"&&r.comparison){
+   add(turn,"p","Synthetic data only. Differences describe the selected records, not causes or real market performance.","muted");
+   const notes=add(turn,"details");add(notes,"summary","Methodology and limitations · "+r.limitations.length+" notes");
+   const limits=add(notes,"ul");for(const s of r.limitations)add(limits,"li",s,"muted");
+ }else{const limits=add(turn,"ul");for(const s of r.limitations)add(limits,"li",s,"muted");}
 }
 async function ask(body,question){if(busy)return;if(pendingReview){el("status").textContent="Confirm or reject the pending suggestion first.";pendingReview.scrollIntoView({block:"nearest"});return;}if(body.question!==undefined)body={...body,context:history};setBusy(true);el("status").textContent="Checking verified data…";try{const response=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json","X-Analyst-Token":cfg.token},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw Error(data.error||"Query failed");show(question,data);updateContext(data);el("status").textContent=pendingReview?"Confirm or reject the suggestion before continuing.":"Ready.";if(pendingReview)pendingReview.scrollIntoView({block:"nearest"});}catch(e){updateContext(null);el("status").textContent="Query could not be completed: "+e.message}finally{setBusy(false);if(pendingReview)pendingReview.querySelector("button").focus({preventScroll:true});else el("question").focus({preventScroll:true})}}
 el("askForm").addEventListener("submit",e=>{e.preventDefault();const q=el("question").value.trim();if(q)ask({question:q},q)});

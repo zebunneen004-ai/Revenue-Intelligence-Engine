@@ -11,7 +11,7 @@ grouped or comparison results clear context, as does Clear conversation or reloa
 Pending proposals are not added to history. The latest completed query order is
 shown; this is not general natural-language memory or an authorization boundary.
 The server revalidates client-provided scopes. No persistent conversation storage.
-Live browser validation remains pending.
+Live browser validation: user reported a completed Saudi Arabia → UAE → comparison sequence at commit 142a030 on 2026-12-06. Observed results: 60%, 45%, and −15 percentage points with 40 supporting records. This is one verified workflow, not unrestricted conversational capability.
 
 The browser permits only one pending proposal: other submission buttons and the
 question input are disabled until confirmation or rejection; clearing the
