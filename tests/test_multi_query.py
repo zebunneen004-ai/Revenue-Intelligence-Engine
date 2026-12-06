@@ -39,3 +39,45 @@ def test_unsupported_request_never_calls_model():
     transport=Mock()
     assert propose(a,"Show meetings and pipeline",SimpleNamespace(local_only=True,model="qwen3:4b"),transport=transport)["status"]=="unavailable"
     transport.assert_not_called()
+
+
+@pytest.mark.parametrize("question",[
+    "Give me the total lead count and lead conversion rate.",
+    "Show me the open pipeline and weighted pipeline in Saudi Arabia.",
+    "Show me our total open pipeline, weighted pipeline and lead conversion rate.",
+    "Show open and weighted pipeline in Saudi Arabia",
+])
+def test_normal_ask_dispatches_multi_metric_questions(question, monkeypatch):
+    import revenue_engine.analyst_workspace as workspace
+    planner=Mock(return_value={"status":"confirmation_required"})
+    monkeypatch.setattr(workspace,"propose_plan",planner)
+    a=fixture()
+    router=SimpleNamespace(local_only=True,model="qwen3:4b")
+    assert dispatch(a,{"question":question,"context":[]},router)["status"]=="confirmation_required"
+    planner.assert_called_once_with(a,question,router)
+    a.query.assert_not_called()
+
+def test_weighted_open_pipeline_is_one_metric():
+    from revenue_engine.multi_query import is_multi_question
+    assert not is_multi_question("What is the weighted open pipeline in Saudi Arabia?")
+
+def test_model_partial_country_filter_declines():
+    a=fixture()
+    transport=Mock(return_value={"decision":"query","queries":[
+        {"metric":"open_pipeline","market":"Saudi Arabia"},{"metric":"weighted_pipeline"}]})
+    r=propose(a,"Show open and weighted pipeline in Saudi Arabia",SimpleNamespace(local_only=True,model="qwen3:4b"),transport=transport)
+    assert r["status"]=="unavailable"
+    a.query.assert_not_called()
+
+def test_model_extra_metric_cannot_replace_explicit_metric():
+    a=fixture()
+    transport=Mock(return_value={"decision":"query","queries":[
+        {"metric":"weighted_pipeline"},{"metric":"review_queue"}]})
+    r=propose(a,"Show open and weighted pipeline",SimpleNamespace(local_only=True,model="qwen3:4b"),transport=transport)
+    assert r["status"]=="unavailable"
+    a.query.assert_not_called()
+
+def test_recognized_multi_question_without_local_model_declines():
+    a=fixture()
+    assert dispatch(a,{"question":"Show open and weighted pipeline"})["status"]=="unavailable"
+    a.query.assert_not_called()
