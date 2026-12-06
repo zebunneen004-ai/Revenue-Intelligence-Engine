@@ -13,7 +13,7 @@ from .commercial_brief import money, load_commercial
 from .historical_analyst import QUESTION as HISTORY_QUESTION, is_history_question, history_answer
 from .leadership_brief import compare as compare_history
 from .historical_risk import compare_high_priority
-from .multi_query import propose as propose_plan, execute as execute_plan
+from .multi_query import propose as propose_plan, execute as execute_plan, is_multi_question
 from .local_router import MODELS
 from .analytical_comparison import compare, config as comparison_config
 from .comparison_router import comparison_question, propose_comparison
@@ -35,6 +35,9 @@ def dispatch(analyst, body, router=None, history=None):
             return history_answer(opp, history)
         if is_followup(question):
             return propose_followup(analyst, question, body.get("context", []))
+        if is_multi_question(question):
+            # Never silently fall through to a single-operation result.
+            return propose_plan(analyst,question,router)
         if comparison_question(question):
             return propose_comparison(analyst,question,router)
         if isinstance(analyst, CommercialWorkspace):
@@ -255,7 +258,7 @@ button{padding:9px 12px}button:hover:not(:disabled){border-color:var(--accent)}
 
 </style></head><body><header><small style="color:#e2e6eb">REVENUE INTELLIGENCE ENGINE / V2 · INDEPENDENT PORTFOLIO</small><h1>Commercial Intelligence Workspace</h1><p id="source"></p></header><main>
 <div class="notice" id="modeNotice"><strong>Offline analytical prototype.</strong> Exact supported questions and structured filters only. No language model, external requests or live Salesforce refresh. Bounded follow-ups use completed scopes.</div>
-<section id="overview" class="overview" aria-label="Full snapshot overview"><div class="overview-heading"><h2>Commercial overview</h2><span class="muted">Full snapshots · synthetic data · unaffected by query filters</span></div><div id="kpis"></div></section><div class="workspace"><div><section class="panel"><h2>Ask about your snapshot</h2><p class="muted">Choose a predefined question for an immediate calculation, or type a question for an AI query suggestion. Review the suggested scope before running it.</p><div id="prompts" class="prompts"></div>
+<section id="overview" class="overview" aria-label="Full snapshot overview"><div class="overview-heading"><h2>Commercial overview</h2><span class="muted">Full snapshots · synthetic data · unaffected by query filters</span></div><div id="kpis"></div></section><div class="workspace"><div><section class="panel"><h2>Ask about your snapshot</h2><p class="muted">Ask a question naturally. Explicit requests for multiple recognized metrics use a multi-operation plan automatically. Review every proposed scope before calculation.</p><div id="prompts" class="prompts"></div>
 <p id="reviewHint" role="status" class="muted" hidden>Review the pending suggestion below before asking another question.</p><form id="askForm" class="composer"><input id="question" aria-label="Question about the snapshot" maxlength="1000" required placeholder="What is our open pipeline?"><button class="primary" type="submit">Ask</button><button id="planQuestion" type="button">Plan multiple metrics</button></form></section>
 <section class="panel"><details><summary>Build a precise analytical query</summary><form id="queryForm"><div id="filters" class="grid"></div><p class="muted">Optional filters combine with AND. Duplicate screening is full snapshot only.</p><button class="primary" type="submit">Run query</button></form></details></section>
 <section class="panel"><details><summary>Compare groups</summary><form id="compareForm"><div id="compareFilters" class="grid"></div><p class="muted">Choose the same metric for two distinct groups. The first is the baseline. Uses all captured dates; no extra filters in this interface yet.</p><button class="primary" type="submit">Compare groups</button></form></details></section>
