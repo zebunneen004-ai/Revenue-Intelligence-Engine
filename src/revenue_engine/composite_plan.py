@@ -1,4 +1,5 @@
 """Compose independently scoped analytical operations; validate the entire plan before execution."""
+import re
 from .grounded_query import QUESTIONS, METRICS
 from .lead_workspace import CommercialWorkspace, LEAD_METRICS, LEAD_QUESTIONS, is_lead_question, propose_lead
 from .query_policy import normalize
@@ -6,6 +7,21 @@ from .multi_query import plan_metadata, is_multi_question, explicit_metrics
 from .country_ranking import ranking_question, propose as rank_propose, validate as rank_validate, execute as rank_execute
 from .comparison_router import comparison_question, propose_comparison
 from .analytical_comparison import config, compare
+
+# Split only explicit independent command boundaries. Never split a country
+# list, metric list, comparison operand, or ordinary "and" within a scope.
+# Preserve the original text of each clause for the existing interpreters.
+COMMAND = r"(?:rank|compare|show|give|tell|what|which|how|list|calculate|identify)"
+BOUNDARY = re.compile(
+    r"\s*;\s*"
+    r"|(?:[.?!]\s+|,\s+|\s+)(?:(?:and\s+then|and\s+also|also|then|and)\s*,?\s+)(?="+COMMAND+r"\b)"
+    r"|[.?!]\s+(?="+COMMAND+r"\b)", re.IGNORECASE)
+
+def split_clauses(question):
+    return [part.strip() for part in BOUNDARY.split(question)]
+
+def is_composite_question(question):
+    return len(split_clauses(question))>1
 
 def domain(analyst, metric):
     if metric in LEAD_METRICS:
@@ -49,12 +65,12 @@ def propose(analyst,question,router):
     a=analyst.opportunities if isinstance(analyst,CommercialWorkspace) else analyst
     def decline(message):
         return {**a.unavailable(message),"interpreter":"Composite plan validation"}
-    clauses=[x.strip() for x in question.split(";")]
-    if not 2<=len(clauses)<=4 or not all(clauses): return decline("Separate two to four independent requests with semicolons.")
+    clauses=split_clauses(question)
+    if not 2<=len(clauses)<=4 or not all(clauses): return decline("Ask two to four independent requests, each with its own complete scope.")
     steps=[]
     for i,clause in enumerate(clauses,1):
         # No calculations during planning, including predefined single metrics.
-        key=normalize(clause).rstrip("?.")
+        key=normalize(clause).rstrip("?.").strip()
         if is_multi_question(clause):
             return decline(f"Operation {i} asks for multiple metrics. Separate each metric into its own request.")
         if ranking_question(clause):
