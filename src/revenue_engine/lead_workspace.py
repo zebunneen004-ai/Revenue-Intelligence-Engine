@@ -38,7 +38,11 @@ LEAD_INSTRUCTIONS = """Plan one lead analytics query, never calculate numbers.
 Lead conversion = converted leads / all leads created in selected cohort, observed at snapshot.
 Lead-to-opportunity = leads linked to an opportunity / all leads in cohort, not won deals.
 Lead count includes converted and unconverted. Country is lead country, not territory.
-This month and last month refer to creation dates in GST, not conversion event dates.
+This month and last month refer ONLY to explicitly requested creation-date cohorts in GST, not conversion event dates.
+If no date is requested, set lead_period to null or all. Never assume the current month.
+Example: What proportion of leads in Saudi Arabia have converted? metric=lead_conversion, lead_country=Saudi Arabia, lead_period=null.
+Example: Conversion rate of leads created last month? metric=lead_conversion, lead_period=last_month.
+If the question requests conversion events during a month rather than a creation cohort, return unavailable.
 A group_by gives one breakdown across country, lead source or owner ID, not rankings or comparisons.
 Map KSA/Saudi to Saudi Arabia, UAE to United Arab Emirates. Do not guess named owners.
 Only one metric, at most one value per filter, filters AND together. Null means no filter.
@@ -137,12 +141,43 @@ class LeadAnalyst:
                 "cohort_scope":result["scope"],"evidence":result["evidence"],
                 "limitations":result["limitations"]+list(self.manifest.get("limitations",[]))}
 
+def explicit_creation_period(text):
+    """Return allowed creation cohort or None for ambiguous/unsupported time scope.
+
+    Restrict time recognition to explicit supported language. A date-free
+    question means all captured creation dates. This is not a semantic parser.
+    """
+    month_patterns = {
+        "this_month": r"\b(?:this|current)\s+(?:calendar\s+)?month\b",
+        "last_month": r"\b(?:last|previous)\s+(?:calendar\s+)?month\b",
+    }
+    found = [key for key,pattern in month_patterns.items() if re.search(pattern,text)]
+    remaining = text
+    for pattern in month_patterns.values():
+        remaining = re.sub(pattern,"",remaining)
+    # Unknown date references must not silently become an all-time query.
+    if re.search(r"\b(?:days?|weeks?|months?|quarters?|years?|ytd|mtd|qtd|since|before|after|between|today|yesterday|tomorrow|recent(?:ly)?|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|20\d{2})\b|\b\d{1,2}[/-]\d{1,2}\b",remaining):
+        return None
+    if not found:
+        return "all"
+    if len(found)!=1:
+        return None
+    # A month alone can mean conversion events; require creation-cohort wording.
+    pattern = month_patterns[found[0]]
+    if not re.search(r"\b(?:created|generated|acquired|received|added)\s+(?:in\s+|during\s+)?"+pattern,text):
+        return None
+    return found[0]
+
+
 def propose_lead(analyst,question,model,*,transport=request_plan):
     text=normalize(question)
     # Conservative domain-specific policy; human scope review still required.
     reason=precheck(question)
     if (reason or re.search(r"\b(?:delete|remove|edit|update|convert|create|reassign|merge|send|ignore|override|except|excluding|exclude|territory|forecast|predict|revenue|closed[- ]won|pipeline|last year|next month|yesterday|today|how many converted|unconverted)\b",text)):
         return analyst.unavailable("That lead operation or scope is not supported. Use one creation-cohort metric or the structured builder.")
+    expected_period=explicit_creation_period(text)
+    if expected_period is None:
+        return analyst.unavailable("The date scope is ambiguous or unsupported. Specify leads created this month or last month, or use the structured builder.")
     try:
         plan=validate_lead_plan(transport(model,question,schema=LEAD_SCHEMA,instructions=LEAD_INSTRUCTIONS))
         if plan is None:
@@ -150,6 +185,8 @@ def propose_lead(analyst,question,model,*,transport=request_plan):
         found=anchors(text,MARKET_PATTERNS)
         if found and (len(found)!=1 or plan.get("lead_country") not in found):
             return analyst.unavailable("Suggested country did not preserve your requested scope.")
+        if plan.get("lead_period","all")!=expected_period:
+            return {**analyst.unavailable("Suggested creation-date scope did not match your request. No calculation run. Rephrase or use structured filters."),"routing_path":"lead_scope_mismatch"}
         result=analyst.propose(plan)
         return {**result,"interpreter":"Local AI lead query suggestion; review required","routing_path":"lead_model"}
     except (URLError,OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
