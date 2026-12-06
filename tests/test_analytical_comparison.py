@@ -55,3 +55,38 @@ def test_money_comparison():
     r=compare(Opp(),request(metric="open_pipeline",dimension="market"))
     assert r["comparison"]["groups"][1]["difference_raw"]=="-240450000"
     assert r["currency"]=="USD"
+
+def test_management_summary_rate_direction_and_counts():
+    r=compare(workspace(),request())
+    assert "Saudi Arabia: lead conversion rate is 66.67% (2 of 3 leads)." in r["answer"]
+    assert "Qatar: 33.33% (1 of 3 leads)." in r["answer"]
+    assert "33.34 percentage points lower than Saudi Arabia." in r["answer"]
+    assert any("rounded to two decimal places" in s for s in r["limitations"])
+    r=compare(workspace(),request(values=["Qatar","Saudi Arabia"]))
+    assert "33.34 percentage points higher than Qatar." in r["answer"]
+
+def test_management_summary_unavailable():
+    r=compare(workspace(),request(filters={"lead_period":"last_month"}))
+    assert "unavailable (no leads in the selected cohort)" in r["answer"]
+    assert "A difference cannot be calculated" in r["answer"]
+    assert "0.00%" not in r["answer"]
+
+def test_management_summary_count_tie_and_multiple_groups():
+    r=compare(workspace(),request(metric="lead_count",values=["Saudi Arabia","Qatar","Oman"]))
+    assert "Same reported value as Saudi Arabia." in r["answer"]
+    assert "2 leads lower than Saudi Arabia." in r["answer"]
+    assert len(r["comparison"]["groups"])==3
+
+def test_management_summary_linked_rate():
+    r=compare(workspace(),request(metric="lead_to_opportunity"))
+    assert "0.00% (0 of 3 leads)" in r["answer"]
+    assert "Same reported value" in r["answer"]
+
+def test_management_summary_money():
+    from revenue_engine.management_summary import summarize_comparison
+    rows=[{"group":"A","raw_value":10000,"value":"USD 100.00","difference_raw":"0"},
+          {"group":"B","raw_value":11000,"value":"USD 110.00","difference_raw":"1000"}]
+    answer=summarize_comparison("weighted_pipeline",rows,"USD")
+    assert "weighted pipeline is USD 100.00" in answer
+    assert "higher than A" in answer
+    assert "10.00" in answer

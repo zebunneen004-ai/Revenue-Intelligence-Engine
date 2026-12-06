@@ -1,6 +1,7 @@
 """Bounded same-snapshot, like-for-like comparisons using existing query engines."""
 from decimal import Decimal
 from .commercial_brief import money
+from .management_summary import summarize_comparison
 
 # Each metric has a primary value, units, and valid disjoint grouping dimensions.
 SPECS = {
@@ -68,9 +69,10 @@ def compare(analyst, request):
         for limit in result["limitations"]:
             if limit not in limitations: limitations.append(limit)
     return {"status":"ok","source":source,"as_of":as_of,"currency":currency,
-            "query":{"comparison":request},"answer":f"Compared {len(values)} groups using {metric.replace('_',' ')}. Baseline: {values[0]}.",
+            "query":{"comparison":request},"answer":summarize_comparison(metric, comparisons, currency),
             "comparison":{"metric":metric,"dimension":dim,"unit":unit,"baseline":values[0],"groups":comparisons},
             "evidence":evidence,"limitations":limitations+[
                 "Same metric and common filters for every group; differences are group minus first group.",
                 "Rates are compared in percentage points, not relative percent changes. No cross-dataset joins or ranking.",
-                "Unavailable values are not treated as zero. Groups are not summed to infer a total."]}
+                "Unavailable values are not treated as zero. Groups are not summed to infer a total."]+
+                (["Percentage-point differences use the reported rates rounded to two decimal places."] if unit=="percentage_points" else [])}
