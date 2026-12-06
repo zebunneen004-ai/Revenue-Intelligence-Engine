@@ -9,6 +9,7 @@ import secrets
 import webbrowser
 
 from .grounded_query import Analyst, METRICS, QUESTIONS
+from .commercial_brief import money
 from .local_router import MODELS
 from .analytical_comparison import compare, config as comparison_config
 from .comparison_router import comparison_question, propose_comparison
@@ -39,6 +40,36 @@ def dispatch(analyst, body, router=None):
     raise ValueError("Expected one question or structured query")
 
 
+def snapshot_overview(analyst):
+    """Full-snapshot display only; never used as conversational context."""
+    sections=[]
+    opp=analyst.opportunities if isinstance(analyst,CommercialWorkspace) else analyst
+    if isinstance(opp,Analyst):
+        opened=opp.query({"metric":"open_pipeline"})["metrics"]
+        weighted=opp.query({"metric":"weighted_pipeline"})["metrics"]
+        queued=opp.query({"metric":"review_queue","priority":"high"})["metrics"]
+        total=opened["amount_minor_units"]
+        weighted_value=weighted["weighted_minor_units"]
+        cards=[
+            {"label":"Open pipeline","value":money(total,opp.currency),"note":f"{opened['count']} open opportunities"},
+            {"label":"Weighted pipeline","value":money(weighted_value,opp.currency) if weighted_value is not None else "Unavailable",
+             "note":f"CRM probability coverage: {weighted['probability_covered_count']}/{opened['count']} · not a forecast"},
+            {"label":"High-priority review","value":money(queued["amount_minor_units"],opp.currency),
+             "note":f"{queued['count']} flagged opportunities · affected open value, not loss"},
+        ]
+        sections.append({"title":"Opportunity snapshot","date":opp.day.isoformat(),"cards":cards})
+    if isinstance(analyst,CommercialWorkspace):
+        m=analyst.leads.query({"metric":"lead_conversion"})["metrics"]
+        def rate(key):
+            return m[key]+"%" if m[key] is not None else "Unavailable"
+        sections.append({"title":"Lead snapshot","date":analyst.leads.day.isoformat(),"cards":[
+            {"label":"Total leads","value":str(m["leads"]),"note":"All captured creation dates"},
+            {"label":"Lead conversion","value":rate("lead_conversion_pct"),"note":f"{m['converted_leads']} of {m['leads']} leads"},
+            {"label":"Lead-to-opportunity","value":rate("lead_to_opportunity_pct"),"note":f"{m['leads_linked_to_opportunity']} of {m['leads']} leads · not won deals"},
+        ]})
+    return sections
+
+
 def render_page(analyst, token, ai_enabled=False, local_enabled=False):
     config = {"as_of": analyst.day.isoformat(), "currency": analyst.currency,
               "token": token, "ai_enabled": ai_enabled, "local_enabled": local_enabled, "questions": [q.capitalize()+"?" for q in QUESTIONS if "prioritize" not in q],
@@ -48,6 +79,7 @@ def render_page(analyst, token, ai_enabled=False, local_enabled=False):
                       lead_metrics=list(LEAD_METRICS), lead_fields=list(LEAD_FIELDS))
         config["questions"] += [q.capitalize()+"?" for q in LEAD_QUESTIONS]
     config["comparison"] = comparison_config(analyst)
+    config["overview"] = snapshot_overview(analyst)
     raw = json.dumps(config, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return HTML.replace("__CONFIG__", raw, 1)
 
@@ -168,13 +200,40 @@ main{max-width:1160px;margin:auto;padding:24px}.notice,.panel{background:white;p
 h2{font-size:18px;margin:0 0 10px}.prompts{display:flex;flex-wrap:wrap;gap:8px}button,select,input{font:inherit;border:1px solid #c5d1df;border-radius:6px;padding:10px;color:#18283a;background:white}button{cursor:pointer}button.primary{background:#173c57;color:white}button:disabled{opacity:.55;cursor:wait}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #267e90;outline-offset:2px}
 .composer{display:flex;gap:10px;margin-top:14px}.composer input{flex:1;min-width:0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}label{display:block;font-weight:650;font-size:13px}select{width:100%;margin-top:4px}
 .turn{border-top:1px solid #dbe4ed;padding:16px 0}.question{background:#edf3f8;border-radius:7px;padding:10px;font-weight:650;overflow-wrap:anywhere}.answer{font-size:17px;font-weight:650;overflow-wrap:anywhere}.unavailable{color:#875810}details{margin:10px 0}summary{cursor:pointer;color:#125c69;font-weight:650}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#f4f7fa;padding:12px;max-height:350px;overflow:auto}.tablewrap{overflow:auto;max-height:350px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid #e5edf2;vertical-align:top}th{position:sticky;top:0;background:#edf3f8}footer{font-size:12px;color:#576b7d}@media(max-width:700px){.grid{grid-template-columns:1fr 1fr}main{padding:12px}}
-</style></head><body><header><small style="color:#b7d9d6">Revenue Intelligence Engine / V2</small><h1>Revenue Analyst</h1><p id="source"></p></header><main>
+
+:root{--ink:#20262d;--muted:#5e6875;--accent:#a91c32;--line:#dfe4e9;--surface:#fff;--canvas:#f5f6f8}
+body{background:var(--canvas);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{background:#20262d;padding:22px max(24px,calc((100vw - 1320px)/2));border-bottom:4px solid var(--accent)}
+header h1{font-size:30px;letter-spacing:-.7px;margin:6px 0}header p{font-size:13px;color:#e2e6eb}
+main{max-width:1368px;padding:24px}
+.panel,.notice{border:1px solid var(--line);border-radius:10px;padding:20px;box-shadow:0 2px 5px #20262d06}
+.notice{border-left:4px solid var(--accent)}.muted,small{color:var(--muted)}
+h2{letter-spacing:-.2px}button.primary{background:var(--accent);border-color:var(--accent);color:white}button.primary:hover:not(:disabled){background:#8a1628}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #a91c32;outline-offset:3px}
+button{padding:9px 12px}button:hover:not(:disabled){border-color:var(--accent)}
+.overview{margin-bottom:22px}.overview-heading{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.overview-heading h2{font-size:21px;margin:0}
+.snapshot-row{margin-top:14px}.snapshot-title{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}.snapshot-title h3{font-size:14px;letter-spacing:.2px;margin:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.kpi{background:white;border:1px solid var(--line);border-radius:9px;padding:16px;min-width:0}
+.kpi-label{font-size:12px;font-weight:650;color:var(--muted)}.kpi-value{font-size:clamp(19px,2.2vw,30px);font-weight:700;letter-spacing:-.65px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin:5px 0}
+.kpi-note{font-size:12px;color:var(--muted);margin:0}
+.workspace{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:18px;align-items:start}.workspace>div{min-width:0}
+.workspace .grid{grid-template-columns:1fr 1fr}.workspace .prompts{gap:6px}.workspace .prompts button{font-size:12px;text-align:left}
+#askForm{flex-wrap:wrap}#askForm input{flex:1 1 160px}.turn{border-top:1px solid var(--line);padding:20px 0}.question{background:#f0f1f4;border-left:3px solid #697586}.answer{font-size:17px;line-height:1.6}
+.result-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.result-head h2{margin:0}.result-head button{font-size:12px}
+.compare-visual{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:8px;background:#fafbfc}
+.compare-visual h3{font-size:14px;margin:0 0 12px}.chart-row{margin:10px 0}.chart-label{display:flex;justify-content:space-between;gap:12px;font-size:13px;overflow-wrap:anywhere}
+.chart-label strong{font-variant-numeric:tabular-nums;text-align:right}.chart-track{height:12px;background:#e8ebef;border-radius:3px;overflow:hidden;margin-top:5px}.chart-fill{height:100%;background:#586677;border-radius:3px}.chart-fill.baseline{background:var(--accent)}
+.chart-caption{margin:8px 0 0;font-size:12px;color:var(--muted)}.tablewrap{max-width:100%;overflow:auto}summary{color:#4a5461}footer{margin:16px 0}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){main{padding:12px}.kpi-grid{grid-template-columns:1fr}.panel,.notice{padding:14px}.workspace .grid{grid-template-columns:1fr}.result-head{flex-wrap:wrap}}
+
+</style></head><body><header><small style="color:#e2e6eb">REVENUE INTELLIGENCE ENGINE / V2 · INDEPENDENT PORTFOLIO</small><h1>Commercial Intelligence Workspace</h1><p id="source"></p></header><main>
 <div class="notice" id="modeNotice"><strong>Offline analytical prototype.</strong> Exact supported questions and structured filters only. No language model, external requests or live Salesforce refresh. Bounded follow-ups use completed scopes.</div>
-<section class="panel"><h2>Ask about your snapshot</h2><p class="muted">Choose a predefined question for an immediate calculation, or type a question for an AI query suggestion. Review the suggested scope before running it.</p><div id="prompts" class="prompts"></div>
+<section id="overview" class="overview" aria-label="Full snapshot overview"><div class="overview-heading"><h2>Commercial overview</h2><span class="muted">Full snapshots · synthetic data · unaffected by query filters</span></div><div id="kpis"></div></section><div class="workspace"><div><section class="panel"><h2>Ask about your snapshot</h2><p class="muted">Choose a predefined question for an immediate calculation, or type a question for an AI query suggestion. Review the suggested scope before running it.</p><div id="prompts" class="prompts"></div>
 <p id="reviewHint" role="status" class="muted" hidden>Review the pending suggestion below before asking another question.</p><form id="askForm" class="composer"><input id="question" aria-label="Question about the snapshot" maxlength="1000" required placeholder="What is our open pipeline?"><button class="primary" type="submit">Ask</button></form></section>
 <section class="panel"><details><summary>Build a precise analytical query</summary><form id="queryForm"><div id="filters" class="grid"></div><p class="muted">Optional filters combine with AND. Duplicate screening is full snapshot only.</p><button class="primary" type="submit">Run query</button></form></details></section>
 <section class="panel"><details><summary>Compare groups</summary><form id="compareForm"><div id="compareFilters" class="grid"></div><p class="muted">Choose the same metric for two distinct groups. The first is the baseline. Uses all captured dates; no extra filters in this interface yet.</p><button class="primary" type="submit">Compare groups</button></form></details></section>
-<section class="panel"><h2>Answers and supporting evidence</h2><p id="context" class="muted">No completed query context.</p><p id="status" role="status">Ready.</p><div id="turns" aria-live="polite"></div><button id="clear" type="button">Clear conversation</button></section>
+</div><div><section class="panel"><div class="result-head"><h2>Analyst results</h2><button id="clear" type="button">Clear conversation</button></div><p id="context" class="muted">No completed query context.</p><p id="status" role="status">Ready.</p><div id="turns" aria-live="polite"></div></section></div></div>
 <footer>Saved synthetic Salesforce data only. No CRM changes. Answers are calculated in Python from the verified snapshot, not generated by a language model.</footer></main>
 <script type="application/json" id="config">__CONFIG__</script><script>
 "use strict";
@@ -182,6 +241,13 @@ const cfg=JSON.parse(document.getElementById("config").textContent);
 const el=id=>document.getElementById(id);
 function add(parent,tag,value,cls){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;parent.appendChild(n);return n}
 el("source").textContent="Opportunity snapshot "+cfg.as_of+" (GST) · "+cfg.currency+" · Synthetic data"+(cfg.lead_as_of?" | Lead snapshot "+cfg.lead_as_of+" (GST) · separate cohort":"");
+for(const section of cfg.overview||[]){
+ const row=add(el("kpis"),"div",undefined,"snapshot-row");const heading=add(row,"div",undefined,"snapshot-title");
+ add(heading,"h3",section.title);add(heading,"span",section.date+" (GST)","muted");
+ const grid=add(row,"div",undefined,"kpi-grid");
+ for(const k of section.cards){const card=add(grid,"div",undefined,"kpi");add(card,"div",k.label,"kpi-label");add(card,"div",k.value,"kpi-value");add(card,"p",k.note,"kpi-note")}
+}
+if(!cfg.overview?.length)el("overview").hidden=true;
 const isLead=m=>(cfg.lead_metrics||[]).includes(m);
 if(cfg.local_enabled)el("modeNotice").textContent="Local AI interpretation enabled. Questions go to Ollama on this computer. AI suggestions require your review before calculation. No paid API fallback. Bounded follow-ups reuse completed query scopes in this browser tab.";
 else if(cfg.ai_enabled)el("modeNotice").textContent="AI-assisted interpretation enabled. Non-predefined question text is sent to OpenAI. Use synthetic questions only; no confidential content. Calculations and records stay local. AI suggestions require your review before calculation. Bounded follow-ups reuse completed query scopes in this browser tab. API charges may apply.";
@@ -245,13 +311,32 @@ function showProposal(turn,question,r){
  approve.addEventListener("click",()=>{if(busy||pendingReview!==actions)return;actions.remove();finishReview();add(box,"p","Scope submitted by user.");ask(c?{comparison:c}:{query:r.query},"Confirmed scope for: "+question)});
  reject.addEventListener("click",()=>{if(busy||pendingReview!==actions)return;actions.remove();finishReview();updateContext(null);el("status").textContent="Ready.";add(box,"p","Rejected. No calculation run. Use the structured query builder or rephrase your question.");});
 }
+function showComparisonChart(parent,c){
+ const groups=c.groups;
+ const numbers=groups.map(g=>g.raw_value===null?null:Number(g.raw_value));
+ // No bars for invalid or negative amounts; preserve the exact table.
+ if(numbers.some(v=>v!==null&&(!Number.isFinite(v)||v<0))||!numbers.some(v=>v!==null))return;
+ const rate=c.unit==="percentage_points";
+ if(rate&&numbers.some(v=>v!==null&&v>100))return;
+ const max=rate?100:Math.max(0,...numbers.filter(v=>v!==null));
+ const fig=add(parent,"figure",undefined,"compare-visual");
+ add(fig,"h3",label(c.metric)+" · "+label(c.dimension));
+ for(const [i,g] of groups.entries()){
+   const row=add(fig,"div",undefined,"chart-row");const heading=add(row,"div",undefined,"chart-label");
+   add(heading,"span",g.group+(i===0?" (baseline)":""));add(heading,"strong",g.value);
+   if(numbers[i]!==null){const track=add(row,"div",undefined,"chart-track");track.setAttribute("aria-hidden","true");
+     const fill=add(track,"div",undefined,"chart-fill"+(i===0?" baseline":""));fill.style.width=(max?numbers[i]/max*100:0)+"%";
+   }
+ }
+ add(fig,"figcaption",rate?"Zero to 100% scale. Unavailable values have no bar.":"Zero-based scale; largest displayed value fills the bar. Unavailable values have no bar.","chart-caption");
+}
 function show(question,r){const turn=add(el("turns"),"article",undefined,"turn");add(turn,"p",question,"question");add(turn,"p",r.answer,"answer "+(r.status==="unavailable"?"unavailable":""));
  add(turn,"small","Source: "+r.as_of+" (GST) · "+r.source+" · "+r.status.toUpperCase());
  if(r.interpreter)add(turn,"p","Interpretation: "+r.interpreter,"muted");
  if(r.status==="confirmation_required"){showProposal(turn,question,r);return;}
  if(r.query){const q=add(turn,"details");add(q,"summary","Query scope");add(q,"pre",JSON.stringify(r.query,null,2))}
  if(r.metrics){const m=add(turn,"details");add(m,"summary",r.currency?"Calculated metrics (minor units: 100 = 1 currency unit)":"Calculated lead metrics");add(m,"pre",JSON.stringify(r.metrics,null,2))}
- if(r.comparison){const table=add(turn,"table");const head=add(table,"tr");for(const col of ["Group","Value","Difference from baseline"])add(head,"th",col);for(const g of r.comparison.groups){const tr=add(table,"tr");for(const val of [g.group,g.value,g.difference_from_first])add(tr,"td",val)}const d=add(turn,"details");add(d,"summary","Full metrics by group");add(d,"pre",JSON.stringify(r.comparison.groups,null,2))}
+ if(r.comparison){showComparisonChart(turn,r.comparison);const table=add(turn,"table");const head=add(table,"tr");for(const col of ["Group","Value","Difference from baseline"])add(head,"th",col);for(const g of r.comparison.groups){const tr=add(table,"tr");for(const val of [g.group,g.value,g.difference_from_first])add(tr,"td",val)}const d=add(turn,"details");add(d,"summary","Full metrics by group");add(d,"pre",JSON.stringify(r.comparison.groups,null,2))}
  if(r.cohort_scope){const scope=add(turn,"details");add(scope,"summary","Actual creation cohort");add(scope,"pre",JSON.stringify(r.cohort_scope,null,2))}
  if(r.breakdown){const table=add(turn,"table");const head=add(table,"tr");for(const col of ["Group","Leads","Converted","Conversion %","Lead-to-opportunity %"])add(head,"th",col);for(const [name,g] of Object.entries(r.breakdown)){const tr=add(table,"tr");for(const val of [name,g.leads,g.converted_leads,g.lead_conversion_pct??"Unavailable",g.lead_to_opportunity_pct??"Unavailable"])add(tr,"td",String(val))}}
  const det=add(turn,"details");add(det,"summary","View supporting evidence · "+r.evidence.length+" entries");
@@ -263,7 +348,7 @@ function show(question,r){const turn=add(el("turns"),"article",undefined,"turn")
    const limits=add(notes,"ul");for(const s of r.limitations)add(limits,"li",s,"muted");
  }else{const limits=add(turn,"ul");for(const s of r.limitations)add(limits,"li",s,"muted");}
 }
-async function ask(body,question){if(busy)return;if(pendingReview){el("status").textContent="Confirm or reject the pending suggestion first.";pendingReview.scrollIntoView({block:"nearest"});return;}if(body.question!==undefined)body={...body,context:history};setBusy(true);el("status").textContent="Checking verified data…";try{const response=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json","X-Analyst-Token":cfg.token},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw Error(data.error||"Query failed");show(question,data);updateContext(data);el("status").textContent=pendingReview?"Confirm or reject the suggestion before continuing.":"Ready.";if(pendingReview)pendingReview.scrollIntoView({block:"nearest"});}catch(e){updateContext(null);el("status").textContent="Query could not be completed: "+e.message}finally{setBusy(false);if(pendingReview)pendingReview.querySelector("button").focus({preventScroll:true});else el("question").focus({preventScroll:true})}}
+async function ask(body,question){if(busy)return;if(pendingReview){el("status").textContent="Confirm or reject the pending suggestion first.";pendingReview.scrollIntoView({block:"nearest"});return;}if(body.question!==undefined)body={...body,context:history};setBusy(true);el("status").textContent="Checking verified data…";try{const response=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json","X-Analyst-Token":cfg.token},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw Error(data.error||"Query failed");show(question,data);updateContext(data);el("status").textContent=pendingReview?"Confirm or reject the suggestion before continuing.":"Ready.";if(pendingReview)pendingReview.scrollIntoView({block:"nearest"});else el("turns").lastElementChild?.scrollIntoView({block:"nearest"});}catch(e){updateContext(null);el("status").textContent="Query could not be completed: "+e.message}finally{setBusy(false);if(pendingReview)pendingReview.querySelector("button").focus({preventScroll:true});else el("question").focus({preventScroll:true})}}
 el("askForm").addEventListener("submit",e=>{e.preventDefault();const q=el("question").value.trim();if(q)ask({question:q},q)});
 el("queryForm").addEventListener("submit",e=>{e.preventDefault();const q={};for(const [key,s] of Object.entries(selects))if(!s.disabled&&s.value)q[key]=s.value;ask({query:q},"Structured query: "+Object.entries(q).map(([k,v])=>label(k)+" = "+label(v)).join(" · "))});
 el("compareForm").addEventListener("submit",e=>{e.preventDefault();if(!cmp.metric.value||!cmp.dimension.value||!cmp.first.value||cmp.first.value===cmp.second.value){el("status").textContent="Choose two distinct available groups.";return}const request={metric:cmp.metric.value,dimension:cmp.dimension.value,values:[cmp.first.value,cmp.second.value],filters:{}};ask({comparison:request},"Compare "+label(request.metric)+": "+request.values.join(" versus "))});
