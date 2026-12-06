@@ -6,13 +6,21 @@ baseline differences. Money, counts, and percentage points remain distinct.
 Ties and unavailable denominators are handled separately; no causal explanations,
 recommendations, forecasts or extra model calls are inferred.
 
-Percentage-point differences currently use the displayed rates rounded to two
-decimal places, consistent with the existing calculation contract. A 2/3 vs 1/3
-comparison therefore displays 33.34 pp rather than the difference of the exact
-fractions rounded afterward. The synthetic data disclaimer stays visible;
+Percentage-point differences now use exact rational rates from integer counts
+and round the difference once, half away from zero, to two decimal places.
+A 2/3 vs 1/3 comparison therefore displays 33.33 pp. The group rates are rounded
+independently, so subtracting the two visible rates may differ by 0.01 pp.
+The difference_raw field remains a decimal string representing the reported
+difference; difference_exact_zero distinguishes exact ties from differences
+that round to zero. Weighted pipeline unavailable due to incomplete CRM
+probabilities is described separately from an empty lead denominator. The synthetic data disclaimer stays visible;
 full comparison limitations are expandable. Single-query limitations are unchanged.
 The review wording applies to both AI and deterministic scope suggestions.
 
 The result table, evidence, raw metrics, source, and snapshot date remain available.
-Live validation of the updated presentation is pending. This is a presentation
-increment, not a new calculation method or production deployment.
+Operator reported successful live lead conversion and open pipeline comparisons
+on 2026-12-06 at commit e5a7475. Saudi Arabia/UAE conversion was 60%/45% and
+open pipeline USD 3,404,500/USD 1,402,000, a difference of USD 2,002,500.
+Lead-to-opportunity live presentation validation is still pending.
+The subsequent precision and unavailable-value changes require regression
+testing. No new forecasting capability or production deployment is implied.

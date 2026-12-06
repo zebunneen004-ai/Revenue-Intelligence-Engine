@@ -20,7 +20,15 @@ def summarize_comparison(metric, groups, currency):
 
     def value_text(g):
         if g["raw_value"] is None:
-            return "unavailable (no leads in the selected cohort)"
+            if numerator:
+                return "unavailable (no leads in the selected cohort)"
+            if metric == "weighted_pipeline":
+                m = g.get("metrics", {})
+                if "probability_covered_count" in m and "count" in m:
+                    return (f"unavailable (CRM probability present for "
+                            f"{m['probability_covered_count']} of {m['count']} opportunities)")
+                return "unavailable (incomplete CRM probabilities)"
+            return "unavailable"
         value = g["value"]
         if numerator:
             m = g["metrics"]
@@ -32,11 +40,14 @@ def summarize_comparison(metric, groups, currency):
         name = g["group"]
         sentence = f"{name}: {value_text(g)}."
         if g["difference_raw"] is None:
-            sentence += " A difference cannot be calculated because a rate is unavailable."
+            sentence += " A difference cannot be calculated because a group value is unavailable."
         else:
             delta = Decimal(g["difference_raw"])
             if delta == 0:
-                sentence += f" Same reported value as {baseline}."
+                if numerator and g.get("difference_exact_zero") is False:
+                    sentence += f" The difference from {baseline} rounds to 0.00 percentage points."
+                else:
+                    sentence += f" Same reported value as {baseline}."
             else:
                 magnitude = abs(delta)
                 if numerator:
