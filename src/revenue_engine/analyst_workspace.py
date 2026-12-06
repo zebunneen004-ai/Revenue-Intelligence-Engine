@@ -9,7 +9,9 @@ import secrets
 import webbrowser
 
 from .grounded_query import Analyst, METRICS, QUESTIONS
-from .commercial_brief import money
+from .commercial_brief import money, load_commercial
+from .historical_analyst import QUESTION as HISTORY_QUESTION, is_history_question, history_answer
+from .leadership_brief import compare as compare_history
 from .local_router import MODELS
 from .analytical_comparison import compare, config as comparison_config
 from .comparison_router import comparison_question, propose_comparison
@@ -19,13 +21,16 @@ from .lead_workspace import CommercialWorkspace, LeadAnalyst, LEAD_METRICS, LEAD
 MAX_BODY = 8192
 
 
-def dispatch(analyst, body, router=None):
+def dispatch(analyst, body, router=None, history=None):
     if not isinstance(body, dict):
         raise ValueError("Expected an object")
     if set(body) in ({"question"}, {"question","context"}) and isinstance(body["question"], str):
         question = body["question"].strip()
         if not question or len(question) > 1000:
             raise ValueError("Question must contain 1–1000 characters")
+        if is_history_question(question):
+            opp = analyst.opportunities if isinstance(analyst, CommercialWorkspace) else analyst
+            return history_answer(opp, history)
         if is_followup(question):
             return propose_followup(analyst, question, body.get("context", []))
         if comparison_question(question):
@@ -70,7 +75,7 @@ def snapshot_overview(analyst):
     return sections
 
 
-def render_page(analyst, token, ai_enabled=False, local_enabled=False):
+def render_page(analyst, token, ai_enabled=False, local_enabled=False, history=None):
     config = {"as_of": analyst.day.isoformat(), "currency": analyst.currency,
               "token": token, "ai_enabled": ai_enabled, "local_enabled": local_enabled, "questions": [q.capitalize()+"?" for q in QUESTIONS if "prioritize" not in q],
               "metrics": list(METRICS), "filters": analyst.allowed}
@@ -80,11 +85,14 @@ def render_page(analyst, token, ai_enabled=False, local_enabled=False):
         config["questions"] += [q.capitalize()+"?" for q in LEAD_QUESTIONS]
     config["comparison"] = comparison_config(analyst)
     config["overview"] = snapshot_overview(analyst)
+    if history is not None:
+        config["questions"].append(HISTORY_QUESTION)
+        config["history_period"] = [history["movement"]["previous_date"], history["movement"]["current_date"]]
     raw = json.dumps(config, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return HTML.replace("__CONFIG__", raw, 1)
 
 
-def make_server(analyst, port=8765, router=None):
+def make_server(analyst, port=8765, router=None, history=None):
     token = secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
@@ -117,7 +125,7 @@ def make_server(analyst, port=8765, router=None):
             if self.path != "/":
                 self.json_response(404, {"error":"Not found"})
                 return
-            self.send(200, render_page(analyst, token, router is not None and not getattr(router, 'local_only', False), getattr(router, 'local_only', False)).encode("utf-8"), "text/html; charset=utf-8")
+            self.send(200, render_page(analyst, token, router is not None and not getattr(router, 'local_only', False), getattr(router, 'local_only', False), history=history).encode("utf-8"), "text/html; charset=utf-8")
 
         def do_POST(self):
             if not self.valid_host() or self.headers.get("Origin") != f"http://127.0.0.1:{self.server.server_port}" or not secrets.compare_digest(self.headers.get("X-Analyst-Token",""), token):
@@ -134,7 +142,7 @@ def make_server(analyst, port=8765, router=None):
                 if not 0 < length <= MAX_BODY:
                     raise ValueError("Invalid request size")
                 body = json.loads(self.rfile.read(length))
-                result = dispatch(analyst, body, router)
+                result = dispatch(analyst, body, router, history=history)
             except (ValueError, TypeError, KeyError, ArithmeticError):
                 self.json_response(400, {"error":"Unsupported or invalid query. Check selected filters."})
                 return
@@ -151,6 +159,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("snapshot", type=Path)
     p.add_argument("--lead-snapshot",type=Path,help="Optional verified synthetic Lead snapshot")
+    p.add_argument("--previous-snapshot",type=Path,help="Earlier comparable commercial opportunity snapshot")
+    p.add_argument("--confirm-comparable-captures",action="store_true",help="Confirm same developer org, scope and record visibility")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--open", action="store_true", help="Open the local browser")
     modes = p.add_mutually_exclusive_group()
@@ -158,8 +168,15 @@ def main():
     modes.add_argument("--local-ai", action="store_true", help="Use local Ollama; no paid provider fallback")
     p.add_argument("--local-model", default="qwen3:4b", choices=MODELS)
     args = p.parse_args()
+    if bool(args.previous_snapshot) != args.confirm_comparable_captures:
+        p.error("Use --previous-snapshot and --confirm-comparable-captures together")
     try:
         analyst = Analyst.from_snapshot(args.snapshot)
+        history = None
+        if args.previous_snapshot:
+            history = compare_history(load_commercial(args.previous_snapshot), load_commercial(args.snapshot),
+                                      source="synthetic_salesforce_captures")
+            print("Historical comparison:", history["movement"]["previous_date"], "to", history["movement"]["current_date"], "(GST)", flush=True)
         if args.lead_snapshot:
             analyst = CommercialWorkspace(analyst, LeadAnalyst.from_snapshot(args.lead_snapshot))
             print("Verified Lead snapshot:", analyst.leads.day.isoformat(), "(GST)", flush=True)
@@ -173,7 +190,7 @@ def main():
             from .llm_router import OpenAIRouter
             print("AI mode: question text is sent to OpenAI; use fictional questions only. API charges may apply.")
             router = OpenAIRouter(getpass("OpenAI API key (hidden): "))
-        with make_server(analyst, args.port, router) as server:
+        with make_server(analyst, args.port, router, history=history) as server:
             url = f"http://127.0.0.1:{server.server_port}/"
             print("Verified snapshot:", analyst.day.isoformat(), "(GST)", flush=True)
             print("Local analyst workspace:", url, flush=True)
@@ -248,6 +265,7 @@ for(const section of cfg.overview||[]){
  for(const k of section.cards){const card=add(grid,"div",undefined,"kpi");add(card,"div",k.label,"kpi-label");add(card,"div",k.value,"kpi-value");add(card,"p",k.note,"kpi-note")}
 }
 if(!cfg.overview?.length)el("overview").hidden=true;
+if(cfg.history_period)el("source").textContent+=" | Historical comparison "+cfg.history_period.join(" → ")+" (GST)";
 const isLead=m=>(cfg.lead_metrics||[]).includes(m);
 if(cfg.local_enabled)el("modeNotice").textContent="Local AI interpretation enabled. Questions go to Ollama on this computer. AI suggestions require your review before calculation. No paid API fallback. Bounded follow-ups reuse completed query scopes in this browser tab.";
 else if(cfg.ai_enabled)el("modeNotice").textContent="AI-assisted interpretation enabled. Non-predefined question text is sent to OpenAI. Use synthetic questions only; no confidential content. Calculations and records stay local. AI suggestions require your review before calculation. Bounded follow-ups reuse completed query scopes in this browser tab. API charges may apply.";
@@ -337,6 +355,7 @@ function show(question,r){const turn=add(el("turns"),"article",undefined,"turn")
  if(r.query){const q=add(turn,"details");add(q,"summary","Query scope");add(q,"pre",JSON.stringify(r.query,null,2))}
  if(r.metrics){const m=add(turn,"details");add(m,"summary",r.currency?"Calculated metrics (minor units: 100 = 1 currency unit)":"Calculated lead metrics");add(m,"pre",JSON.stringify(r.metrics,null,2))}
  if(r.comparison){showComparisonChart(turn,r.comparison);const table=add(turn,"table");const head=add(table,"tr");for(const col of ["Group","Value","Difference from baseline"])add(head,"th",col);for(const g of r.comparison.groups){const tr=add(table,"tr");for(const val of [g.group,g.value,g.difference_from_first])add(tr,"td",val)}const d=add(turn,"details");add(d,"summary","Full metrics by group");add(d,"pre",JSON.stringify(r.comparison.groups,null,2))}
+ if(r.history){const h=r.history;add(turn,"h2","Pipeline movement · "+h.previous_date+" to "+h.current_date);add(turn,"p",h.days+" days between captures; not necessarily a calendar week.","muted");const table=add(turn,"table");const head=add(table,"tr");for(const col of ["Movement","Opportunities","Change"])add(head,"th",col);for(const item of h.rows){const tr=add(table,"tr");for(const v of [item.label,item.count,item.change])add(tr,"td",String(v))}const brief=add(turn,"details");add(brief,"summary","Leadership briefing and review actions");add(brief,"pre",h.brief);const extra=add(turn,"details");add(extra,"summary","Forecast cohort, date changes and observed closure evidence");add(extra,"pre",JSON.stringify({forecast_evidence:h.forecast_evidence,close_date_pushes:h.close_date_pushes,observed_closures:h.observed_closures},null,2));}
  if(r.cohort_scope){const scope=add(turn,"details");add(scope,"summary","Actual creation cohort");add(scope,"pre",JSON.stringify(r.cohort_scope,null,2))}
  if(r.breakdown){const table=add(turn,"table");const head=add(table,"tr");for(const col of ["Group","Leads","Converted","Conversion %","Lead-to-opportunity %"])add(head,"th",col);for(const [name,g] of Object.entries(r.breakdown)){const tr=add(table,"tr");for(const val of [name,g.leads,g.converted_leads,g.lead_conversion_pct??"Unavailable",g.lead_to_opportunity_pct??"Unavailable"])add(tr,"td",String(val))}}
  const det=add(turn,"details");add(det,"summary","View supporting evidence · "+r.evidence.length+" entries");
