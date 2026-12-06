@@ -12,13 +12,38 @@ FIELDS = {"metric":list(METRICS)+list(LEAD_METRICS),
           "period":["all","current_month_remaining","next_calendar_month","next_90_days","past_due"],
           "priority":["high","medium","routine"],"flag":["past_due","missing_next_step","unclassified","possible_duplicate"],
           **{k:v for k,v in PLAN_FIELDS.items() if k!="metric"}}
-SCHEMA={"type":"object","additionalProperties":False,
-        "required":["decision","queries"],
-        "properties":{"decision":{"type":"string","enum":["query","unavailable"]},
-        "queries":{"type":"array","maxItems":4,"items":{"type":"object","additionalProperties":False,
-        "required":["metric"],"properties":{k:{"type":"string","enum":v} for k,v in FIELDS.items()}}}}}
+def plan_schema(metrics=None):
+    """Narrow the vocabulary to requested metrics when all are explicit."""
+    metrics = list(metrics or FIELDS["metric"])
+    fields = {k:v for k,v in FIELDS.items() if k!="metric" and (
+        (k.startswith("lead_") and any(m in LEAD_METRICS for m in metrics)) or
+        (not k.startswith("lead_") and any(m in METRICS for m in metrics)))}
+    properties={"metric":{"type":"string","enum":metrics}}
+    properties.update({k:{"type":["string","null"],"enum":v+[None]} for k,v in fields.items()})
+    return {"type":"object","additionalProperties":False,"required":["decision","queries"],
+            "properties":{"decision":{"type":"string","enum":["query","unavailable"]},
+            "queries":{"type":"array","maxItems":4,"items":{"type":"object","additionalProperties":False,
+            "required":["metric"],"properties":properties}}}}
+
+SCHEMA=plan_schema()
+
+def normalize_model_queries(queries):
+    """Discard only explicitly null optional fields; never discard an actual filter."""
+    if not isinstance(queries,list):
+        raise ValueError("Invalid model query collection")
+    result=[]
+    for q in queries:
+        if not isinstance(q,dict) or set(q)-FIELDS.keys() or "metric" not in q:
+            raise ValueError("Invalid model query fields")
+        result.append({k:v for k,v in q.items() if k=="metric" or v is not None})
+    return result
 INSTRUCTIONS="""Plan two to four independent read-only commercial queries. Never calculate.
-Each query has one metric and optional filters from the schema; omit unused filters.
+Each query has one metric and optional filters from the schema; omit unused filters or use null.
+For lead metrics use only lead_country, lead_source, lead_period, lead_group_by.
+For opportunity metrics use only market, forecast_category, period, priority, flag.
+Never put an opportunity filter on a lead operation or a lead filter on an opportunity operation.
+Examples: total lead count and lead conversion => queries [{"metric":"lead_count"},{"metric":"lead_conversion"}].
+Open pipeline and lead conversion => queries [{"metric":"open_pipeline"},{"metric":"lead_conversion"}].
 Use all requested metrics, preserve explicit country and category filters.
 Opportunity periods are close-date periods: current_month_remaining excludes overdue;
 next_90_days is capture date through day 89. Lead periods are creation cohorts only,
@@ -77,8 +102,9 @@ def base(analyst):
 
 def propose(analyst,question,router,*,transport=request_plan):
     a=base(analyst)
-    def decline(message):
-        return {**a.unavailable(message),"interpreter":"Multi-query plan validation"}
+    def decline(message, reason="scope_not_supported"):
+        return {**a.unavailable(message),"interpreter":"Multi-query plan validation",
+                "routing_path":"multi_query_decline","plan_diagnostic":reason}
     if not isinstance(question,str) or not 0<len(question.strip())<=1000:
         return decline("Enter a question of 1–1000 characters.")
     if not getattr(router,"local_only",False):
@@ -87,11 +113,19 @@ def propose(analyst,question,router,*,transport=request_plan):
     # Deliberately narrow first version. Review remains necessary even after checks.
     if precheck(question) not in (None,"multiple_markets","multiple_forecast_categories") or re.search(r"\b(?:excluding|exclude|except|without|only|last week|this week|yesterday|today|since|between|trend|growth|historical|newly|created opportunities|closed[- ]won|won|lost|target|forecast revenue|predict|rank|highest|lowest|renewals?|upsell|cross.sell|owner|rep|bdm|territor(?:y|ies))\b|\b20\d{2}\b",text):
         return decline("This multi-query request has an unsupported operation or filter. Use separate supported questions.")
+    requested_metrics=explicit_metrics(question)
+    schema=plan_schema(sorted(requested_metrics)) if len(requested_metrics)>=2 else SCHEMA
     try:
-        plan=transport(router.model,question,schema=SCHEMA,instructions=INSTRUCTIONS)
-        if not isinstance(plan,dict) or set(plan)!={"decision","queries"} or plan["decision"]!="query":
-            return decline("No complete supported multi-query plan was proposed.")
-        queries=validate_queries(analyst,plan["queries"])
+        plan=transport(router.model,question,schema=schema,instructions=INSTRUCTIONS)
+    except (URLError,OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
+        return decline("The local model did not return a complete usable plan. Retry or use individual queries.","model_response")
+    if not isinstance(plan,dict) or set(plan)!={"decision","queries"} or plan["decision"]!="query":
+        return decline("No complete supported multi-query plan was proposed.","model_decision")
+    try:
+        queries=validate_queries(analyst,normalize_model_queries(plan["queries"]))
+    except (ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
+        return decline("The model proposed an invalid metric or filter combination. No calculation ran.","query_contract")
+    try:
         markets=anchors(text,MARKET_PATTERNS)
         supplied={q.get("market") or q.get("lead_country") for q in queries}-{None}
         cats=anchors(text,CATEGORY_PATTERNS)
@@ -132,7 +166,7 @@ def propose(analyst,question,router,*,transport=request_plan):
                 "evidence":[],"limitations":["The model can omit or misunderstand requested details. Reject incomplete plans."],
                 "interpreter":"Local AI multi-query suggestion; review required"}
     except (URLError,OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
-        return decline("The local multi-query plan could not be validated.")
+        return decline("The local multi-query scope could not be validated. No calculation ran.","scope_validation")
 
 def execute(analyst,queries):
     validate_queries(analyst,queries) # validate whole plan before any calculation
