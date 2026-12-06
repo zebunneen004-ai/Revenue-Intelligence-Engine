@@ -31,3 +31,7 @@ affected value changes. Earlier commercial-only captures retain historical
 movement support but cannot provide review movement. Live review-change
 validation remains pending. The historical full target month includes overdue
 deals, unlike the remaining-month query. No CRM writes or source changes.
+
+Operator verified risk change at eb8f008: 3 entrants, 0 exits, USD 138,500
+increase (USD 13,000 + 82,500 + 43,000); all acquired past_due. The
+reported evidence reconciles to the earlier and later high-priority KPIs.

@@ -13,6 +13,7 @@ from .commercial_brief import money, load_commercial
 from .historical_analyst import QUESTION as HISTORY_QUESTION, is_history_question, history_answer
 from .leadership_brief import compare as compare_history
 from .historical_risk import compare_high_priority
+from .multi_query import propose as propose_plan, execute as execute_plan
 from .local_router import MODELS
 from .analytical_comparison import compare, config as comparison_config
 from .comparison_router import comparison_question, propose_comparison
@@ -39,6 +40,10 @@ def dispatch(analyst, body, router=None, history=None):
         if isinstance(analyst, CommercialWorkspace):
             return analyst.route_question(question, router)
         return analyst.ask(question) if router is None else router.propose(analyst, question)
+    if set(body) == {"plan_question"}:
+        return propose_plan(analyst,body["plan_question"],router)
+    if set(body) == {"plan"}:
+        return execute_plan(analyst,body["plan"])
     if set(body) == {"comparison"}:
         return {**compare(analyst,body["comparison"]),"interpreter":"Explicit structured comparison","routing_path":"structured_comparison"}
     if set(body) == {"query"}:
@@ -251,7 +256,7 @@ button{padding:9px 12px}button:hover:not(:disabled){border-color:var(--accent)}
 </style></head><body><header><small style="color:#e2e6eb">REVENUE INTELLIGENCE ENGINE / V2 · INDEPENDENT PORTFOLIO</small><h1>Commercial Intelligence Workspace</h1><p id="source"></p></header><main>
 <div class="notice" id="modeNotice"><strong>Offline analytical prototype.</strong> Exact supported questions and structured filters only. No language model, external requests or live Salesforce refresh. Bounded follow-ups use completed scopes.</div>
 <section id="overview" class="overview" aria-label="Full snapshot overview"><div class="overview-heading"><h2>Commercial overview</h2><span class="muted">Full snapshots · synthetic data · unaffected by query filters</span></div><div id="kpis"></div></section><div class="workspace"><div><section class="panel"><h2>Ask about your snapshot</h2><p class="muted">Choose a predefined question for an immediate calculation, or type a question for an AI query suggestion. Review the suggested scope before running it.</p><div id="prompts" class="prompts"></div>
-<p id="reviewHint" role="status" class="muted" hidden>Review the pending suggestion below before asking another question.</p><form id="askForm" class="composer"><input id="question" aria-label="Question about the snapshot" maxlength="1000" required placeholder="What is our open pipeline?"><button class="primary" type="submit">Ask</button></form></section>
+<p id="reviewHint" role="status" class="muted" hidden>Review the pending suggestion below before asking another question.</p><form id="askForm" class="composer"><input id="question" aria-label="Question about the snapshot" maxlength="1000" required placeholder="What is our open pipeline?"><button class="primary" type="submit">Ask</button><button id="planQuestion" type="button">Plan multiple metrics</button></form></section>
 <section class="panel"><details><summary>Build a precise analytical query</summary><form id="queryForm"><div id="filters" class="grid"></div><p class="muted">Optional filters combine with AND. Duplicate screening is full snapshot only.</p><button class="primary" type="submit">Run query</button></form></details></section>
 <section class="panel"><details><summary>Compare groups</summary><form id="compareForm"><div id="compareFilters" class="grid"></div><p class="muted">Choose the same metric for two distinct groups. The first is the baseline. Uses all captured dates; no extra filters in this interface yet.</p><button class="primary" type="submit">Compare groups</button></form></details></section>
 </div><div><section class="panel"><div class="result-head"><h2>Analyst results</h2><button id="clear" type="button">Clear conversation</button></div><p id="context" class="muted">No completed query context.</p><p id="status" role="status">Ready.</p><div id="turns" aria-live="polite"></div></section></div></div>
@@ -312,6 +317,21 @@ function showProposal(turn,question,r){
  const box=add(turn,"div",undefined,"notice");
  add(box,"h2","Review before calculation");
  add(box,"p","Check that the metric, groups and filters match your question. No figures have been calculated yet.");
+ if(r.query.plan){
+   for(const [i,q] of r.query.plan.entries()){
+     add(box,"h2","Operation "+(i+1)+" · "+(metricLabels[q.metric]||label(q.metric)));
+     add(box,"p","Snapshot: "+(isLead(q.metric)?cfg.lead_as_of:cfg.as_of)+" (GST)");
+     const scope={...q};delete scope.metric;
+     add(box,"pre",JSON.stringify(scope,null,2));
+     add(box,"p","Unspecified filters: all available records; no implied join.","muted");
+   }
+   const actions=add(box,"div",undefined,"prompts");pendingReview=actions;
+   const approve=add(actions,"button","Confirm all operations","primary");approve.type="button";
+   const reject=add(actions,"button","Reject plan");reject.type="button";
+   approve.addEventListener("click",()=>{if(busy||pendingReview!==actions)return;actions.remove();finishReview();add(box,"p","Scope submitted by user.");ask({plan:r.query.plan},"Confirmed plan for: "+question)});
+   reject.addEventListener("click",()=>{if(busy||pendingReview!==actions)return;actions.remove();finishReview();updateContext(null);add(box,"p","Rejected. No calculation run.");el("status").textContent="Ready."});
+   return;
+ }
  const tbl=add(box,"table");
  const c=r.query.comparison;
  const metric=c?c.metric:r.query.metric;
@@ -352,10 +372,11 @@ function showComparisonChart(parent,c){
  }
  add(fig,"figcaption",rate?"Zero to 100% scale. Unavailable values have no bar.":"Zero-based scale; largest displayed value fills the bar. Unavailable values have no bar.","chart-caption");
 }
-function show(question,r){const turn=add(el("turns"),"article",undefined,"turn");add(turn,"p",question,"question");add(turn,"p",r.answer,"answer "+(r.status==="unavailable"?"unavailable":""));
+function show(question,r,parent=el("turns")){const turn=add(parent,"article",undefined,"turn");add(turn,"p",question,"question");add(turn,"p",r.answer,"answer "+(r.status==="unavailable"?"unavailable":""));
  add(turn,"small","Source: "+r.as_of+" (GST) · "+r.source+" · "+r.status.toUpperCase());
  if(r.interpreter)add(turn,"p","Interpretation: "+r.interpreter,"muted");
  if(r.status==="confirmation_required"){showProposal(turn,question,r);return;}
+ if(r.results){for(const [i,result] of r.results.entries())show("Operation "+(i+1)+" · "+label(result.query.metric),result,turn);for(const note of r.limitations)add(turn,"p",note,"muted");return;}
  if(r.query){const q=add(turn,"details");add(q,"summary","Query scope");add(q,"pre",JSON.stringify(r.query,null,2))}
  if(r.metrics){const m=add(turn,"details");add(m,"summary",r.currency?"Calculated metrics (minor units: 100 = 1 currency unit)":"Calculated lead metrics");add(m,"pre",JSON.stringify(r.metrics,null,2))}
  if(r.comparison){showComparisonChart(turn,r.comparison);const table=add(turn,"table");const head=add(table,"tr");for(const col of ["Group","Value","Difference from baseline"])add(head,"th",col);for(const g of r.comparison.groups){const tr=add(table,"tr");for(const val of [g.group,g.value,g.difference_from_first])add(tr,"td",val)}const d=add(turn,"details");add(d,"summary","Full metrics by group");add(d,"pre",JSON.stringify(r.comparison.groups,null,2))}
@@ -372,6 +393,8 @@ function show(question,r){const turn=add(el("turns"),"article",undefined,"turn")
  }else{const limits=add(turn,"ul");for(const s of r.limitations)add(limits,"li",s,"muted");}
 }
 async function ask(body,question){if(busy)return;if(pendingReview){el("status").textContent="Confirm or reject the pending suggestion first.";pendingReview.scrollIntoView({block:"nearest"});return;}if(body.question!==undefined)body={...body,context:history};setBusy(true);el("status").textContent="Checking verified data…";try{const response=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json","X-Analyst-Token":cfg.token},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw Error(data.error||"Query failed");show(question,data);updateContext(data);el("status").textContent=pendingReview?"Confirm or reject the suggestion before continuing.":"Ready.";if(pendingReview)pendingReview.scrollIntoView({block:"nearest"});else el("turns").lastElementChild?.scrollIntoView({block:"nearest"});}catch(e){updateContext(null);el("status").textContent="Query could not be completed: "+e.message}finally{setBusy(false);if(pendingReview)pendingReview.querySelector("button").focus({preventScroll:true});else el("question").focus({preventScroll:true})}}
+el("planQuestion").hidden=!cfg.local_enabled;
+el("planQuestion").addEventListener("click",()=>{const q=el("question").value.trim();if(q)ask({plan_question:q},q)});
 el("askForm").addEventListener("submit",e=>{e.preventDefault();const q=el("question").value.trim();if(q)ask({question:q},q)});
 el("queryForm").addEventListener("submit",e=>{e.preventDefault();const q={};for(const [key,s] of Object.entries(selects))if(!s.disabled&&s.value)q[key]=s.value;ask({query:q},"Structured query: "+Object.entries(q).map(([k,v])=>label(k)+" = "+label(v)).join(" · "))});
 el("compareForm").addEventListener("submit",e=>{e.preventDefault();if(!cmp.metric.value||!cmp.dimension.value||!cmp.first.value||cmp.first.value===cmp.second.value){el("status").textContent="Choose two distinct available groups.";return}const request={metric:cmp.metric.value,dimension:cmp.dimension.value,values:[cmp.first.value,cmp.second.value],filters:{}};ask({comparison:request},"Compare "+label(request.metric)+": "+request.values.join(" versus "))});
