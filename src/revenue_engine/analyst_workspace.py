@@ -19,6 +19,7 @@ from .analytical_comparison import compare, config as comparison_config
 from .comparison_router import comparison_question, propose_comparison
 from .country_ranking import ranking_question, propose as propose_ranking, execute as execute_ranking
 from .composite_plan import propose as propose_composite, execute as execute_composite, is_composite_question
+from .tool_planner import propose as propose_tool_plan
 from .conversation_scope import is_followup, propose_followup
 from .lead_workspace import CommercialWorkspace, LeadAnalyst, LEAD_METRICS, LEAD_FIELDS, LEAD_QUESTIONS
 
@@ -51,6 +52,8 @@ def dispatch(analyst, body, router=None, history=None):
         return analyst.ask(question) if router is None else router.propose(analyst, question)
     if set(body) == {"composite"}:
         return execute_composite(analyst,body["composite"])
+    if set(body) == {"tool_question"}:
+        return propose_tool_plan(analyst,body["tool_question"],router)
     if set(body) == {"plan_question"}:
         return propose_plan(analyst,body["plan_question"],router)
     if set(body) == {"plan"}:
@@ -269,7 +272,7 @@ button{padding:9px 12px}button:hover:not(:disabled){border-color:var(--accent)}
 </style></head><body><header><small style="color:#e2e6eb">REVENUE INTELLIGENCE ENGINE / V2 · INDEPENDENT PORTFOLIO</small><h1>Commercial Intelligence Workspace</h1><p id="source"></p></header><main>
 <div class="notice" id="modeNotice"><strong>Offline analytical prototype.</strong> Exact supported questions and structured filters only. No language model, external requests or live Salesforce refresh. Bounded follow-ups use completed scopes.</div>
 <section id="overview" class="overview" aria-label="Full snapshot overview"><div class="overview-heading"><h2>Commercial overview</h2><span class="muted">Full snapshots · synthetic data · unaffected by query filters</span></div><div id="kpis"></div></section><div class="workspace"><div><section class="panel"><h2>Ask about your snapshot</h2><p class="muted">Ask a commercial question, or combine independent requests using complete clauses. Review the proposed scope before calculation.</p><div id="prompts" class="prompts"></div>
-<p id="reviewHint" role="status" class="muted" hidden>Review the pending suggestion below before asking another question.</p><form id="askForm" class="composer"><input id="question" aria-label="Question about the snapshot" maxlength="1000" required placeholder="What is our open pipeline?"><button class="primary" type="submit">Ask</button><button id="planQuestion" type="button">Plan multiple metrics</button></form></section>
+<p id="reviewHint" role="status" class="muted" hidden>Review the pending suggestion below before asking another question.</p><form id="askForm" class="composer"><input id="question" aria-label="Question about the snapshot" maxlength="1000" required placeholder="What is our open pipeline?"><button class="primary" type="submit">Ask</button><button id="planQuestion" type="button">Plan multiple metrics</button><button id="toolQuestion" type="button">AI tool planner (experimental)</button></form></section>
 <section class="panel"><details><summary>Build a precise analytical query</summary><form id="queryForm"><div id="filters" class="grid"></div><p class="muted">Optional filters combine with AND. Duplicate screening is full snapshot only.</p><button class="primary" type="submit">Run query</button></form></details></section>
 <section class="panel"><details><summary>Compare groups</summary><form id="compareForm"><div id="compareFilters" class="grid"></div><p class="muted">Choose the same metric for two distinct groups. The first is the baseline. Uses all captured dates; no extra filters in this interface yet.</p><button class="primary" type="submit">Compare groups</button></form></details></section>
 </div><div><section class="panel"><div class="result-head"><h2>Analyst results</h2><button id="clear" type="button">Clear conversation</button></div><p id="context" class="muted">No completed query context.</p><p id="status" role="status">Ready.</p><div id="turns" aria-live="polite"></div></section></div></div>
@@ -451,6 +454,7 @@ function show(question,r,parent=el("turns")){const turn=add(parent,"article",und
 async function ask(body,question){if(busy)return;if(pendingReview){el("status").textContent="Confirm or reject the pending suggestion first.";pendingReview.scrollIntoView({block:"nearest"});return;}if(body.question!==undefined)body={...body,context:history};setBusy(true);el("status").textContent="Checking verified data…";try{const response=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json","X-Analyst-Token":cfg.token},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw Error(data.error||"Query failed");show(question,data);updateContext(data);el("status").textContent=pendingReview?"Confirm or reject the suggestion before continuing.":"Ready.";if(pendingReview)pendingReview.scrollIntoView({block:"nearest"});else el("turns").lastElementChild?.scrollIntoView({block:"nearest"});}catch(e){updateContext(null);el("status").textContent="Query could not be completed: "+e.message}finally{setBusy(false);if(pendingReview)pendingReview.querySelector("button").focus({preventScroll:true});else el("question").focus({preventScroll:true})}}
 el("planQuestion").hidden=!cfg.local_enabled;
 el("planQuestion").addEventListener("click",()=>{const q=el("question").value.trim();if(q)ask({plan_question:q},q)});
+el("toolQuestion").addEventListener("click",()=>{const q=el("question").value.trim();if(q)ask({tool_question:q},q)});
 el("askForm").addEventListener("submit",e=>{e.preventDefault();const q=el("question").value.trim();if(q)ask({question:q},q)});
 el("queryForm").addEventListener("submit",e=>{e.preventDefault();const q={};for(const [key,s] of Object.entries(selects))if(!s.disabled&&s.value)q[key]=s.value;ask({query:q},"Structured query: "+Object.entries(q).map(([k,v])=>label(k)+" = "+label(v)).join(" · "))});
 el("compareForm").addEventListener("submit",e=>{e.preventDefault();if(!cmp.metric.value||!cmp.dimension.value||!cmp.first.value||cmp.first.value===cmp.second.value){el("status").textContent="Choose two distinct available groups.";return}const request={metric:cmp.metric.value,dimension:cmp.dimension.value,values:[cmp.first.value,cmp.second.value],filters:{}};ask({comparison:request},"Compare "+label(request.metric)+": "+request.values.join(" versus "))});

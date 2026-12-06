@@ -21,3 +21,6 @@ sentences, and a following command). Ordinary metric lists and comparison
 operands are not split. Each clause must be self-contained; shared trailing
 filters and implicit dependencies are not inferred. This is bounded parsing,
 not general AI decomposition. Live validation of natural boundaries pending.
+
+Operator retest at e5c8fa5: all four natural conversational compound
+requests returned the expected results or safe decline. CI passed.
