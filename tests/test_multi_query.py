@@ -81,3 +81,65 @@ def test_recognized_multi_question_without_local_model_declines():
     a=fixture()
     assert dispatch(a,{"question":"Show open and weighted pipeline"})["status"]=="unavailable"
     a.query.assert_not_called()
+
+
+def real_workspace():
+    from datetime import date, datetime
+    from revenue_engine.grounded_query import Analyst
+    from revenue_engine.lead_workspace import CommercialWorkspace, LeadAnalyst
+    rows=[dict(opportunity_id="demo-opp",account_id="demo-account",owner_id="demo-owner",
+               market="Saudi Arabia",status="open",amount_minor_units=20000,
+               forecast_category="Commit",opportunity_type="New Customer",close_date=date(2026,12,20))]
+    opp=Analyst({"as_of":"2026-12-07","currency":"USD"},
+        {"open_pipeline_minor_units":20000,"status_counts":{"open":1}},rows,
+        {"demo-opp":{"probability":"50","next_step_present":True}})
+    leads=LeadAnalyst([
+        {"lead_id":"demo-lead-a","created_date_gst":"2026-12-05","is_converted":True,
+         "converted_opportunity_id":None,"country":"Saudi Arabia","lead_source":"Other","owner_id":"demo-owner"},
+        {"lead_id":"demo-lead-b","created_date_gst":"2026-12-05","is_converted":False,
+         "converted_opportunity_id":None,"country":"Saudi Arabia","lead_source":"Other","owner_id":"demo-owner"},
+        ],datetime.fromisoformat("2026-12-06T12:00:00+04:00"),{"limitations":[]})
+    return CommercialWorkspace(opp,leads)
+
+@pytest.mark.parametrize("question,queries,expected",[
+    ("Give me the total lead count and lead conversion rate.",
+     [{"metric":"lead_count","lead_country":None},{"metric":"lead_conversion","lead_period":None}],
+     ["2 leads in the selected creation cohort.","Lead conversion: 50.00% (1 of 2 leads)."]),
+    ("Show me our total open pipeline, weighted pipeline and lead conversion rate.",
+     [{"metric":"open_pipeline","lead_period":None},{"metric":"weighted_pipeline","period":None},
+      {"metric":"lead_conversion","market":None}],
+     ["Matching open pipeline is USD 200.00 across 1 opportunities.",
+      "Weighted pipeline is USD 100.00 across 1 matching open opportunities.",
+      "Lead conversion: 50.00% (1 of 2 leads)."])
+])
+def test_real_analyst_multi_domain_plan(question,queries,expected):
+    a=real_workspace()
+    transport=Mock(return_value={"decision":"query","queries":queries})
+    r=propose(a,question,SimpleNamespace(local_only=True,model="qwen3:4b"),transport=transport)
+    assert r["status"]=="confirmation_required"
+    assert r["evidence"]==[] and "results" not in r
+    result=execute(a,r["query"]["plan"])
+    assert [item["answer"] for item in result["results"]]==expected
+    assert [item["as_of"] for item in result["results"]]==[
+        "2026-12-06" if q["metric"].startswith("lead_") else "2026-12-07" for q in queries]
+    assert [len(item["evidence"]) for item in result["results"]]==[
+        2 if q["metric"].startswith("lead_") else 1 for q in queries]
+
+def test_non_null_foreign_filter_is_never_dropped():
+    a=real_workspace()
+    transport=Mock(return_value={"decision":"query","queries":[
+        {"metric":"lead_count","market":"Saudi Arabia"},{"metric":"lead_conversion"}]})
+    r=propose(a,"Give me lead count and lead conversion",SimpleNamespace(local_only=True,model="qwen3:4b"),transport=transport)
+    assert r["status"]=="unavailable" and r["plan_diagnostic"]=="query_contract"
+
+def test_lead_only_schema_excludes_opportunity_filters():
+    from revenue_engine.multi_query import plan_schema
+    props=plan_schema(["lead_count","lead_conversion"])["properties"]["queries"]["items"]["properties"]
+    assert "market" not in props and "period" not in props
+    assert props["metric"]["enum"]==["lead_count","lead_conversion"]
+
+def test_model_failure_is_distinct_from_invalid_query():
+    a=real_workspace()
+    r=propose(a,"Give me lead count and lead conversion",SimpleNamespace(local_only=True,model="qwen3:4b"),
+              transport=Mock(side_effect=ValueError("synthetic transport failure")))
+    assert r["status"]=="unavailable" and r["plan_diagnostic"]=="model_response"

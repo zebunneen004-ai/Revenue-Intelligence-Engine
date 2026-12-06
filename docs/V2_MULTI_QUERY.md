@@ -26,3 +26,15 @@ forecast-category filters rather than guessing. These conservative checks
 may reject legitimate requests with different per-operation scopes.
 Unrecognized phrasing and filter assignment remain limitations; the model
 still needs review. Live local-model planning has not yet been validated.
+
+Live results at 6037003: Saudi open and weighted pipeline succeeded (USD
+3,404,500 and USD 1,520,350; 40 evidence rows each). Lead count/conversion
+and combined opportunity/lead requests failed with generic validation.
+Meeting-to-won correctly declined. The exact cause of the failed model
+responses was not captured. This increment narrows the model schema to
+explicit metrics, permits null optional fields (discarded only at model
+proposal parsing), and distinguishes transport/response failures from
+invalid query contracts without exposing raw model output. Actual non-null
+wrong-domain filters still fail closed. Tests now use real Analyst and
+LeadAnalyst objects for lead-only and mixed results with different dates.
+Live model retest remains required.
