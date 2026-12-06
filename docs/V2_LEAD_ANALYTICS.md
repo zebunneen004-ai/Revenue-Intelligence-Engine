@@ -82,3 +82,31 @@ No conversions are performed yet. Check admin and read-only visibility before
 converting a controlled subset. Conversion can create related records; isolate
 those from the existing opportunity and account analytics scope and reconcile
 before/after counts. The Apex script has not been executed or compiled in a live org.
+
+## Administrator-only actual conversion (stage 2)
+
+Operator verified all 120 seeded leads through both admin and read-only queries,
+20 per GCC country, zero converted. The next guarded script converts exact seed
+IDs derived from the company namespace. Targets by country in seed order:
+5, 7, 4, 8, 12, 9; opportunity-linked targets 3, 5, 2, 6, 8, 6.
+Expected totals: 45 converted, 75 unconverted, 30 opportunity-linked, 15
+converted without opportunity. Conversion rate 37.5%; lead-to-opportunity 25%.
+
+This intentionally creates 45 separate accounts, 45 contacts and 30 opportunities.
+Account and opportunity names begin RI Lead Conversion - (not SYN -), so the
+existing pipeline connector does not ingest them. The transaction checks original
+SYN - account/opportunity membership and selected captured fields before/after;
+assertion failure rolls back synchronous DML. Org automation or asynchronous
+side effects are not ruled out. Do not rerun after success, or after ambiguous
+failure before checking actual records. No writes in the application itself.
+Run only in the personal Developer Edition administrator alias:
+
+```powershell
+sf apex run --target-org RevenueIntelDev --file scripts/salesforce/convert_leads.apex
+sf data query --target-org RevenueIntelDev --query "SELECT Country, IsConverted, COUNT(Id) FROM Lead WHERE Company LIKE 'SYN - LEAD - %' GROUP BY Country, IsConverted ORDER BY Country"
+```
+
+The script has not yet been compiled or executed in the org. After admin
+verification, rerun the read-only preflight to compare converted and linked
+counts. Do not enable converted-lead edit or other write permissions to
+resolve visibility without separately checking effective privileges.
