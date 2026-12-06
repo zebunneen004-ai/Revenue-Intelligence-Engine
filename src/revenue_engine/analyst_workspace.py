@@ -11,6 +11,7 @@ import webbrowser
 from .grounded_query import Analyst, METRICS, QUESTIONS
 from .local_router import MODELS
 from .analytical_comparison import compare, config as comparison_config
+from .comparison_router import comparison_question, propose_comparison
 from .lead_workspace import CommercialWorkspace, LeadAnalyst, LEAD_METRICS, LEAD_FIELDS, LEAD_QUESTIONS
 
 MAX_BODY = 8192
@@ -23,6 +24,8 @@ def dispatch(analyst, body, router=None):
         question = body["question"].strip()
         if not question or len(question) > 1000:
             raise ValueError("Question must contain 1–1000 characters")
+        if comparison_question(question):
+            return propose_comparison(analyst,question,router)
         if isinstance(analyst, CommercialWorkspace):
             return analyst.route_question(question, router)
         return analyst.ask(question) if router is None else router.propose(analyst, question)
@@ -204,10 +207,13 @@ function showProposal(turn,question,r){
  add(box,"h2","Review before calculation");
  add(box,"p","This is an AI suggestion, not a verified answer. If any requested condition is missing or wrong, do not run it.");
  const tbl=add(box,"table");
- const fields=[["Metric",metricLabels[r.query.metric]||label(r.query.metric)]];
+ const c=r.query.comparison;
+ const metric=c?c.metric:r.query.metric;
+ const fields=[["Metric",metricLabels[metric]||label(metric)]];
  const leadLabels={lead_country:"Lead country (not sales territory)",lead_source:"Lead source",lead_owner_id:"Lead owner ID",lead_period:"Creation-date cohort (GST)",lead_group_by:"Breakdown"};
  const leadPeriods={all:"All creation dates through capture",this_month:"This calendar month through capture",last_month:"Previous calendar month"};
- for(const [key,name] of Object.entries(isLead(r.query.metric)?leadLabels:scopeLabels)){
+ if(c){fields.push(["Compare by",isLead(metric)?"Lead country":"Billing country (not territory)"],["Groups in order",c.values.join(" → ")],["Baseline",c.values[0]],["Date scope",isLead(metric)?"All creation dates through capture":"All close dates"],["Common filters","None — all other available records"])}
+ else for(const [key,name] of Object.entries(isLead(r.query.metric)?leadLabels:scopeLabels)){
    if(r.query.metric==="duplicate_screen"||(["priority","flag"].includes(key)&&r.query.metric!=="review_queue"))continue;
    const value=key==="lead_period"?leadPeriods[r.query[key]||"all"]:key==="period"?(periodLabels[r.query[key]||"all"]||r.query[key]):(r.query[key]||"Any — no filter");
    fields.push([name,value]);
@@ -218,7 +224,7 @@ function showProposal(turn,question,r){
  const actions=add(box,"div",undefined,"prompts");
  const approve=add(actions,"button","Confirm and calculate","primary");approve.type="button";
  const reject=add(actions,"button","Reject suggestion");reject.type="button";
- approve.addEventListener("click",()=>{if(busy)return;actions.remove();add(box,"p","Scope submitted by user.");ask({query:r.query},"Confirmed scope for: "+question)});
+ approve.addEventListener("click",()=>{if(busy)return;actions.remove();add(box,"p","Scope submitted by user.");ask(c?{comparison:c}:{query:r.query},"Confirmed scope for: "+question)});
  reject.addEventListener("click",()=>{if(busy)return;actions.remove();add(box,"p","Rejected. No calculation run. Use the structured query builder or rephrase your question.");});
 }
 function show(question,r){const turn=add(el("turns"),"article",undefined,"turn");add(turn,"p",question,"question");add(turn,"p",r.answer,"answer "+(r.status==="unavailable"?"unavailable":""));

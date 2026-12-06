@@ -187,3 +187,17 @@ points). Missing metrics are unavailable, not zero. UI supports two groups and
 all captured dates; the bounded backend accepts 2–8 groups and validated common
 filters. No new natural-language comparison routing, cross-domain joins, or
 contextual memory yet. This separates calculation validation from AI interpretation.
+
+## Natural-language country comparisons
+
+Operator's structured Saudi/UAE comparison returned 60% vs 45%, -15 percentage
+points relative to Saudi, 40 evidence records. The structured comparison commit
+passed CI. Local AI now has a separate bounded comparison planner for explicitly
+named GCC countries, one metric, all captured dates, no additional filters.
+The model must preserve the country list and order exactly. Known unsupported
+scopes and explicit metric mismatches are declined; the user must approve the
+full proposed scope before the same structured engine runs. This is not a full
+semantic parser; unrecognized conditions or wrong metric interpretations remain
+possible. Structured comparison still supports additional dimensions and backend
+common filters. Existing opportunity benchmark schema remains unchanged. No
+conversational follow-ups, multi-metric plans or cross-snapshot joins yet.
