@@ -29,3 +29,27 @@ cases, snapshots and settings before selecting a recommended model.
 
 The local model is not invoked by GitHub tests. Mocked tests exercise
 the scorer and benchmark runner; actual model quality is measured locally.
+
+## First live development baseline (1e95b98)
+
+Qwen3:4b, opportunity capture 2026-12-07 and lead capture 2026-12-06:
+17/20 exact supported plans (85%), 12/12 unsupported declines, two supported
+declines and one incorrect accepted plan. Overall 29/32 (90.625%). All 12
+unsupported cases were intercepted without invoking the model. Supported
+cases took 195.061 seconds in aggregate (mean 9.753, median 9.4845 seconds).
+The wrong plan S18 applied Bahrain to both lead count and conversion, instead
+of the reference global count and Bahrain conversion. The wording can be
+interpreted differently by a human; retain the original benchmark without
+changing the reference. S01/S20 were declined after one model call; raw
+proposal and exact rejection reason were not retained, so causes are unknown.
+
+Scope-diagnostics revision: prompt clarifies independent country assignment,
+explicit overall totals, repeated country qualifiers and comparison operands.
+A conservative directly-modified overall metric guard declines conflicting
+proposals rather than guessing or silently correcting them. It is not a
+complete semantic validator. Reports now record parsed local model proposals
+(including rejected ones), categorical diagnostic codes, planner revision and
+schema/prompt hash. This is for fixed synthetic local benchmark questions only;
+keep reports under build/ and do not upload arbitrary business questions or
+model output to the public repository. Existing 32 cases and scoring remain
+unchanged. New live scores and stronger-model comparisons are pending.

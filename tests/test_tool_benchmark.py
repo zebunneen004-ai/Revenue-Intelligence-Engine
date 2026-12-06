@@ -34,3 +34,15 @@ def test_transport_failure_is_not_a_correct_decline():
     case=Case("S","Order markets by open pipeline plus total lead count.",[rank("open_pipeline"),query("lead_count")])
     r=run(workspace(),"qwen3:4b",transport=Mock(side_effect=OSError("Offline")),cases=[case])
     assert r["outcomes"]=={"transport_error":1}
+
+
+def test_report_keeps_rejected_model_proposal_and_reason():
+    a=workspace()
+    case=Case("S","Overall lead count and weighted pipeline in Qatar.",[query("lead_count"),query("weighted_pipeline","Qatar")])
+    plan={"decision":"plan","operations":[{"kind":"query","metric":"lead_count","country":"Qatar"},{"kind":"query","metric":"weighted_pipeline","country":"Qatar"}]}
+    # Both named scopes exist on the real fixture.
+    r=run(a,"qwen3:4b",transport=Mock(return_value=plan),cases=[case])
+    row=r["rows"][0]
+    assert row["actual"] is None and row["model_proposal"]==plan
+    assert row["diagnostic"]=="overall_scope" and row["outcome"]=="supported_declined"
+    assert len(r["planner_schema_prompt_sha256"])==64
