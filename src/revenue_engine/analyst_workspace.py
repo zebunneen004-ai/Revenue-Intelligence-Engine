@@ -171,7 +171,7 @@ h2{font-size:18px;margin:0 0 10px}.prompts{display:flex;flex-wrap:wrap;gap:8px}b
 </style></head><body><header><small style="color:#b7d9d6">Revenue Intelligence Engine / V2</small><h1>Revenue Analyst</h1><p id="source"></p></header><main>
 <div class="notice" id="modeNotice"><strong>Offline analytical prototype.</strong> Exact supported questions and structured filters only. No language model, external requests or live Salesforce refresh. Bounded follow-ups use completed scopes.</div>
 <section class="panel"><h2>Ask about your snapshot</h2><p class="muted">Choose a predefined question for an immediate calculation, or type a question for an AI query suggestion. Review the suggested scope before running it.</p><div id="prompts" class="prompts"></div>
-<form id="askForm" class="composer"><input id="question" aria-label="Question about the snapshot" maxlength="1000" required placeholder="What is our open pipeline?"><button class="primary" type="submit">Ask</button></form></section>
+<p id="reviewHint" role="status" class="muted" hidden>Review the pending suggestion below before asking another question.</p><form id="askForm" class="composer"><input id="question" aria-label="Question about the snapshot" maxlength="1000" required placeholder="What is our open pipeline?"><button class="primary" type="submit">Ask</button></form></section>
 <section class="panel"><details><summary>Build a precise analytical query</summary><form id="queryForm"><div id="filters" class="grid"></div><p class="muted">Optional filters combine with AND. Duplicate screening is full snapshot only.</p><button class="primary" type="submit">Run query</button></form></details></section>
 <section class="panel"><details><summary>Compare groups</summary><form id="compareForm"><div id="compareFilters" class="grid"></div><p class="muted">Choose the same metric for two distinct groups. The first is the baseline. Uses all captured dates; no extra filters in this interface yet.</p><button class="primary" type="submit">Compare groups</button></form></details></section>
 <section class="panel"><h2>Answers and supporting evidence</h2><p id="context" class="muted">No completed query context.</p><p id="status" role="status">Ready.</p><div id="turns" aria-live="polite"></div><button id="clear" type="button">Clear conversation</button></section>
@@ -201,6 +201,7 @@ function cmpDimensions(){options(cmp.dimension,Object.keys(cfg.comparison[cmp.me
 options(cmp.metric,Object.keys(cfg.comparison||{}).filter(k=>Object.keys(cfg.comparison[k]).length));cmpDimensions();
 cmp.metric.addEventListener("change",cmpDimensions);cmp.dimension.addEventListener("change",cmpGroups);
 let busy=false;
+let pendingReview=null;
 let history=[];
 function updateContext(r){
  if(r&&r.status==="confirmation_required")return;
@@ -209,7 +210,13 @@ function updateContext(r){
  else history=[];
  el("context").textContent=history.length?"Follow-up context (last completed queries): "+history.map(x=>Object.entries(x).map(([k,v])=>label(k)+" = "+label(v)).join(" · ")).join(" | "):"No completed query context.";
 }
-function setBusy(value){busy=value;for(const b of document.querySelectorAll("button"))b.disabled=value}
+function setBusy(value){
+ busy=value;
+ for(const b of document.querySelectorAll("button"))b.disabled=busy||!!(pendingReview&&!pendingReview.contains(b)&&b.id!=="clear");
+ el("question").disabled=busy||!!pendingReview;
+ el("reviewHint").hidden=!pendingReview;
+}
+function finishReview(){pendingReview=null;setBusy(busy)}
 const metricLabels={lead_count:"All leads in creation cohort",lead_conversion:"Converted leads / all leads",lead_to_opportunity:"Opportunity-linked leads / all leads",open_pipeline:"Unweighted open deal value",weighted_pipeline:"CRM-probability-weighted open deal value (not predicted revenue)",review_queue:"Unique flagged open opportunities",duplicate_screen:"Full-snapshot duplicate candidate screening"};
 const periodLabels={all:"All close dates",current_month_remaining:"Remaining calendar month (including snapshot date; excludes overdue)",next_calendar_month:"Next calendar month",next_90_days:"Snapshot date through day 89",past_due:"Before snapshot date"};
 const scopeLabels={market:"Billing country (not sales territory)",forecast_category:"Forecast category",opportunity_type:"Opportunity type",owner_id:"Owner ID",period:"Close-date period",priority:"Review priority",flag:"Review flag"};
@@ -232,11 +239,11 @@ function showProposal(turn,question,r){
  for(const [name,value] of fields){const tr=add(tbl,"tr");add(tr,"th",name);add(tr,"td",value)}
  if(r.query.metric==="duplicate_screen")add(box,"p","All markets and all open opportunities; no filters.");
  add(box,"p","Snapshot: "+r.as_of+" (GST) · "+(r.currency||"Lead counts and percentages")+" · Synthetic data");
- const actions=add(box,"div",undefined,"prompts");
+ const actions=add(box,"div",undefined,"prompts");pendingReview=actions;
  const approve=add(actions,"button","Confirm and calculate","primary");approve.type="button";
  const reject=add(actions,"button","Reject suggestion");reject.type="button";
- approve.addEventListener("click",()=>{if(busy)return;actions.remove();add(box,"p","Scope submitted by user.");ask(c?{comparison:c}:{query:r.query},"Confirmed scope for: "+question)});
- reject.addEventListener("click",()=>{if(busy)return;actions.remove();updateContext(null);add(box,"p","Rejected. No calculation run. Use the structured query builder or rephrase your question.");});
+ approve.addEventListener("click",()=>{if(busy||pendingReview!==actions)return;actions.remove();finishReview();add(box,"p","Scope submitted by user.");ask(c?{comparison:c}:{query:r.query},"Confirmed scope for: "+question)});
+ reject.addEventListener("click",()=>{if(busy||pendingReview!==actions)return;actions.remove();finishReview();updateContext(null);el("status").textContent="Ready.";add(box,"p","Rejected. No calculation run. Use the structured query builder or rephrase your question.");});
 }
 function show(question,r){const turn=add(el("turns"),"article",undefined,"turn");add(turn,"p",question,"question");add(turn,"p",r.answer,"answer "+(r.status==="unavailable"?"unavailable":""));
  add(turn,"small","Source: "+r.as_of+" (GST) · "+r.source+" · "+r.status.toUpperCase());
@@ -252,11 +259,11 @@ function show(question,r){const turn=add(el("turns"),"article",undefined,"turn")
  else{const table=add(add(det,"div",undefined,"tablewrap"),"table");const keys=[...new Set(r.evidence.flatMap(row=>Object.keys(row)))];const head=add(add(table,"thead"),"tr");for(const k of keys)add(head,"th",label(k));const body=add(table,"tbody");for(const row of r.evidence){const tr=add(body,"tr");for(const k of keys){const v=row[k];add(tr,"td",v===undefined||v===null?"—":Array.isArray(v)?v.join("; "):String(v))}}}
  const limits=add(turn,"ul");for(const s of r.limitations)add(limits,"li",s,"muted");
 }
-async function ask(body,question){if(busy)return;if(body.question!==undefined)body={...body,context:history};setBusy(true);el("status").textContent="Checking verified data…";try{const response=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json","X-Analyst-Token":cfg.token},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw Error(data.error||"Query failed");show(question,data);updateContext(data);el("status").textContent="Ready."}catch(e){updateContext(null);el("status").textContent="Query could not be completed: "+e.message}finally{setBusy(false)}}
+async function ask(body,question){if(busy)return;if(pendingReview){el("status").textContent="Confirm or reject the pending suggestion first.";pendingReview.scrollIntoView({block:"nearest"});return;}if(body.question!==undefined)body={...body,context:history};setBusy(true);el("status").textContent="Checking verified data…";try{const response=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json","X-Analyst-Token":cfg.token},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw Error(data.error||"Query failed");show(question,data);updateContext(data);el("status").textContent=pendingReview?"Confirm or reject the suggestion before continuing.":"Ready.";if(pendingReview)pendingReview.scrollIntoView({block:"nearest"});}catch(e){updateContext(null);el("status").textContent="Query could not be completed: "+e.message}finally{setBusy(false);if(pendingReview)pendingReview.querySelector("button").focus({preventScroll:true});else el("question").focus({preventScroll:true})}}
 el("askForm").addEventListener("submit",e=>{e.preventDefault();const q=el("question").value.trim();if(q)ask({question:q},q)});
 el("queryForm").addEventListener("submit",e=>{e.preventDefault();const q={};for(const [key,s] of Object.entries(selects))if(!s.disabled&&s.value)q[key]=s.value;ask({query:q},"Structured query: "+Object.entries(q).map(([k,v])=>label(k)+" = "+label(v)).join(" · "))});
 el("compareForm").addEventListener("submit",e=>{e.preventDefault();if(!cmp.metric.value||!cmp.dimension.value||!cmp.first.value||cmp.first.value===cmp.second.value){el("status").textContent="Choose two distinct available groups.";return}const request={metric:cmp.metric.value,dimension:cmp.dimension.value,values:[cmp.first.value,cmp.second.value],filters:{}};ask({comparison:request},"Compare "+label(request.metric)+": "+request.values.join(" versus "))});
-el("clear").addEventListener("click",()=>{el("turns").replaceChildren();updateContext(null);el("status").textContent="Ready."});
+el("clear").addEventListener("click",()=>{if(busy)return;el("turns").replaceChildren();finishReview();updateContext(null);el("status").textContent="Ready.";el("question").focus({preventScroll:true})});
 </script></body></html>"""
 
 if __name__ == "__main__":

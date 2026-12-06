@@ -25,9 +25,10 @@ def test_followup_preserves_filters_and_never_calculates_before_review():
     a.leads.query.assert_not_called()
     assert dispatch(a,{"query":r["query"]})["metrics"]["lead_conversion_pct"] in ("0.00", "0.0", 0)
 
-def test_comparison_preserves_order_and_common_filters():
+@pytest.mark.parametrize("question", ["Compare the two.", "Can you compare the two?", "Could you please compare them?", "Please compare both"])
+def test_comparison_preserves_order_and_common_filters(question):
     a=workspace()
-    r=dispatch(a,{"question":"Compare the two.","context":[FIRST,SECOND]})
+    r=dispatch(a,{"question":question,"context":[FIRST,SECOND]})
     # Optional terminal period is handled as ordinary punctuation.
     assert r["status"]=="confirmation_required"
     c=r["query"]["comparison"]
@@ -42,6 +43,8 @@ def test_comparison_preserves_order_and_common_filters():
     ("What about UAE?",[{**FIRST,"sql":"bad"}]),
     ("Compare them",[FIRST,{**SECOND,"lead_period":"last_month"}]),
     ("What about deleting UAE leads?",[FIRST]),
+    ("Can you compare the two?",[FIRST]),
+    ("Can you compare the two last month?",[FIRST,SECOND]),
 ])
 def test_invalid_context_declines(question,history):
     a=workspace()
@@ -56,3 +59,11 @@ def test_metric_switch_within_domain():
 def test_page_context_and_clear():
     page=render_page(workspace(),"token",local_enabled=True)
     assert 'id="context"' in page and "updateContext(null)" in page
+
+
+def test_review_gate_markup():
+    page=render_page(workspace(),"token",local_enabled=True)
+    assert 'id="reviewHint"' in page
+    assert 'if(pendingReview)' in page
+    assert 'pendingReview!==actions' in page
+    assert 'finishReview();updateContext(null)' in page
