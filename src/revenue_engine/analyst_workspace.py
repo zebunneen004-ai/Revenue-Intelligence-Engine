@@ -325,8 +325,11 @@ function showProposal(turn,question,r){
      add(box,"h2","Operation "+(i+1)+" · "+(metricLabels[q.metric]||label(q.metric)));
      add(box,"p","Snapshot: "+(isLead(q.metric)?cfg.lead_as_of:cfg.as_of)+" (GST)");
      const scope={...q};delete scope.metric;
-     add(box,"pre",JSON.stringify(scope,null,2));
-     add(box,"p","Unspecified filters: all available records; no implied join.","muted");
+     const names={market:"Billing country",lead_country:"Lead country",forecast_category:"Forecast category",period:"Close-date period",lead_period:"Lead creation cohort",lead_source:"Lead source",lead_group_by:"Breakdown",priority:"Review priority",flag:"Review flag"};
+     const tbl=add(box,"table");
+     for(const [k,v] of Object.entries(scope)){const tr=add(tbl,"tr");add(tr,"th",names[k]||label(k));add(tr,"td",k==="period"?(periodLabels[v]||v):k==="lead_period"?({all:"All captured creation dates",this_month:"This month through capture",last_month:"Previous calendar month"}[v]||v):v)}
+     if(!Object.keys(scope).length)add(box,"p","All available records · no additional filters.","muted");
+     else add(box,"p","Other filters: unrestricted. No implied join.","muted");
    }
    const actions=add(box,"div",undefined,"prompts");pendingReview=actions;
    const approve=add(actions,"button","Confirm all operations","primary");approve.type="button";
@@ -376,7 +379,7 @@ function showComparisonChart(parent,c){
  add(fig,"figcaption",rate?"Zero to 100% scale. Unavailable values have no bar.":"Zero-based scale; largest displayed value fills the bar. Unavailable values have no bar.","chart-caption");
 }
 function show(question,r,parent=el("turns")){const turn=add(parent,"article",undefined,"turn");add(turn,"p",question,"question");add(turn,"p",r.answer,"answer "+(r.status==="unavailable"?"unavailable":""));
- add(turn,"small","Source: "+r.as_of+" (GST) · "+r.source+" · "+r.status.toUpperCase());
+ add(turn,"small","Source: "+(r.snapshot_label||r.as_of+" (GST)")+" · "+r.source+" · "+r.status.toUpperCase());
  if(r.interpreter)add(turn,"p","Interpretation: "+r.interpreter,"muted");
  if(r.status==="confirmation_required"){showProposal(turn,question,r);return;}
  if(r.results){for(const [i,result] of r.results.entries())show("Operation "+(i+1)+" · "+label(result.query.metric),result,turn);for(const note of r.limitations)add(turn,"p",note,"muted");return;}

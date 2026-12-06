@@ -38,3 +38,15 @@ invalid query contracts without exposing raw model output. Actual non-null
 wrong-domain filters still fail closed. Tests now use real Analyst and
 LeadAnalyst objects for lead-only and mixed results with different dates.
 Live model retest remains required.
+
+Live operator retest at 9942563: four of five supported requests succeeded
+(lead totals, mixed unfiltered totals, Saudi lead rates, Saudi open/weighted
+pipeline). UAE weighted pipeline plus lead conversion returned query_contract;
+the precise rejected model output was not retained. This increment simplifies
+the model vocabulary to a shared country dimension and compiles it into
+market or lead_country according to metric. Existing structured queries retain
+their strict dataset-specific fields. Conflicting non-null fields are rejected.
+Lead-only plan headers use lead capture dates; mixed headers display both
+dates rather than implying a shared capture. Plan review uses readable filter
+tables instead of raw JSON. No joins or new calculations are enabled.
+Live retest of mixed filtered requests remains pending.
