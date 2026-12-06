@@ -133,3 +133,20 @@ The loader checks the CSV hash, schema and summary, not cryptographic authentici
 This checkpoint intentionally accepts only the fixed 120-lead experiment; it is
 not a general-purpose Lead importer. Browser and natural-language integration
 are still pending. Do not add or convert more leads before this test.
+
+## Combined browser workspace (stage 4)
+
+Operator confirmed the live capture reconciled exactly: 120/45/30, 37.50% and
+25.00%, country counts all matching. The optional --lead-snapshot argument
+loads the integrity-checked lead experiment independently of the opportunity
+snapshot. Dates are displayed separately; no cross-dataset joins are performed.
+Structured lead queries support count, conversion, lead-to-opportunity, country,
+source, owner ID, all/this/last creation month and one breakdown dimension.
+Local AI lead questions use a separate constrained schema with a review-before-
+calculation proposal. The original opportunity benchmark prompt/schema remain
+unchanged. Lead AI routing is experimental; domain detection is lexical, not a
+complete intent classifier. Named owners, conversion-event dates, arbitrary
+dates, cross-domain calculations and paid-provider lead routing are not supported.
+The source vocabulary for local AI is the three synthetic seed sources; structured
+filters reflect the actual snapshot. No financial result is shown until approval
+except predefined questions or explicit structured queries. No new CRM writes.

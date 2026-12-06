@@ -10,6 +10,7 @@ import webbrowser
 
 from .grounded_query import Analyst, METRICS, QUESTIONS
 from .local_router import MODELS
+from .lead_workspace import CommercialWorkspace, LeadAnalyst, LEAD_METRICS, LEAD_FIELDS, LEAD_QUESTIONS
 
 MAX_BODY = 8192
 
@@ -21,6 +22,8 @@ def dispatch(analyst, body, router=None):
         question = body["question"].strip()
         if not question or len(question) > 1000:
             raise ValueError("Question must contain 1–1000 characters")
+        if isinstance(analyst, CommercialWorkspace):
+            return analyst.route_question(question, router)
         return analyst.ask(question) if router is None else router.propose(analyst, question)
     if set(body) == {"query"}:
         return {**analyst.query(body["query"]), "interpreter":"Explicit structured query", "routing_path":"structured"}
@@ -31,6 +34,10 @@ def render_page(analyst, token, ai_enabled=False, local_enabled=False):
     config = {"as_of": analyst.day.isoformat(), "currency": analyst.currency,
               "token": token, "ai_enabled": ai_enabled, "local_enabled": local_enabled, "questions": [q.capitalize()+"?" for q in QUESTIONS if "prioritize" not in q],
               "metrics": list(METRICS), "filters": analyst.allowed}
+    if isinstance(analyst, CommercialWorkspace):
+        config.update(metrics=analyst.metrics, lead_as_of=analyst.leads.day.isoformat(),
+                      lead_metrics=list(LEAD_METRICS), lead_fields=list(LEAD_FIELDS))
+        config["questions"] += [q.capitalize()+"?" for q in LEAD_QUESTIONS]
     raw = json.dumps(config, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return HTML.replace("__CONFIG__", raw, 1)
 
@@ -101,6 +108,7 @@ def make_server(analyst, port=8765, router=None):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("snapshot", type=Path)
+    p.add_argument("--lead-snapshot",type=Path,help="Optional verified synthetic Lead snapshot")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--open", action="store_true", help="Open the local browser")
     modes = p.add_mutually_exclusive_group()
@@ -110,6 +118,9 @@ def main():
     args = p.parse_args()
     try:
         analyst = Analyst.from_snapshot(args.snapshot)
+        if args.lead_snapshot:
+            analyst = CommercialWorkspace(analyst, LeadAnalyst.from_snapshot(args.lead_snapshot))
+            print("Verified Lead snapshot:", analyst.leads.day.isoformat(), "(GST)", flush=True)
         router = None
         if args.local_ai:
             from .local_router import LocalRouter
@@ -159,7 +170,8 @@ h2{font-size:18px;margin:0 0 10px}.prompts{display:flex;flex-wrap:wrap;gap:8px}b
 const cfg=JSON.parse(document.getElementById("config").textContent);
 const el=id=>document.getElementById(id);
 function add(parent,tag,value,cls){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;parent.appendChild(n);return n}
-el("source").textContent="Snapshot "+cfg.as_of+" (GST) · "+cfg.currency+" · Synthetic data";
+el("source").textContent="Opportunity snapshot "+cfg.as_of+" (GST) · "+cfg.currency+" · Synthetic data"+(cfg.lead_as_of?" | Lead snapshot "+cfg.lead_as_of+" (GST) · separate cohort":"");
+const isLead=m=>(cfg.lead_metrics||[]).includes(m);
 if(cfg.local_enabled)el("modeNotice").textContent="Local AI interpretation enabled. Questions go to Ollama on this computer. AI suggestions require your review before calculation. No paid API fallback. No contextual memory yet.";
 else if(cfg.ai_enabled)el("modeNotice").textContent="AI-assisted interpretation enabled. Non-predefined question text is sent to OpenAI. Use synthetic questions only; no confidential content. Calculations and records stay local. AI suggestions require your review before calculation. No contextual memory yet. API charges may apply.";
 const label=v=>v.replaceAll("_"," ");
@@ -167,11 +179,11 @@ for(const q of cfg.questions){const b=add(el("prompts"),"button",q);b.type="butt
 const selects={};
 function select(key,values,optional){const box=add(el("filters"),"div");const l=add(box,"label",label(key));l.htmlFor="f_"+key;const s=add(box,"select");s.id="f_"+key;selects[key]=s;if(optional)add(s,"option","Any").value="";for(const v of values)add(s,"option",label(v)).value=v}
 select("metric",cfg.metrics,false);for(const [key,values] of Object.entries(cfg.filters))select(key,values,true);
-function sync(){const m=selects.metric.value;for(const [key,s] of Object.entries(selects)){if(key==="metric")continue;s.disabled=m==="duplicate_screen"||(["priority","flag"].includes(key)&&m!=="review_queue");if(s.disabled)s.value=""}}
+function sync(){const m=selects.metric.value;for(const [key,s] of Object.entries(selects)){if(key==="metric")continue;s.disabled=isLead(m)?!(cfg.lead_fields||[]).includes(key):(cfg.lead_fields||[]).includes(key)||m==="duplicate_screen"||(["priority","flag"].includes(key)&&m!=="review_queue");s.parentElement.hidden=s.disabled;if(s.disabled)s.value=""}}
 selects.metric.addEventListener("change",sync);sync();
 let busy=false;
 function setBusy(value){busy=value;for(const b of document.querySelectorAll("button"))b.disabled=value}
-const metricLabels={open_pipeline:"Unweighted open deal value",weighted_pipeline:"CRM-probability-weighted open deal value (not predicted revenue)",review_queue:"Unique flagged open opportunities",duplicate_screen:"Full-snapshot duplicate candidate screening"};
+const metricLabels={lead_count:"All leads in creation cohort",lead_conversion:"Converted leads / all leads",lead_to_opportunity:"Opportunity-linked leads / all leads",open_pipeline:"Unweighted open deal value",weighted_pipeline:"CRM-probability-weighted open deal value (not predicted revenue)",review_queue:"Unique flagged open opportunities",duplicate_screen:"Full-snapshot duplicate candidate screening"};
 const periodLabels={all:"All close dates",current_month_remaining:"Remaining calendar month (including snapshot date; excludes overdue)",next_calendar_month:"Next calendar month",next_90_days:"Snapshot date through day 89",past_due:"Before snapshot date"};
 const scopeLabels={market:"Billing country (not sales territory)",forecast_category:"Forecast category",opportunity_type:"Opportunity type",owner_id:"Owner ID",period:"Close-date period",priority:"Review priority",flag:"Review flag"};
 function showProposal(turn,question,r){
@@ -180,14 +192,16 @@ function showProposal(turn,question,r){
  add(box,"p","This is an AI suggestion, not a verified answer. If any requested condition is missing or wrong, do not run it.");
  const tbl=add(box,"table");
  const fields=[["Metric",metricLabels[r.query.metric]||label(r.query.metric)]];
- for(const [key,name] of Object.entries(scopeLabels)){
+ const leadLabels={lead_country:"Lead country (not sales territory)",lead_source:"Lead source",lead_owner_id:"Lead owner ID",lead_period:"Creation-date cohort (GST)",lead_group_by:"Breakdown"};
+ const leadPeriods={all:"All creation dates through capture",this_month:"This calendar month through capture",last_month:"Previous calendar month"};
+ for(const [key,name] of Object.entries(isLead(r.query.metric)?leadLabels:scopeLabels)){
    if(r.query.metric==="duplicate_screen"||(["priority","flag"].includes(key)&&r.query.metric!=="review_queue"))continue;
-   const value=key==="period"?(periodLabels[r.query[key]||"all"]||r.query[key]):(r.query[key]||"Any — no filter");
+   const value=key==="lead_period"?leadPeriods[r.query[key]||"all"]:key==="period"?(periodLabels[r.query[key]||"all"]||r.query[key]):(r.query[key]||"Any — no filter");
    fields.push([name,value]);
  }
  for(const [name,value] of fields){const tr=add(tbl,"tr");add(tr,"th",name);add(tr,"td",value)}
  if(r.query.metric==="duplicate_screen")add(box,"p","All markets and all open opportunities; no filters.");
- add(box,"p","Snapshot: "+r.as_of+" (GST) · "+cfg.currency+" · Synthetic data");
+ add(box,"p","Snapshot: "+r.as_of+" (GST) · "+(r.currency||"Lead counts and percentages")+" · Synthetic data");
  const actions=add(box,"div",undefined,"prompts");
  const approve=add(actions,"button","Confirm and calculate","primary");approve.type="button";
  const reject=add(actions,"button","Reject suggestion");reject.type="button";
@@ -199,7 +213,9 @@ function show(question,r){const turn=add(el("turns"),"article",undefined,"turn")
  if(r.interpreter)add(turn,"p","Interpretation: "+r.interpreter,"muted");
  if(r.status==="confirmation_required"){showProposal(turn,question,r);return;}
  if(r.query){const q=add(turn,"details");add(q,"summary","Query scope");add(q,"pre",JSON.stringify(r.query,null,2))}
- if(r.metrics){const m=add(turn,"details");add(m,"summary","Calculated metrics (minor units: 100 = 1 currency unit)");add(m,"pre",JSON.stringify(r.metrics,null,2))}
+ if(r.metrics){const m=add(turn,"details");add(m,"summary",r.currency?"Calculated metrics (minor units: 100 = 1 currency unit)":"Calculated lead metrics");add(m,"pre",JSON.stringify(r.metrics,null,2))}
+ if(r.cohort_scope){const scope=add(turn,"details");add(scope,"summary","Actual creation cohort");add(scope,"pre",JSON.stringify(r.cohort_scope,null,2))}
+ if(r.breakdown){const table=add(turn,"table");const head=add(table,"tr");for(const col of ["Group","Leads","Converted","Conversion %","Lead-to-opportunity %"])add(head,"th",col);for(const [name,g] of Object.entries(r.breakdown)){const tr=add(table,"tr");for(const val of [name,g.leads,g.converted_leads,g.lead_conversion_pct??"Unavailable",g.lead_to_opportunity_pct??"Unavailable"])add(tr,"td",String(val))}}
  const det=add(turn,"details");add(det,"summary","View supporting evidence · "+r.evidence.length+" entries");
  if(!r.evidence.length)add(det,"p","No evidence entries returned.");
  else{const table=add(add(det,"div",undefined,"tablewrap"),"table");const keys=[...new Set(r.evidence.flatMap(row=>Object.keys(row)))];const head=add(add(table,"thead"),"tr");for(const k of keys)add(head,"th",label(k));const body=add(table,"tbody");for(const row of r.evidence){const tr=add(body,"tr");for(const k of keys){const v=row[k];add(tr,"td",v===undefined||v===null?"—":Array.isArray(v)?v.join("; "):String(v))}}}
