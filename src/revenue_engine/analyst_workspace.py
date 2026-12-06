@@ -17,6 +17,7 @@ from .multi_query import propose as propose_plan, execute as execute_plan, is_mu
 from .local_router import MODELS
 from .analytical_comparison import compare, config as comparison_config
 from .comparison_router import comparison_question, propose_comparison
+from .country_ranking import ranking_question, propose as propose_ranking, execute as execute_ranking
 from .conversation_scope import is_followup, propose_followup
 from .lead_workspace import CommercialWorkspace, LeadAnalyst, LEAD_METRICS, LEAD_FIELDS, LEAD_QUESTIONS
 
@@ -35,6 +36,8 @@ def dispatch(analyst, body, router=None, history=None):
             return history_answer(opp, history)
         if is_followup(question):
             return propose_followup(analyst, question, body.get("context", []))
+        if ranking_question(question):
+            return propose_ranking(analyst,question)
         if is_multi_question(question):
             # Never silently fall through to a single-operation result.
             return propose_plan(analyst,question,router)
@@ -47,6 +50,8 @@ def dispatch(analyst, body, router=None, history=None):
         return propose_plan(analyst,body["plan_question"],router)
     if set(body) == {"plan"}:
         return execute_plan(analyst,body["plan"])
+    if set(body) == {"ranking"}:
+        return execute_ranking(analyst,body["ranking"])
     if set(body) == {"comparison"}:
         return {**compare(analyst,body["comparison"]),"interpreter":"Explicit structured comparison","routing_path":"structured_comparison"}
     if set(body) == {"query"}:
@@ -320,6 +325,17 @@ function showProposal(turn,question,r){
  const box=add(turn,"div",undefined,"notice");
  add(box,"h2","Review before calculation");
  add(box,"p","Check that the metric, groups and filters match your question. No figures have been calculated yet.");
+ if(r.query.ranking){
+   const q=r.query.ranking;
+   const tbl=add(box,"table");
+   for(const [k,v] of [["Metric",metricLabels[q.metric]||label(q.metric)],["Country scope",r.ranking_scope.values.join(", ")],["Country definition",isLead(q.metric)?"Lead country":"Billing country"],["Order",q.direction==="ascending"?"Lowest to highest":"Highest to lowest"],["Dates",isLead(q.metric)?"All captured creation dates":"All close dates"]]){const tr=add(tbl,"tr");add(tr,"th",k);add(tr,"td",v)}
+   const actions=add(box,"div",undefined,"prompts");pendingReview=actions;
+   const approve=add(actions,"button","Confirm ranking","primary");approve.type="button";
+   const reject=add(actions,"button","Reject ranking");reject.type="button";
+   approve.addEventListener("click",()=>{if(busy||pendingReview!==actions)return;actions.remove();finishReview();add(box,"p","Scope submitted by user.");ask({ranking:q},"Confirmed ranking for: "+question)});
+   reject.addEventListener("click",()=>{if(busy||pendingReview!==actions)return;actions.remove();finishReview();updateContext(null);add(box,"p","Rejected. No calculation run.");el("status").textContent="Ready."});
+   return;
+ }
  if(r.query.plan){
    for(const [i,q] of r.query.plan.entries()){
      add(box,"h2","Operation "+(i+1)+" · "+(metricLabels[q.metric]||label(q.metric)));
@@ -385,6 +401,14 @@ function show(question,r,parent=el("turns")){const turn=add(parent,"article",und
  if(r.results){for(const [i,result] of r.results.entries())show("Operation "+(i+1)+" · "+label(result.query.metric),result,turn);for(const note of r.limitations)add(turn,"p",note,"muted");return;}
  if(r.query){const q=add(turn,"details");add(q,"summary","Query scope");add(q,"pre",JSON.stringify(r.query,null,2))}
  if(r.metrics){const m=add(turn,"details");add(m,"summary",r.currency?"Calculated metrics (minor units: 100 = 1 currency unit)":"Calculated lead metrics");add(m,"pre",JSON.stringify(r.metrics,null,2))}
+ if(r.ranking){
+   const g=r.ranking;const tbl=add(turn,"table");const head=add(tbl,"tr");for(const k of ["Rank","Country","Value",isLead(g.metric)?"Leads":"Opportunities"])add(head,"th",k);
+   for(const item of g.groups){const tr=add(tbl,"tr");for(const v of [item.rank??"Unranked",item.group,item.value,item.count])add(tr,"td",String(v))}
+   const fig=add(turn,"figure",undefined,"compare-visual");add(fig,"h3","Country ranking · "+label(g.metric));
+   const vals=g.groups.map(x=>x.raw_value===null?null:Number(x.raw_value));const max=g.unit==="percentage_points"?100:Math.max(0,...vals.filter(v=>v!==null));
+   for(const [i,item] of g.groups.entries()){const row=add(fig,"div",undefined,"chart-row");const heading=add(row,"div",undefined,"chart-label");add(heading,"span",item.group);add(heading,"strong",item.value);if(vals[i]!==null){const track=add(row,"div",undefined,"chart-track");track.setAttribute("aria-hidden","true");const fill=add(track,"div",undefined,"chart-fill");fill.style.width=(max?vals[i]/max*100:0)+"%"}}
+   add(fig,"figcaption",g.unit==="percentage_points"?"Scale: 0–100%.":"Zero-based scale; largest available value fills the bar.","chart-caption");
+ }
  if(r.comparison){showComparisonChart(turn,r.comparison);const table=add(turn,"table");const head=add(table,"tr");for(const col of ["Group","Value","Difference from baseline"])add(head,"th",col);for(const g of r.comparison.groups){const tr=add(table,"tr");for(const val of [g.group,g.value,g.difference_from_first])add(tr,"td",val)}const d=add(turn,"details");add(d,"summary","Full metrics by group");add(d,"pre",JSON.stringify(r.comparison.groups,null,2))}
  if(r.history){const h=r.history;add(turn,"h2","Pipeline movement · "+h.previous_date+" to "+h.current_date);add(turn,"p",h.days+" days between captures; not necessarily a calendar week.","muted");const table=add(turn,"table");const head=add(table,"tr");for(const col of ["Movement","Opportunities","Change"])add(head,"th",col);for(const item of h.rows){const tr=add(table,"tr");for(const v of [item.label,item.count,item.change])add(tr,"td",String(v))}if(h.review_change){const risk=h.review_change;add(turn,"h2","High-priority review movement");add(turn,"p",risk.summary,"answer");add(turn,"p",risk.limitation,"muted");const detail=add(turn,"details");add(detail,"summary","Review movement evidence · "+risk.evidence.length+" changed records");if(!risk.evidence.length)add(detail,"p","No high-priority membership, amount or flag changes observed.");else{const tbl=add(add(detail,"div",undefined,"tablewrap"),"table");const header=add(tbl,"tr");for(const col of ["Opportunity ID","Transition","Previous priority","Current priority","Previous flags","Current flags","Affected value change (minor units)"])add(header,"th",col);for(const row of risk.evidence){const tr=add(tbl,"tr");for(const v of [row.opportunity_id,label(row.transition),label(row.previous_priority),label(row.current_priority),row.previous_flags===null?"Not available":row.previous_flags.map(label).join("; ")||"None",row.current_flags===null?"Not available":row.current_flags.map(label).join("; ")||"None",String(row.delta_minor_units)])add(tr,"td",v)}const raw=add(detail,"details");add(raw,"summary","Full review movement records");add(raw,"pre",JSON.stringify(risk.evidence,null,2));}}else add(turn,"p","Review movement unavailable: earlier advanced fields were not captured.","muted");const brief=add(turn,"details");add(brief,"summary","Leadership briefing and review actions");add(brief,"pre",h.brief);const extra=add(turn,"details");add(extra,"summary","Forecast cohort, date changes and observed closure evidence");add(extra,"pre",JSON.stringify({forecast_evidence:h.forecast_evidence,close_date_pushes:h.close_date_pushes,observed_closures:h.observed_closures},null,2));}
  if(r.cohort_scope){const scope=add(turn,"details");add(scope,"summary","Actual creation cohort");add(scope,"pre",JSON.stringify(r.cohort_scope,null,2))}

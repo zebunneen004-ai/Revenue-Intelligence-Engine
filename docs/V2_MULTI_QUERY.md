@@ -50,3 +50,8 @@ Lead-only plan headers use lead capture dates; mixed headers display both
 dates rather than implying a shared capture. Plan review uses readable filter
 tables instead of raw JSON. No joins or new calculations are enabled.
 Live retest of mixed filtered requests remains pending.
+
+Operator retest at 7996a6e: all four requested plans succeeded, including
+mixed UAE and Saudi country scopes, lead-only and mixed headers. Eight
+distinct metric values matched prior reference calculations. This is a
+small live acceptance round, not a general model accuracy estimate.
