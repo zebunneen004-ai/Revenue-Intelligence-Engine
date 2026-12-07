@@ -335,3 +335,27 @@ not a general graph planner: filters, derived ratios, more steps,
 ambiguous target binding and unsupported phrasing remain outside
 the route. Experimental compound planner and its benchmarks remain
 unchanged. Live and CI validation pending.
+
+## Dependent natural-language acceptance (546f71a)
+
+CI: 446 tests passed, V1 release audit passed. All three reviewed
+operator queries preserved the dependency: highest weighted -> Kuwait
+USD 1,841,400 -> lead conversion 7/20 = 35%; lowest conversion -> Oman
+4/20 = 20% -> weighted USD 1,425,175; lowest open -> Qatar USD 1,392,500
+-> 20 leads. Lead country counts reconcile to 120 and conversion
+counts to 45. Individual group totals still require independent raw
+record verification; these are synthetic browser acceptance checks.
+
+## Consolidated Sales Overview prototype
+
+New local CLI produces Markdown and full JSON query evidence in a new
+operator-selected directory. Uses existing verified current opportunity
+capture, optional comparable earlier opportunity capture and optional
+lead capture. Includes executive KPIs, remaining-month/next-90-day
+Commit and Best Case, overdue and near-term pipeline, country/owner
+breakdowns, lead conversion, historical endpoint movement and review
+change where available. Missing activity, opportunity creation, sales
+targets, booked revenue, employer scope and stage history explicitly
+unavailable. All captured open types, not company New Business. No AI
+or network calls, no CRM changes. Scope dates and rounding limitations
+disclosed. Automated and operator acceptance pending.
