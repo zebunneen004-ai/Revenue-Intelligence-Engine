@@ -241,3 +241,22 @@ zero denominator produces unavailable. Rounded half up from reported
 minor-unit numerator. Evidence is tagged by source and date. No AI
 routing changes; structured capability must be independently checked
 before natural-language integration. CI/live validation pending.
+
+## Derived metric first browser acceptance (e2a896e)
+
+Operator browser results on the existing synthetic captures: average
+open deal USD 86,114.71 (170 opportunities), open pipeline per captured
+lead USD 121,995.83 and weighted pipeline per captured lead USD 57,411.46
+(170 opportunities and 120 leads; 290 evidence entries each).
+All three match arithmetic on the previously reconciled overall aggregates.
+UAE average USD 77,888.89 / 18 opportunities was also observed, but its
+underlying country total is not yet independently reconciled. Saudi Arabia
+per-lead acceptance remains outstanding.
+
+CI at e2a896e: 401 passed, four failures in existing lead workspace,
+comparison and context page tests because the new panel assumed a
+market contract existed on the opportunity fixture. The correction
+suppresses derived configuration where the opportunity query contract is
+absent and hides the empty panel; it also corrects the displayed singular
+unit from "opportunitie" to "opportunity". No formula changes. Prior failed
+CI is retained as evidence; new CI verification pending.

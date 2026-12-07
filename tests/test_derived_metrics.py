@@ -11,6 +11,7 @@ def test_average_open_deal():
     assert r["metrics"]["denominator_count"]==2
     assert r["metrics"]["ratio_minor_units"]==15001
     assert len(r["evidence"])==2
+    assert r["answer"].endswith("per opportunity.")
 
 def test_cross_snapshot_country_ratio():
     a=workspace()
@@ -41,3 +42,14 @@ def test_no_lead_snapshot_and_rounding():
         execute(fixture(),{"metric":"open_pipeline_per_lead"})
     assert rounded_ratio(-5,2)==-3 and rounded_ratio(5,2)==3
     assert "derivedForm" in render_page(workspace(),"test")
+
+
+def test_missing_opportunity_contract_preserves_lead_workspace():
+    from test_analytical_comparison import workspace as lead_only_workspace
+    from revenue_engine.derived_metrics import config
+    a=lead_only_workspace()
+    assert config(a)=={}
+    page=render_page(a,"test")
+    assert '"derived": {}' in page
+    with pytest.raises(ValueError):
+        execute(a,{"metric":"average_open_deal"})
