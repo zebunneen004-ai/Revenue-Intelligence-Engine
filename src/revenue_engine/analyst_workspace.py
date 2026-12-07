@@ -20,6 +20,7 @@ from .comparison_router import comparison_question, propose_comparison
 from .country_ranking import ranking_question, propose as propose_ranking, execute as execute_ranking
 from .composite_plan import propose as propose_composite, execute as execute_composite, is_composite_question
 from .tool_planner import propose as propose_tool_plan
+from .advanced_query_router import is_advanced_question, propose as propose_advanced
 from .conversation_scope import is_followup, propose_followup
 from .lead_workspace import CommercialWorkspace, LeadAnalyst, LEAD_METRICS, LEAD_FIELDS, LEAD_QUESTIONS
 
@@ -33,6 +34,8 @@ def dispatch(analyst, body, router=None, history=None):
         question = body["question"].strip()
         if not question or len(question) > 1000:
             raise ValueError("Question must contain 1–1000 characters")
+        if is_advanced_question(question):
+            return propose_advanced(analyst,question,router)
         if is_composite_question(question):
             return propose_composite(analyst,question,router)
         if is_history_question(question):
@@ -55,6 +58,8 @@ def dispatch(analyst, body, router=None, history=None):
     if set(body) == {"tool_question"}:
         return propose_tool_plan(analyst,body["tool_question"],router)
     if set(body) == {"plan_question"}:
+        if is_advanced_question(body["plan_question"]):
+            return propose_advanced(analyst,body["plan_question"],router)
         return propose_plan(analyst,body["plan_question"],router)
     if set(body) == {"plan"}:
         return execute_plan(analyst,body["plan"])
@@ -398,7 +403,7 @@ function showProposal(turn,question,r){
  if(c){fields.push(["Compare by",leadLabels[c.dimension]||scopeLabels[c.dimension]||label(c.dimension)],["Groups in order",c.values.join(" → ")],["Baseline",c.values[0]],["Date scope",isLead(metric)?(leadPeriods[c.filters.lead_period||"all"]||c.filters.lead_period):(periodLabels[c.filters.period||"all"]||c.filters.period)],["Common filters",Object.entries(c.filters).filter(([k])=>!["period","lead_period"].includes(k)).map(([k,v])=>(leadLabels[k]||scopeLabels[k]||label(k))+" = "+v).join(" · ")||"None — all other available records"])}
  else for(const [key,name] of Object.entries(isLead(r.query.metric)?leadLabels:scopeLabels)){
    if(r.query.metric==="duplicate_screen"||(["priority","flag"].includes(key)&&r.query.metric!=="review_queue"))continue;
-   const value=key==="lead_period"?leadPeriods[r.query[key]||"all"]:key==="period"?(periodLabels[r.query[key]||"all"]||r.query[key]):(r.query[key]||"Any — no filter");
+   const value=key==="lead_period"?leadPeriods[r.query[key]||"all"]:key==="period"?(periodLabels[r.query[key]||"all"]||r.query[key]):(key==="probability_operator"?(opLabels[r.query[key]]||"Any — no filter"):(r.query[key]||"Any — no filter"));
    fields.push([name,value]);
  }
  for(const [name,value] of fields){const tr=add(tbl,"tr");add(tr,"th",name);add(tr,"td",value)}
