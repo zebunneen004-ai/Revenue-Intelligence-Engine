@@ -165,3 +165,32 @@ No change to the natural-language model schemas or the tool planner's
 limited scope; historical benchmark cases remain defined for that planner.
 No new Salesforce capture, CRM writes or external data processing.
 Automated and operator browser validation pending at implementation.
+
+## Structured advanced filter live acceptance (5d51df2)
+
+GitHub CI: 370 tests passed, V1 release audit passed. Operator browser
+tests and a separate CSV/advanced_fields JSON Decimal calculation on
+the December 7 synthetic opportunity capture reconciled exactly:
+170 open / USD 14,639,500; weighted USD 6,889,375; probability >80%
+31 / USD 2,366,500; probability <50% and next step present 21 /
+USD 1,492,500 open and USD 194,400 weighted; probability >=50% and
+next step present 46 / USD 2,768,825 weighted; all recorded next
+steps 67 / USD 2,963,225 weighted. No source rows committed.
+These are checks on saved synthetic data, not production validation.
+
+## Advanced scalar natural-language route
+
+Normal Ask recognizes an explicit pipeline metric plus numerical
+probability or next-step scope before other routing paths. A dedicated
+local schema supports a single open/weighted pipeline total, optional
+billing country and forecast category, one numerical probability
+comparison and/or next-step presence. An independent conservative
+scope recognizer checks all recognized filters and rejects residual
+unrepresented wording; the model proposal must agree exactly before
+human confirmation. No calculation at proposal time. No fallback to
+cloud or to an unfiltered query. Date periods, additional constraints,
+multiple metrics, ranges and dependent calculations remain outside
+this natural-language route. Structured filters still support date
+periods. This deliberately bounded recognizer is not unrestricted
+language understanding; no new live model results claimed. The
+experimental compound tool planner and frozen benchmarks are unchanged.
