@@ -359,3 +359,19 @@ targets, booked revenue, employer scope and stage history explicitly
 unavailable. All captured open types, not company New Business. No AI
 or network calls, no CRM changes. Scope dates and rounding limitations
 disclosed. Automated and operator acceptance pending.
+
+## Sales Overview first operator acceptance (00ce9e9)
+
+CI: 450 tests passed, V1 audit successful. Operator generated Markdown
+and JSON successfully from Dec 7 opportunity / Dec 6 lead captures and
+Dec 2 comparison. Report reproduces established overall metrics,
+remaining month and overdue figures, forecast categories, six countries,
+and lead totals. Next 90 days open USD 11,098,500 (123); missing next step
+USD 9,152,000 (103); high-priority review increased USD 138,500 with
+unchanged overall open pipeline. All opportunities share one owner ID,
+so no meaningful representative comparison. Output now includes
+fixed-month Commit/Best Case bridge and observed slips/closure counts.
+A separate standard-library audit independently reconstructs current
+aggregate fields from manifest-checked CSV/JSON records; it does not
+audit historical movement, narrative, or per-record evidence. New
+workflow and live independent audit pending.
