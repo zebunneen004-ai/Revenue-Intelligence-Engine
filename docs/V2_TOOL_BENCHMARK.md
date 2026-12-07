@@ -283,3 +283,28 @@ rankings, comparisons and dependencies are declined rather than partly
 answered. This bounded vocabulary is not arbitrary arithmetic or
 unrestricted natural-language understanding. No change to the compound
 planner or its benchmarks. Live tests and CI pending.
+
+## Derived natural-language live acceptance (57a7736)
+
+CI: 423 tests passed, V1 release audit successful. All three reviewed
+browser queries matched independently established references: Saudi
+weighted pipeline per captured lead USD 76,017.50 (40 opportunity and
+20 lead evidence entries); UAE average open deal USD 77,888.89 (18
+opportunities); overall open pipeline per captured lead USD 121,995.83
+(170 opportunities and 120 leads). These are bounded synthetic
+acceptance checks, not an unseen accuracy estimate.
+
+## Dependent structured country analysis
+
+New explicit read-only structured operation selects the unique first
+country by ascending or descending ranking of one of the five existing
+scalar metrics, then calculates a different metric for that country.
+All captured dates, separate source dates, existing ranking evidence
+and target evidence retained as two child results. A tie, unavailable
+ranking value or unobserved target country blocks the target calculation;
+a missing target value is unavailable rather than zero. The observed
+country universe is determined by the selection dataset, not silently
+intersected with the target dataset. No AI routing, derived-ratio
+ranking, arbitrary multi-step graphs, date scopes or record changes.
+Browser controls and automated test cases added; CI/live validation
+pending.
