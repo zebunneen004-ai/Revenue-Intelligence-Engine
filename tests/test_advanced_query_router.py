@@ -74,3 +74,37 @@ def test_no_external_fallback():
     r=propose(fixture(),"Show open pipeline with probability above 50%.",router)
     assert r["status"]=="unavailable" and r["plan_diagnostic"]=="local_ai_disabled"
     router._transport.assert_not_called()
+
+
+@pytest.mark.parametrize("first",[
+    {"decision":"unavailable","query":{}},
+    {"decision":"query","query":{"metric":"open_pipeline","probability_operator":"gte","probability_threshold":"40"}},
+    {"decision":"query","query":{"metric":"open_pipeline","probability_operator":"gt","probability_threshold":40}},
+])
+def test_one_bounded_correction_for_advanced_scalar(first):
+    a=fixture()
+    a.query=Mock()
+    expected={"metric":"open_pipeline","probability_operator":"gt","probability_threshold":"40"}
+    transport=Mock(side_effect=[first,{"decision":"query","query":expected}])
+    r=dispatch(a,{"question":"Show open pipeline with probability greater than 40%."},LocalRouter(transport=transport))
+    assert r["status"]=="confirmation_required" and r["query"]==expected
+    assert r["model_attempts"]==2 and r["initial_plan_diagnostic"]
+    assert transport.call_args_list[0].args==transport.call_args_list[1].args
+    assert transport.call_args_list[0].kwargs["instructions"]!=transport.call_args_list[1].kwargs["instructions"]
+    a.query.assert_not_called()
+
+def test_advanced_retry_cannot_bypass_scope_validation():
+    a=fixture()
+    a.query=Mock()
+    transport=Mock(return_value={"decision":"query","query":{"metric":"open_pipeline"}})
+    r=dispatch(a,{"question":"Show open pipeline with probability greater than 40%."},LocalRouter(transport=transport))
+    assert r["status"]=="unavailable" and r["model_attempts"]==2
+    assert r["plan_diagnostic"]=="advanced_scope_mismatch"
+    assert transport.call_count==2
+    a.query.assert_not_called()
+
+def test_advanced_transport_failure_is_not_retried():
+    transport=Mock(side_effect=OSError("offline"))
+    r=dispatch(fixture(),{"question":"Show open pipeline with probability greater than 40%."},LocalRouter(transport=transport))
+    assert r["status"]=="unavailable" and r["plan_diagnostic"]=="advanced_model_response"
+    assert transport.call_count==1

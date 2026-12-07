@@ -194,3 +194,24 @@ this natural-language route. Structured filters still support date
 periods. This deliberately bounded recognizer is not unrestricted
 language understanding; no new live model results claimed. The
 experimental compound tool planner and frozen benchmarks are unchanged.
+
+## Advanced scalar first live run (9170d67)
+
+CI: 392 tests passed, V1 release audit successful. Operator browser
+acceptance on the same synthetic capture: 2/3 correct proposed scopes,
+one model-stage decline for open pipeline probability >80%. The old
+generic failure message does not identify the exact model failure.
+Weighted probability >=50% with a recorded next step reconciled to
+46 opportunities / USD 2,768,825. Saudi Arabia weighted probability
+>=65% with a recorded next step returned 6 / USD 462,600; independent
+row-level monetary reconciliation pending. The numerical engine had
+already independently reconciled the >80% total, so this is not evidence
+of a calculation defect.
+
+Allow one bounded model correction for a declined, malformed or mismatched
+advanced scalar proposal, using categorical feedback only. Validate the
+same independently recognized scope again, require explicit confirmation,
+and do not retry a transport/response failure. Record attempt count and
+categorical diagnostic in the response; no raw model payload or data is
+logged. The existing scope recognizer and structured query calculation
+are unchanged. New live results and CI verification pending.
