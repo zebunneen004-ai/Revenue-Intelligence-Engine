@@ -260,3 +260,26 @@ suppresses derived configuration where the opportunity query contract is
 absent and hides the empty panel; it also corrects the displayed singular
 unit from "opportunitie" to "opportunity". No formula changes. Prior failed
 CI is retained as evidence; new CI verification pending.
+
+## Country-level numerical reconciliation (e003a93)
+
+CI repair confirmed: 406 tests passed, V1 release audit successful.
+Operator independent CSV/JSON arithmetic confirmed UAE open 18 /
+USD 1,402,000 / average USD 77,888.89; Qatar probability <35% 6 /
+USD 545,000; Saudi Arabia probability >=65% with next step present
+6 / USD 462,600 weighted. Saudi Arabia reference derived ratio:
+USD 1,520,350 weighted / 20 captured leads = USD 76,017.50.
+The latter is an independent reference, not yet a browser acceptance.
+
+## Derived scalar natural-language planning
+
+Normal Ask now routes recognized derived expressions to a separate local
+schema, with exact agreement against an independently recognized metric
+and country and one bounded correction for a rejected proposal. The
+browser discloses formula, country, and source dates before confirmation.
+No calculations during proposal. The structured endpoint remains the
+execution path. Unknown scope and extra filters, date restrictions,
+rankings, comparisons and dependencies are declined rather than partly
+answered. This bounded vocabulary is not arbitrary arithmetic or
+unrestricted natural-language understanding. No change to the compound
+planner or its benchmarks. Live tests and CI pending.
