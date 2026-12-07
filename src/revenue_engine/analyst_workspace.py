@@ -11,6 +11,7 @@ import webbrowser
 from .grounded_query import Analyst, METRICS, QUESTIONS
 from .derived_metrics import config as derived_config, execute as execute_derived
 from .dependent_analysis import config as dependent_config, execute as execute_dependent
+from .dependent_query_router import is_dependent_question, propose as propose_dependent
 from .derived_query_router import is_derived_question, propose as propose_derived
 from .commercial_brief import money, load_commercial
 from .historical_analyst import QUESTION as HISTORY_QUESTION, is_history_question, history_answer
@@ -37,6 +38,8 @@ def dispatch(analyst, body, router=None, history=None):
         question = body["question"].strip()
         if not question or len(question) > 1000:
             raise ValueError("Question must contain 1–1000 characters")
+        if is_dependent_question(question):
+            return propose_dependent(analyst,question,router)
         if is_derived_question(question):
             return propose_derived(analyst,question,router)
         if is_advanced_question(question):
@@ -67,6 +70,8 @@ def dispatch(analyst, body, router=None, history=None):
     if set(body) == {"tool_question"}:
         return propose_tool_plan(analyst,body["tool_question"],router)
     if set(body) == {"plan_question"}:
+        if is_dependent_question(body["plan_question"]):
+            return propose_dependent(analyst,body["plan_question"],router)
         if is_derived_question(body["plan_question"]):
             return propose_derived(analyst,body["plan_question"],router)
         if is_advanced_question(body["plan_question"]):
@@ -359,6 +364,18 @@ function showProposal(turn,question,r){
  const box=add(turn,"div",undefined,"notice");
  add(box,"h2","Review before calculation");
  add(box,"p","Check that the metric, groups and filters match your question. No figures have been calculated yet.");
+ if(r.query.dependent){
+   const q=r.query.dependent, scope=r.dependent_scope;
+   const tbl=add(box,"table");
+   for(const [k,v] of [["Step 1 · Selection metric",cfg.dependent[q.select_metric]],["Selection direction",q.direction==="ascending"?"Lowest":"Highest"],["Observed countries",scope.countries.join(", ")],["Step 2 · Target metric",cfg.dependent[q.target_metric]],["Target country","Unique first-ranked country from step 1"],["Dates","All captured dates"],["Sources",r.snapshot_label]]){const tr=add(tbl,"tr");add(tr,"th",k);add(tr,"td",v)}
+   add(box,"p","Country definitions: "+scope.selection_dimension+" → "+scope.target_dimension+". No target calculation if selection has a tie or unavailable value.","muted");
+   const actions=add(box,"div",undefined,"prompts");pendingReview=actions;
+   const approve=add(actions,"button","Confirm both steps","primary");approve.type="button";
+   const reject=add(actions,"button","Reject suggestion");reject.type="button";
+   approve.addEventListener("click",()=>{if(busy||pendingReview!==actions)return;actions.remove();finishReview();add(box,"p","Scope submitted by user.");ask({dependent:q},"Confirmed dependent scope for: "+question)});
+   reject.addEventListener("click",()=>{if(busy||pendingReview!==actions)return;actions.remove();finishReview();updateContext(null);add(box,"p","Rejected. No calculation run.");el("status").textContent="Ready."});
+   return;
+ }
  if(r.query.derived){
    const q=r.query.derived;
    const formulas={average_open_deal:"Open pipeline ÷ open opportunity count",open_pipeline_per_lead:"Open pipeline ÷ all captured leads",weighted_pipeline_per_lead:"CRM-weighted open pipeline ÷ all captured leads"};
