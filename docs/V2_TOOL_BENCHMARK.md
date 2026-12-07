@@ -308,3 +308,30 @@ intersected with the target dataset. No AI routing, derived-ratio
 ranking, arbitrary multi-step graphs, date scopes or record changes.
 Browser controls and automated test cases added; CI/live validation
 pending.
+
+## Dependent structured browser acceptance (155abc9)
+
+CI: 433 tests passed, V1 audit successful. Operator ran three valid
+combinations (different from the initial suggested tests): highest open
+pipeline -> Kuwait USD 3,932,500 -> weighted USD 1,841,400 (40 deals);
+highest weighted -> Kuwait -> open USD 3,932,500; lowest weighted ->
+Qatar USD 676,900 (16 deals) -> lead conversion 8/20 = 40%.
+All six reported country open and weighted totals add to the previously
+independently reconciled portfolio totals, USD 14,639,500 and
+USD 6,889,375 respectively, with 170 open records. Individual country
+ranking reconstruction from raw CSV/JSON and reverse cross-dataset
+selection acceptance remain pending.
+
+## Dependent natural-language planning
+
+Normal Ask recognizes bounded two-step country dependencies. The local
+model proposes a selector metric, direction and target metric; a
+full-match grammar independently checks explicitly bound scopes.
+A correction attempt is permitted but execution requires exact agreement
+and confirmation. The preview displays the observed country universe and
+both source dates without selecting a country or calculating values.
+The existing structured dependency executor is unchanged. This is
+not a general graph planner: filters, derived ratios, more steps,
+ambiguous target binding and unsupported phrasing remain outside
+the route. Experimental compound planner and its benchmarks remain
+unchanged. Live and CI validation pending.
