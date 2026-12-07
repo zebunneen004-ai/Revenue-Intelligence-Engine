@@ -215,3 +215,29 @@ and do not retry a transport/response failure. Record attempt count and
 categorical diagnostic in the response; no raw model payload or data is
 logged. The existing scope recognizer and structured query calculation
 are unchanged. New live results and CI verification pending.
+
+## Advanced scalar live regression (3b0f453)
+
+397 CI tests passed, V1 audit passed. Three operator browser tests all
+returned correct reviewed scopes: open probability >80% 31 / USD
+2,366,500 (previously independently reconciled); Qatar open probability
+<35% 6 / USD 545,000; weighted missing next step 103 / USD 3,926,150
+(reconciles by subtraction from independently checked complementary
+totals). Qatar and earlier Saudi Arabia 6 / USD 462,600 still require
+direct raw-record checks. No attempt counts were supplied for the live
+browser tests; cannot claim that the successful retry specifically
+caused the recovery.
+
+## Derived structured metrics
+
+Separate read-only endpoint and browser panel for average open deal
+value, open pipeline per captured lead and weighted pipeline per
+captured lead, overall or an observed country. Numerator and
+denominator are existing validated aggregates; no record-level join.
+Cross-dataset country scopes require the country observed in both
+datasets. Both capture dates are shown. Ratios are descriptive, not
+revenue attribution, and use all captured dates; missing numerator or
+zero denominator produces unavailable. Rounded half up from reported
+minor-unit numerator. Evidence is tagged by source and date. No AI
+routing changes; structured capability must be independently checked
+before natural-language integration. CI/live validation pending.
