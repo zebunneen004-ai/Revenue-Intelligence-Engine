@@ -10,9 +10,12 @@ SPECS={
 
 def config(analyst):
     opp=analyst.opportunities if isinstance(analyst,CommercialWorkspace) else analyst
+    # A missing opportunity contract is different from a verified empty market list.
+    if "market" not in opp.allowed or not callable(getattr(opp,"query",None)):
+        return {}
     markets=set(opp.allowed["market"])
     result={"average_open_deal":{"label":SPECS["average_open_deal"][0],"countries":sorted(markets)}}
-    if isinstance(analyst,CommercialWorkspace):
+    if isinstance(analyst,CommercialWorkspace) and "lead_country" in analyst.leads.allowed:
         common=markets & set(analyst.leads.allowed["lead_country"])
         for key in ("open_pipeline_per_lead","weighted_pipeline_per_lead"):
             result[key]={"label":SPECS[key][0],"countries":sorted(common)}
@@ -60,7 +63,8 @@ def execute(analyst,request):
         count=m["count"]
     value=rounded_ratio(amount,count) if amount is not None and count else None
     scope=country or "All captured countries"
-    answer=(f"{label} ({scope}): {money(value,opp.currency)} per {denom_kind[:-1]}."
+    unit="lead" if denom_kind=="leads" else "opportunity"
+    answer=(f"{label} ({scope}): {money(value,opp.currency)} per {unit}."
             if value is not None else f"{label} unavailable: missing numerator or zero denominator.")
     return {"source":"verified_synthetic_salesforce_snapshot","as_of":opp.day.isoformat(),
             "snapshot_label":"Opportunity "+dates["opportunity"]+" (GST)"+(" · Lead "+dates["lead"]+" (GST)" if "lead" in dates else ""),
