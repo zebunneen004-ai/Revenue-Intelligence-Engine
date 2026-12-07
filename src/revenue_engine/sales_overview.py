@@ -71,6 +71,7 @@ def build(analyst,history=None):
                 or m["closing_pipeline_cents"]!=opened["amount_minor_units"]):
             raise ValueError("Report history does not match current opportunity totals")
         movement=history_answer(opp,history)
+        movement["fixed_month_forecast"]={"month":history["target_month"],**history["commit_best_case"]}
     return {"schema_version":1,"source":"verified synthetic Salesforce captures",
             "opportunity_date":opp.day.isoformat(),"lead_date":lead_date,"currency":opp.currency,
             "open":opened,"weighted":weighted,"high_priority":risk,"missing_next_step":missing,
@@ -131,6 +132,10 @@ def render(report):
                       "| Movement | Records | Change |","|---|---:|---:|"])
         for m in h["rows"]:
             lines.append(f"| {m['label']} | {m['count']} | {m['change']} |")
+        forecast=r["history"]["fixed_month_forecast"]
+        lines.extend(["",f"Fixed-month Commit + Best Case ({forecast['month']}, including overdue close dates in that month): {cash(forecast['opening_minor_units'])} to {cash(forecast['closing_minor_units'])}; net {cash(forecast['delta_minor_units'])}.",
+                      f"Observed later close dates: {len(h['close_date_pushes'])}; of those, {sum(x['crossed_month'] for x in h['close_date_pushes'])} crossed a calendar month.",
+                      f"Observed open-to-won transitions: {sum(x['status']=='won' for x in h['observed_closures'])}; open-to-lost transitions: {sum(x['status']=='lost' for x in h['observed_closures'])}."])
         if h.get("review_change"):
             lines.extend(["",h["review_change"]["summary"],h["review_change"]["limitation"]])
         else:

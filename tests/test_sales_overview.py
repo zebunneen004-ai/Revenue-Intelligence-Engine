@@ -37,3 +37,17 @@ def test_mismatched_country_group_rejected():
     a.opportunities.allowed["market"]=["Qatar"]
     with pytest.raises(ValueError):
         build(a)
+
+
+def test_independent_aggregate_audit_and_tamper():
+    from revenue_engine.sales_overview_audit import audit
+    a=workspace()
+    report=build(a)
+    rows=[{**r,"close_date":r["close_date"].isoformat()} for r in a.opportunities.rows]
+    leads=[{**r,"is_converted":"true" if r["is_converted"] else "false","converted_opportunity_id":r["converted_opportunity_id"] or ""} for r in a.leads.rows]
+    m={"as_of":a.day.isoformat(),"currency":a.currency}
+    checks=audit(report,m,rows,a.opportunities.advanced,leads,a.leads.day.isoformat())
+    assert "market_weighted Oman" in checks
+    report["markets"]["Oman"]["amount_minor_units"]+=1
+    with pytest.raises(ValueError,match="Mismatch"):
+        audit(report,m,rows,a.opportunities.advanced,leads,a.leads.day.isoformat())
