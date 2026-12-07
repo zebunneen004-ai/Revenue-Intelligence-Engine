@@ -140,20 +140,46 @@ def propose(analyst,question,router,*,transport=None):
         return decline("This advanced natural-language route supports one explicit pipeline total with an optional country, category, probability threshold and next-step condition. Rephrase or use the structured query builder. No calculation ran.","advanced_scope")
     if not getattr(router,"local_only",False):
         return decline("Advanced natural-language filters require local AI. Use structured filters instead.","local_ai_disabled")
-    try:
-        transport=transport or getattr(router,"_transport",request_plan)
-        plan=transport(router.model,question,schema=SCHEMA,instructions=INSTRUCTIONS)
-        if not isinstance(plan,dict) or set(plan)!={"decision","query"} or plan["decision"]!="query" or not isinstance(plan["query"],dict) or set(plan["query"])-FIELDS.keys():
-            raise ValueError("Invalid proposal")
-        q={k:v for k,v in plan["query"].items() if v is not None}
-        a.validate_query(q)
-        if "probability_threshold" in q and "probability_threshold" in expected:
-            if threshold_value(q["probability_threshold"])!=threshold_value(expected["probability_threshold"]):
-                raise ValueError("Threshold mismatch")
-            q["probability_threshold"]=expected["probability_threshold"]
-        if q!=expected:
-            raise ValueError("Scope mismatch")
-        return {**a.propose(q),"interpreter":"Local AI advanced scalar query; independently checked scope; review required",
-                "routing_path":"advanced_model"}
-    except (URLError,OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
-        return decline("The local AI did not preserve the complete advanced query scope. No calculation ran. Use structured filters or rephrase.","advanced_model_scope")
+    transport=transport or getattr(router,"_transport",request_plan)
+    # One bounded retry for a malformed or semantically mismatched proposal.
+    # Do not retry unavailable transport; do not execute or substitute a plan.
+    hints={
+        "model_declined":"Check whether the explicit scalar request fits the supported filters.",
+        "query_contract":"Return a valid query object with only the schema fields. Use null or omit unused fields, and a decimal string for the threshold.",
+        "scope_mismatch":"Preserve the explicitly requested metric and every filter, including exact threshold and strict versus inclusive operator. Do not add filters.",
+    }
+    first_reason=None
+    for attempt in range(2):
+        instructions=INSTRUCTIONS if attempt==0 else (
+            INSTRUCTIONS+"\nOne correction attempt: the previous proposal was rejected. "
+            +hints[first_reason]+" Re-read the original question without changing its meaning.")
+        try:
+            plan=transport(router.model,question,schema=SCHEMA,instructions=instructions)
+        except (URLError,OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
+            result=decline("The local model response was incomplete or unavailable. No calculation ran.","advanced_model_response")
+            return {**result,"model_attempts":attempt+1,"initial_plan_diagnostic":first_reason}
+        reason="query_contract"
+        try:
+            if plan=={"decision":"unavailable","query":{}}:
+                reason="model_declined"
+                raise ValueError("Model declined")
+            if not isinstance(plan,dict) or set(plan)!={"decision","query"} or plan["decision"]!="query" or not isinstance(plan["query"],dict) or set(plan["query"])-FIELDS.keys():
+                raise ValueError("Invalid proposal")
+            q={k:v for k,v in plan["query"].items() if v is not None}
+            a.validate_query(q)
+            reason="scope_mismatch"
+            if "probability_threshold" in q and "probability_threshold" in expected:
+                if threshold_value(q["probability_threshold"])!=threshold_value(expected["probability_threshold"]):
+                    raise ValueError("Threshold mismatch")
+                q["probability_threshold"]=expected["probability_threshold"]
+            if q!=expected:
+                raise ValueError("Scope mismatch")
+            return {**a.propose(q),"interpreter":"Local AI advanced scalar query; independently checked scope; review required",
+                    "routing_path":"advanced_model","model_attempts":attempt+1,
+                    "initial_plan_diagnostic":first_reason}
+        except (ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
+            if attempt==0:
+                first_reason=reason
+            else:
+                return {**decline("The local AI did not preserve the complete advanced query scope after one correction attempt. No calculation ran. Use structured filters or rephrase.","advanced_"+reason),
+                        "model_attempts":2,"initial_plan_diagnostic":first_reason}
