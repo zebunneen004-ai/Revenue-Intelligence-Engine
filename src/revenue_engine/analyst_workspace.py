@@ -10,6 +10,7 @@ import webbrowser
 
 from .grounded_query import Analyst, METRICS, QUESTIONS
 from .derived_metrics import config as derived_config, execute as execute_derived
+from .derived_query_router import is_derived_question, propose as propose_derived
 from .commercial_brief import money, load_commercial
 from .historical_analyst import QUESTION as HISTORY_QUESTION, is_history_question, history_answer
 from .leadership_brief import compare as compare_history
@@ -35,6 +36,8 @@ def dispatch(analyst, body, router=None, history=None):
         question = body["question"].strip()
         if not question or len(question) > 1000:
             raise ValueError("Question must contain 1–1000 characters")
+        if is_derived_question(question):
+            return propose_derived(analyst,question,router)
         if is_advanced_question(question):
             return propose_advanced(analyst,question,router)
         if is_composite_question(question):
@@ -61,6 +64,8 @@ def dispatch(analyst, body, router=None, history=None):
     if set(body) == {"tool_question"}:
         return propose_tool_plan(analyst,body["tool_question"],router)
     if set(body) == {"plan_question"}:
+        if is_derived_question(body["plan_question"]):
+            return propose_derived(analyst,body["plan_question"],router)
         if is_advanced_question(body["plan_question"]):
             return propose_advanced(analyst,body["plan_question"],router)
         return propose_plan(analyst,body["plan_question"],router)
@@ -349,6 +354,19 @@ function showProposal(turn,question,r){
  const box=add(turn,"div",undefined,"notice");
  add(box,"h2","Review before calculation");
  add(box,"p","Check that the metric, groups and filters match your question. No figures have been calculated yet.");
+ if(r.query.derived){
+   const q=r.query.derived;
+   const formulas={average_open_deal:"Open pipeline ÷ open opportunity count",open_pipeline_per_lead:"Open pipeline ÷ all captured leads",weighted_pipeline_per_lead:"CRM-weighted open pipeline ÷ all captured leads"};
+   const tbl=add(box,"table");
+   for(const [k,v] of [["Metric",cfg.derived[q.metric].label],["Formula",formulas[q.metric]],["Country",q.country||"All captured countries"],["Dates","All captured dates"],["Sources",r.snapshot_label]]){const tr=add(tbl,"tr");add(tr,"th",k);add(tr,"td",v)}
+   add(box,"p","Per-lead ratios are descriptive, not attributed revenue or a record-level join.","muted");
+   const actions=add(box,"div",undefined,"prompts");pendingReview=actions;
+   const approve=add(actions,"button","Confirm and calculate","primary");approve.type="button";
+   const reject=add(actions,"button","Reject suggestion");reject.type="button";
+   approve.addEventListener("click",()=>{if(busy||pendingReview!==actions)return;actions.remove();finishReview();add(box,"p","Scope submitted by user.");ask({derived:q},"Confirmed derived scope for: "+question)});
+   reject.addEventListener("click",()=>{if(busy||pendingReview!==actions)return;actions.remove();finishReview();updateContext(null);add(box,"p","Rejected. No calculation run.");el("status").textContent="Ready."});
+   return;
+ }
  if(r.query.composite){
    for(const [i,step] of r.query.composite.entries()){
      const q=step.request;add(box,"h3","Operation "+(i+1)+" · "+label(step.kind)+" · "+(metricLabels[q.metric]||label(q.metric)));
