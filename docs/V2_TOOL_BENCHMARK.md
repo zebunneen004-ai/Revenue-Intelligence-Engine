@@ -465,3 +465,34 @@ not original amounts, original owners or closure events. This is not
 a historical gross created-pipeline measure. Existing captures and
 reports are untouched. CLI saves locally with manifest and CSV hash;
 no Salesforce writes. CI and live capture pending.
+
+## Creation capture and activity access acceptance (350b507)
+
+CI: 477 passed; V1 release audit passed. Dec 15 GST capture contained
+242 visible synthetic opportunities, all created Nov 30–Dec 6, USD
+21,898,500 current total amount; 170 open (USD 14,639,500), 48 won,
+24 lost. Subsequent complete week and current partial week had zero
+visible creations. Open totals agree with the earlier capture; this
+does not establish independent row identity or historical creation value.
+
+Operator enabled Access Activities on the existing read-only permission
+set. Task and Event describes became queryable with createable,
+updateable and deletable all false; Opportunity remained read-only.
+No Task/Event record query was run. Type and WhoId/WhatId were not
+visible, and no explicit attendance/outcome field was observed.
+
+## Synthetic Salesforce activity capture contract
+
+New module queries Task and Event only after both read-only metadata
+checks pass. Restricted to Subject prefix SYN - ACTIVITY - . Controlled
+fixture subjects encode explicit meeting outcomes and proposal/trial
+links (not a production classifier). Example Event: SYN - ACTIVITY -
+MEETING M1 HELD. Example Task: SYN - ACTIVITY - PROPOSAL P1 LINK M1.
+Meeting dates use StartDateTime in GST; completion dates use
+CompletedDateTime, with explicitly Completed status and IsClosed true.
+Links must identify a held Event and follow its end timestamp.
+No fallback to calendar attendance or creation date. Unique keys and
+record IDs, evidence and hashes retained locally. Counts by complete
+weeks and current partial week, with no-show and linked cohort rates.
+Empty visibility and malformed or incomplete fixtures fail closed.
+No CRM writes, no permissions changes by the module. CI/live pending.
