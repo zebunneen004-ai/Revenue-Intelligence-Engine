@@ -444,3 +444,24 @@ semantics. Activity ingestion requires confirmed mappings and a
 synthetic record scope. Opportunity CreatedDate visibility is a
 precursor to creation-cohort analytics, not historical creation value.
 CI and operator preflight pending.
+
+## Metadata preflight operator acceptance (30a764f)
+
+CI: 466 passed and V1 audit passed. Operator authenticated successfully
+to the isolated personal Developer Edition. Opportunity describe was
+queryable and all three object write flags false, with all candidate
+fields visible including filterable CreatedDate. Task and Event describe
+unavailable; cause not established. No activity records captured.
+Do not broaden integration write permissions or infer activity outcomes.
+
+## Creation cohort capture
+
+Separate read-only synthetic Opportunity capture using Name prefix and
+all statuses, validated creation timestamps, currency and record IDs.
+Reports two complete Monday–Sunday GST creation cohorts and the
+current week-to-date, with owner/type group reconciliation and evidence
+IDs. Current amounts, ownership and status are observed at capture,
+not original amounts, original owners or closure events. This is not
+a historical gross created-pipeline measure. Existing captures and
+reports are untouched. CLI saves locally with manifest and CSV hash;
+no Salesforce writes. CI and live capture pending.
