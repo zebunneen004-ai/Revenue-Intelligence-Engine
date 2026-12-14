@@ -51,3 +51,36 @@ def test_independent_aggregate_audit_and_tamper():
     report["markets"]["Oman"]["amount_minor_units"]+=1
     with pytest.raises(ValueError,match="Mismatch"):
         audit(report,m,rows,a.opportunities.advanced,leads,a.leads.day.isoformat())
+
+
+def test_independent_history_audit_with_changes():
+    from revenue_engine.leadership_brief import demo, compare
+    from revenue_engine.sales_overview_audit import audit_history
+    from revenue_engine.historical_analyst import history_answer
+    from revenue_engine.historical_risk import compare_high_priority
+    from types import SimpleNamespace
+    from datetime import date
+    old,new=demo()
+    pm,_,pr=old
+    m,_,rows=new
+    # Use an independent demo with actual wins, losses, reopening, missing,
+    # amount changes, forecast movement and a pushed close date.
+    history=compare(old,new,source="fictional_demo")
+    def advanced(rs):
+        return {r["opportunity_id"]:{"next_step_present":True} for r in rs}
+    pa,a=advanced(pr),advanced(rows)
+    def risk_state(manifest,rs):
+        day=date.fromisoformat(manifest["as_of"])
+        open_rows=[r for r in rs if r["status"]=="open"]
+        return SimpleNamespace(day=day,currency="USD",rows=open_rows,review={
+            r["opportunity_id"]:{"priority":"high","flags":["past_due"]} for r in open_rows if r["close_date"]<day})
+    history["review_change"]=compare_high_priority(risk_state(pm,pr),risk_state(m,rows))
+    h=history_answer(None,history)
+    h["fixed_month_forecast"]={"month":history["target_month"],**history["commit_best_case"]}
+    raw=lambda rs:[{**r,"close_date":r["close_date"].isoformat()} for r in rs]
+    report={"history":h}
+    checks=audit_history(report,pm,raw(pr),pa,m,raw(rows),a)
+    assert "historical movement evidence" in checks and "high-priority history aggregates" in checks
+    h["evidence"][0]["delta_cents"]+=1
+    with pytest.raises(ValueError,match="Mismatch"):
+        audit_history(report,pm,raw(pr),pa,m,raw(rows),a)
