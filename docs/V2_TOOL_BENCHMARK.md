@@ -375,3 +375,22 @@ A separate standard-library audit independently reconstructs current
 aggregate fields from manifest-checked CSV/JSON records; it does not
 audit historical movement, narrative, or per-record evidence. New
 workflow and live independent audit pending.
+
+## Independent current-aggregate acceptance (0f68cc3)
+
+CI: 451 tests passed and V1 release audit passed. Operator ran the
+independent audit of v1 report JSON from the existing synthetic
+captures: 40/40 aggregate checks passed, including all country and
+owner groups and lead conversion metrics. No discrepancies. This
+closes independent verification of the country-ranking aggregate inputs,
+not source authenticity or unrestricted model accuracy.
+
+Extended optional historical audit reconstructs endpoint bridge and
+movement evidence, close-date pushes, observed closures, fixed-month
+forecast aggregate and evidence values, and high-priority population
+aggregates from two manifest-checked captures. Requires explicit
+comparable-capture confirmation. Narrative, current query evidence,
+historical review flags per record and forecast reason classifications
+remain outside scope. The regenerated v2 report is required for fixed
+month fields; v1 current-only audit remains compatible. CI and live
+historical acceptance pending.
