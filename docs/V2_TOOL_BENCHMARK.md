@@ -421,3 +421,26 @@ follow-up time is disclosed. Invalid identities, outcomes, links,
 future events and partial windows rejected. No writes to CRM and no
 network calls. Activity data capture, opportunity joins and integration
 with the Sales Overview remain pending. New CI/live validation pending.
+
+## Activity demonstration acceptance (a9c1826)
+
+CI: 462 tests passed and V1 release audit passed. Operator executed the
+fictional activity report, current Dec 7–13 versus Nov 30–Dec 6,
+observed through Dec 14. Counts: held 5 vs 3, no-show 1 vs 3,
+cancelled 1 vs 0, proposals 5 vs 1, trials 1 vs 0. No-show 1/6 =
+16.67%, linked meeting cohort 3/5 = 60%. Three fictional reps reconcile.
+The demonstration is not a Salesforce activity capture.
+
+## Activity metadata preflight
+
+New read-only Developer Edition CLI checks Task, Event and Opportunity
+describes individually using the existing local OAuth transport.
+Explicit personal-dev confirmation required. Unknown or enabled write
+permissions block candidate-field output, as does non-queryability.
+Only candidate field API names and limited metadata are printed; no
+record query, picklist values, credentials or local snapshot writes.
+The preflight does not establish field-level query access or outcome
+semantics. Activity ingestion requires confirmed mappings and a
+synthetic record scope. Opportunity CreatedDate visibility is a
+precursor to creation-cohort analytics, not historical creation value.
+CI and operator preflight pending.
