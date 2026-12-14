@@ -394,3 +394,30 @@ historical review flags per record and forecast reason classifications
 remain outside scope. The regenerated v2 report is required for fixed
 month fields; v1 current-only audit remains compatible. CI and live
 historical acceptance pending.
+
+## Extended Sales Overview acceptance (93f3ff9)
+
+CI: 452 passed and V1 release audit passed. Operator regenerated the
+v2 report and obtained 56/56 independent checks (40 current aggregate
+and 16 historical). No discrepancy reported. The fixed December
+Commit/Best Case balance was USD 300,500 at both endpoints; net pipeline
+movement was zero; high-priority review increased USD 138,500 across
+three additional opportunities. Narrative, current query evidence,
+per-record historical review flags and forecast reason classifications
+remain outside the independent audit scope.
+
+## Weekly activity intelligence prototype
+
+Separate fictional multi-representative event ledger, not Salesforce
+data and not merged with the existing capture. CLI also accepts an
+explicitly operator-supplied synthetic normalized CSV. Inclusive
+seven-day windows, comparison with preceding seven days, held meetings,
+no-shows, cancellations, sent proposals and started trials by event
+owner. Linked meeting cohort conversion counts distinct held meetings
+with an explicitly linked sent proposal observed through the disclosed
+observation date, attributed to meeting owner. Proposals sent during a
+week are not necessarily linked to that week's meetings; unequal
+follow-up time is disclosed. Invalid identities, outcomes, links,
+future events and partial windows rejected. No writes to CRM and no
+network calls. Activity data capture, opportunity joins and integration
+with the Sales Overview remain pending. New CI/live validation pending.
