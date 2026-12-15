@@ -496,3 +496,31 @@ record IDs, evidence and hashes retained locally. Counts by complete
 weeks and current partial week, with no-show and linked cohort rates.
 Empty visibility and malformed or incomplete fixtures fail closed.
 No CRM writes, no permissions changes by the module. CI/live pending.
+
+## Live synthetic activity acceptance (242fa78)
+
+GitHub CI: 488 tests passed and V1 release audit successful.
+Operator created one explicitly labelled held Event and one completed
+linked proposal Task in the isolated Developer Edition. The initial API
+capture returned no visible synthetic activity records despite read-only
+object access. Administrator queries established that both records had
+no related Account or Opportunity; the Event was not private and the
+Task had a valid completion timestamp. The administrator associated
+both existing activities with the previously visible synthetic Account.
+The same restricted integration then captured both successfully, without
+a code change or expanded integration permissions.
+
+Operator report as of Dec 15 GST: one held meeting, one linked proposal,
+zero no-shows, cancellations and trials; 0% no-show rate and 100% linked
+meeting conversion (1/1). Both records fall in the current partial week.
+Earlier complete weeks have zero observed events and unavailable rates.
+Capture and evidence saved locally; no raw records committed. These are
+two controlled fictional records, not evidence of general accuracy or
+production activity semantics. Multi-outcome live acceptance, independent
+activity audit, and consolidated report integration remain pending.
+
+Future historical movement scope: evaluate field-history reconstruction,
+owner transfers, forecast/date changes, and product-grain reconciliation
+with explicit history coverage and independent tests. Any external code
+reuse requires documented permission covering public redistribution and
+appropriate attribution; do not assume that a shared archive is licensed.
