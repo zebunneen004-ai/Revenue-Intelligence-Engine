@@ -564,3 +564,25 @@ authenticity, visibility coverage or creation-time amounts; only the
 normalized records were persisted by the original capture. Eight new
 tests include mismatched report, hash and future-date cases. New CI and
 local acceptance pending. Run python -m revenue_engine.salesforce_creation_audit <capture-folder>.
+
+## Creation audit acceptance and consolidated overview
+
+Creation audit commit 72e3c14: push workflow 49516433706 completed
+successfully. Operator ran saved capture-v1 auditor: 26/26 checks
+passed. Total local report audit checks across previous Sales Overview
+(56), activity (26), creation (26): 108; differing datasets and dates.
+
+Sales Overview now supports optional --activity-capture and
+--creation-capture directories, each independently audited before
+attachment. --confirm-same-dev-org is required: manifests do not prove
+common organization identity. Supplemental JSON reports, manifests and
+hashes are embedded; underlying original files remain local. Currency
+must match. Dates remain independent and no cross-date causal or
+same-snapshot reconciliation is asserted. Schema v2 only when a
+supplement is included; legacy v1 remains unchanged. Creation amounts
+remain current-at-capture, not original gross new pipeline. Activity
+outcomes remain explicit synthetic labels. The overview auditor
+requires original supplemental folders, reruns source audits and
+compares embedded packets exactly. It does not independently validate
+narrative or source authenticity/completeness. CI and combined local
+acceptance pending.

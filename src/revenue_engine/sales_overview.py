@@ -10,6 +10,9 @@ from .commercial_brief import load_commercial, money
 from .leadership_brief import compare
 from .historical_risk import compare_high_priority
 from .historical_analyst import history_answer
+from .overview_supplements import attach
+from .salesforce_activity_snapshot import render as render_activity
+from .salesforce_creation_cohorts import render as render_creation
 
 PERIODS={"current_month_remaining":"Remaining calendar month",
          "next_90_days":"Next 90 days (day 0–89)","past_due":"Overdue"}
@@ -141,6 +144,16 @@ def render(report):
         else:
             lines.extend(["","High-priority movement unavailable: comparable advanced fields not supplied."])
         lines.extend(["","Historical methodology:",""]+["- "+x for x in r["history"]["limitations"]])
+    supplements=r.get("supplements",{})
+    if supplements:
+        lines.extend(["","## Supplementary capture dates and scope","",
+                      "These independently captured datasets are not an atomic snapshot. Same personal synthetic org is operator-confirmed; visibility and identity across captures are not independently established.",
+                      "Opportunity and lead figures retain their original dates. Supplementary metrics are not joined to them or treated as same-date reconciliations. Historical movement methodology above applies to the endpoint comparison only."])
+        for kind,renderer in (("activity",render_activity),("creation",render_creation)):
+            if kind in supplements:
+                packet=supplements[kind]
+                lines.extend(["",f"Independent source audit: {packet['independent_checks']} checks passed.",""])
+                lines.extend("#"+line if line.startswith("#") else line for line in renderer(packet["report"]).splitlines())
     lines.extend(["","## Management review","",
                   "- Review high-priority records, confirm overdue close dates and recorded next steps.",
                   "- Review Commit/Best Case close dates with owners; do not interpret weighted pipeline as booked revenue.",
@@ -158,6 +171,9 @@ def main():
     p.add_argument("--previous-snapshot",type=Path)
     p.add_argument("--confirm-comparable-captures",action="store_true")
     p.add_argument("--lead-snapshot",type=Path)
+    p.add_argument("--activity-capture",type=Path)
+    p.add_argument("--creation-capture",type=Path)
+    p.add_argument("--confirm-same-dev-org",action="store_true")
     p.add_argument("--output",type=Path,required=True,help="New local output directory; will not overwrite")
     a=p.parse_args()
     if bool(a.previous_snapshot)!=a.confirm_comparable_captures:
@@ -171,7 +187,7 @@ def main():
             if "advanced_fields_sha256" in previous[0]:
                 history["review_change"]=compare_high_priority(Analyst.from_snapshot(a.previous_snapshot),opp)
         analyst=CommercialWorkspace(opp,LeadAnalyst.from_snapshot(a.lead_snapshot)) if a.lead_snapshot else opp
-        result=build(analyst,history)
+        result=attach(build(analyst,history),activity=a.activity_capture,creation=a.creation_capture,confirmed=a.confirm_same_dev_org)
         md=render(result)
         payload=json.dumps(result,indent=2)+"\n"
         a.output.mkdir(parents=True,exist_ok=False)
@@ -180,7 +196,7 @@ def main():
         print(md)
         print("Saved local report and evidence:",a.output.resolve())
         return 0
-    except (ValueError,OSError,KeyError,TypeError,ArithmeticError):
+    except (ValueError,OSError,KeyError,TypeError,ArithmeticError,AttributeError):
         print("Sales overview failed: verify captures, report scope and new output directory.")
         return 1
 

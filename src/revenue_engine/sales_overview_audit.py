@@ -187,10 +187,36 @@ def audit_history(report,previous_manifest,previous_rows,previous_advanced,manif
         (len(a),len(b),len(b.keys()-a.keys()),len(a.keys()-b.keys()),sum(a.values()),sum(b.values()),sum(b.values())-sum(a.values())))
     return checks
 
+def audit_supplements(report,activity=None,creation=None):
+    from .overview_supplements import source_packet
+    supplied={k:v for k,v in (("activity",activity),("creation",creation)) if v is not None}
+    embedded=report.get("supplements",{})
+    if set(supplied)!=set(embedded):
+        raise ValueError("Mismatch: supplementary capture membership; supply all original capture folders")
+    if not supplied:
+        if report.get("schema_version")==2:
+            raise ValueError("Missing supplementary captures")
+        return []
+    if report.get("schema_version")!=2 or report.get("same_dev_org_operator_confirmed") is not True:
+        raise ValueError("Mismatch: supplementary report contract")
+    checks=["supplement membership and operator declaration"]
+    for kind,folder in supplied.items():
+        packet=source_packet(kind,folder)
+        if embedded[kind]!=packet:
+            raise ValueError("Mismatch: "+kind+" supplementary source packet")
+        checks.append(kind+" audited source packet")
+        if kind=="creation":
+            if packet["report"]["currency"]!=report["currency"]:
+                raise ValueError("Mismatch: creation currency")
+            checks.append("creation currency")
+    return checks
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("snapshot",type=Path)
     p.add_argument("--lead-snapshot",type=Path)
+    p.add_argument("--activity-capture",type=Path)
+    p.add_argument("--creation-capture",type=Path)
     p.add_argument("--report",type=Path,required=True)
     p.add_argument("--previous-snapshot",type=Path)
     p.add_argument("--confirm-comparable-captures",action="store_true")
@@ -210,9 +236,12 @@ def main():
         if args.previous_snapshot:
             pm,pr,pa=load_opps(args.previous_snapshot)
             checks.extend(audit_history(report,pm,pr,pa,m,rows,a))
+        checks.extend(audit_supplements(report,args.activity_capture,args.creation_capture))
         for name in checks:
             print("PASS:",name)
         print(f"PASS — {len(checks)} independent aggregate checks.")
+        if args.activity_capture or args.creation_capture:
+            print("Supplementary packets independently re-audited and compared to original files; underlying source audit checks not included in the displayed count.")
         print("Scope: current aggregates"+(" and historical endpoint aggregates, movement records and forecast evidence values" if args.previous_snapshot else "")+". Narrative, current query evidence and historical review flags per record are not audited.")
         return 0
     except (OSError,ValueError,KeyError,TypeError,ArithmeticError,csv.Error) as exc:
