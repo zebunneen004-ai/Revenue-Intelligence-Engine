@@ -548,3 +548,19 @@ prove source authenticity, permissions beyond recorded flags, completeness
 of visible data, the original IsClosed flag (not saved in v1 evidence),
 or correctness of the Markdown narrative. CI and local acceptance pending.
 Run python -m revenue_engine.salesforce_activity_audit <capture-folder>.
+
+## Activity audit acceptance and creation-cohort independent audit
+
+Activity audit commit db3b950: GitHub push workflow 49515092748 completed
+successfully. Operator ran the independent auditor on the seven-record
+live synthetic capture: 26/26 checks passed, including all four windows,
+owner membership, rates, evidence, manifest and normalized CSV.
+
+New creation audit independently validates the saved normalized CSV
+against its manifest and recalculates all-visible metrics, three windows,
+owner and opportunity-type groups, evidence and complete-week deltas.
+It does not import the cohort analyzer. It cannot establish raw CRM
+authenticity, visibility coverage or creation-time amounts; only the
+normalized records were persisted by the original capture. Eight new
+tests include mismatched report, hash and future-date cases. New CI and
+local acceptance pending. Run python -m revenue_engine.salesforce_creation_audit <capture-folder>.
