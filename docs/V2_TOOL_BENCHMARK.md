@@ -524,3 +524,27 @@ owner transfers, forecast/date changes, and product-grain reconciliation
 with explicit history coverage and independent tests. Any external code
 reuse requires documented permission covering public redistribution and
 appropriate attribution; do not assume that a shared archive is licensed.
+
+## Expanded live activity acceptance (operator result)
+
+Seven visible synthetic CRM activities: four Events, three completed
+Tasks. Two held meetings, one no-show, one cancellation, two proposals
+both explicitly linked to the same held meeting, and one trial linked
+to the other held meeting. Capture Dec 15 GST: no-show rate 1/3 =
+33.33%, distinct held meeting-to-proposal conversion 1/2 = 50%.
+All figures matched the predeclared expectations. Earlier complete
+weeks have no visible events and undefined rates. Single-owner capture;
+not evidence of multi-owner live reporting or actual commercial outcomes.
+
+## Independent local activity audit
+
+New standard-library module independently reconstructs normalized event
+rows from saved source evidence, checks hashes and manifest counts,
+and recalculates all four reporting windows, owner totals, rates and
+evidence identities. No dependency on the production calculation or
+normalization functions, no Salesforce or model calls. Tests include
+altered output and inconsistent source/CSV evidence. The audit cannot
+prove source authenticity, permissions beyond recorded flags, completeness
+of visible data, the original IsClosed flag (not saved in v1 evidence),
+or correctness of the Markdown narrative. CI and local acceptance pending.
+Run python -m revenue_engine.salesforce_activity_audit <capture-folder>.
