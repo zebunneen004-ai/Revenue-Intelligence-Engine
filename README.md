@@ -2,21 +2,30 @@
 
 [![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml)
 
-> **Two offline demos** · Download and open either HTML file in a browser. Both use synthetic data and require no login.
->
-> **[Pipeline review](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/v2-commercial-intelligence/examples/v2/pipeline-review.html)** · Why did open pipeline rise AED 1.15M while weighted value fell AED 552k?
->
-> **[60-day forecast replay](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/v2-commercial-intelligence/examples/v2/forecast-ranges.html)** · How often did actual revenue fall outside the planning range? Compare seven methods across 40 dates.
->
-> [Explore V2 source, screenshots and verification](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/tree/v2-commercial-intelligence)
+**Explain pipeline changes. Test how much confidence to place in a 60-day forecast.**
 
-**Predict revenue. Understand the sales pipeline. Make better-informed decisions.**
+[**Pipeline review**](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/v2-commercial-intelligence/examples/v2/pipeline-review.html) · [**Forecast replay**](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/v2-commercial-intelligence/examples/v2/forecast-ranges.html) · [V2 code and walkthroughs](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/tree/v2-commercial-intelligence)
 
-A Python and Power BI portfolio project designed around a simulated UAE/GCC B2B sales team. It answers a simple question: **how much sales revenue is likely to close in the next 60 days, and what should a manager investigate first?**
+Download either HTML file and open it in a browser. Both use synthetic data and work offline.
+
+- **Weekly review** · Weighted pipeline fell AED 552k. A win removed AED 357k from open pipeline. Other changes netted to −AED 195k. Inspect the deals behind each change.
+- **Forecast replay** · Compare seven methods across 40 dates and investigate individual misses.
+
+### When does the forecast break down?
+
+In 20 fresh pairs of simulations, the 80% planning range covered 83.5% of outcomes under stable conditions and 63.8% after a slowdown. [Study, data and reproduction steps](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/blob/v2-commercial-intelligence/docs/V2_RANGE_STRESS.md)
+
+![Simulated 60-day coverage in stable and slower sales conditions](screenshots/forecast-stress.png)
+
+## Forecasting research and Power BI
+
+**How much of the current pipeline will close in the next 60 days?**
+
+The forecasting study uses Python and Power BI to examine a simulated Gulf B2B sales team.
 
 The project compares six forecasting methods, tests them on later historical periods, and turns the results into six interactive dashboard pages. It includes the source code, synthetic data, research evidence and a reproducible setup.
 
-**Main finding:** In the supplied synthetic test, historical sales-stage rates gave the lowest average absolute revenue forecast error (AED 1.61M), with both logistic models close behind (about AED 1.72M). More complex models did not automatically win.
+**No consistent winner across simulations.** Historical stage rates had the lowest mean absolute error in the 20,000-deal example. Rich logistic regression beat stage rates in 13 of 20 separate 10,000-deal runs. The paired interval for the median difference included zero. [Inspect the seed comparisons](results/fullscale_replication/10000_deals/distribution.csv).
 
 ![Executive dashboard — V1 Desktop capture](screenshots/01-executive.png)
 
@@ -28,7 +37,7 @@ The project compares six forecasting methods, tests them on later historical per
 
 | Research scale | Held-out dashboard | Validation evidence |
 |---|---|---|
-| 20,000 simulated opportunities | 89,939 opportunity-week rows | 33 Python tests passed |
+| 20,000 simulated opportunities | 89,939 opportunity-week rows | V1 release audit passed |
 | 219,879 full-history snapshots (archived) | 60 weekly test dates | Zero duplicate deal-date pairs |
 | Six forecasting methods | Six native Power BI pages | All six model metrics reconciled |
 | 20 independent 10k-deal replications (archived) | AED 125.39M latest pipeline | Chronological label-maturity gaps checked |
