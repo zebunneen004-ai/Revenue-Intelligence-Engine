@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml)
 
+> **[Try the V2 pipeline review](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/tree/v2-commercial-intelligence)** · Open pipeline rose AED 1.15M while CRM-weighted value fell AED 552k. [Download the offline demo](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/v2-commercial-intelligence/examples/v2/pipeline-review.html) and open it in a browser to trace the change to individual deals. Synthetic data only. No installation or login required.
+
 **Predict revenue. Understand the sales pipeline. Make better-informed decisions.**
 
 A Python and Power BI portfolio project designed around a simulated UAE/GCC B2B sales team. It answers a simple question: **how much sales revenue is likely to close in the next 60 days, and what should a manager investigate first?**
