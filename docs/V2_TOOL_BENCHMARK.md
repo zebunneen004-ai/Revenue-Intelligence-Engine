@@ -584,5 +584,5 @@ remain current-at-capture, not original gross new pipeline. Activity
 outcomes remain explicit synthetic labels. The overview auditor
 requires original supplemental folders, reruns source audits and
 compares embedded packets exactly. It does not independently validate
-narrative or source authenticity/completeness. CI and combined local
-acceptance pending.
+narrative or source authenticity/completeness. [CI passed for 0828e89](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/runs/49518719951).
+Combined acceptance on the original local captures remains pending.

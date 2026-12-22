@@ -1,6 +1,30 @@
 # Revenue Intelligence Engine
 
-[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml)
+[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg?branch=v2-commercial-intelligence)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml)
+
+## V2 · Weekly pipeline review
+
+**Open pipeline rose AED 1.15M. Why did weighted value fall AED 552k?**
+
+A manager can follow each movement to the deals behind it, check overdue commitments and separate ownership changes from new business. This example uses 28 fictional opportunities across six Gulf markets and four owners.
+
+**[Download the offline demo](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/v2-commercial-intelligence/examples/v2/pipeline-review.html)** · [90-second walkthrough and formulas](docs/V2_PIPELINE_REVIEW.md) · [Test cases](tests/test_pipeline_review.py)
+
+Open the downloaded HTML in a browser. Select **CRM probability** and look at **DEAL-001**. The seller increased the deal by AED 200k and lowered the recorded probability from 80% to 35%. The review attributes **+AED 115k** to size and **−AED 405k** to probability. Together they explain the **−AED 290k** change on that deal.
+
+![Weekly review showing reconciled weighted pipeline movements and a deal-level action list](screenshots/v2-pipeline-review.png)
+
+Generate the HTML and exact JSON ledger locally with Python 3.11+ from the repository root on this branch.
+
+```powershell
+$env:PYTHONPATH = "src"
+py -3 -m revenue_engine.pipeline_review --demo --output build/review-demo
+Invoke-Item build/review-demo/review.html
+```
+
+V2 also supports [read-only synthetic Salesforce captures](docs/V2_DEVELOPMENT.md), [audited activity and opportunity creation reports](docs/V2_TOOL_BENCHMARK.md) and [business acceptance scenarios](docs/V2_BUSINESS_ACCEPTANCE.md). The demo needs no account or credentials. CRM weighting is a snapshot metric. The separate forecasting study below evaluates later outcomes.
+
+## V1 · Forecasting research and Power BI
 
 **Predict revenue. Understand the sales pipeline. Make better-informed decisions.**
 
