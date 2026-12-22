@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg?branch=v2-commercial-intelligence)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml)
 
+**Interactive demos** &nbsp; [Pipeline movements](docs/V2_PIPELINE_REVIEW.md) · [60-day forecast ranges](docs/V2_FORECAST_RANGES.md) · [Power BI screenshots](screenshots/)
+
 ## V2 · Weekly pipeline review
 
 **Open pipeline rose AED 1.15M. Why did weighted value fall AED 552k?**
@@ -25,6 +27,16 @@ Invoke-Item build/review-demo/review.html
 [Repeat the 21,000-deal volume check](docs/V2_PIPELINE_REVIEW.md#repeat-the-volume-check) across 100 synthetic owners and six markets.
 
 V2 also supports [read-only synthetic Salesforce captures](docs/V2_DEVELOPMENT.md), [audited activity and opportunity creation reports](docs/V2_TOOL_BENCHMARK.md) and [business acceptance scenarios](docs/V2_BUSINESS_ACCEPTANCE.md). The demo needs no account or credentials. CRM weighting is a snapshot metric. The separate forecasting study below evaluates later outcomes.
+
+## V2 · How reliable was the 60-day forecast?
+
+**[Download the forecast replay](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/v2-commercial-intelligence/examples/v2/forecast-ranges.html)** · [Results and method](docs/V2_FORECAST_RANGES.md) · [Reconstruction tests](tests/test_forecast_ranges.py)
+
+Replay 40 decision dates from the simulated V1 study. Compare seven forecasts at two coverage targets and check which historical errors were available on each date. Select **Next miss** to inspect a downside surprise.
+
+Updating the historical stage model’s 80% range made it **20.5% narrower** than freezing its width after 12 eligible errors. It captured **34 of 40** outcomes compared with **37 of 40** for the fixed range. A median correction increased point error. These overlapping windows provide exploratory evidence only.
+
+![Forecast replay showing the 60-day estimates and observed misses](screenshots/v2-forecast-ranges.png)
 
 ## V1 · Forecasting research and Power BI
 
