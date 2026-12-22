@@ -2,7 +2,13 @@
 
 [![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml)
 
-> **[Try the V2 pipeline review](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/tree/v2-commercial-intelligence)** · Open pipeline rose AED 1.15M while CRM-weighted value fell AED 552k. [Download the offline demo](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/v2-commercial-intelligence/examples/v2/pipeline-review.html) and open it in a browser to trace the change to individual deals. Synthetic data only. No installation or login required.
+> **Two offline demos** · Download and open either HTML file in a browser. Both use synthetic data and require no login.
+>
+> **[Pipeline review](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/v2-commercial-intelligence/examples/v2/pipeline-review.html)** · Why did open pipeline rise AED 1.15M while weighted value fell AED 552k?
+>
+> **[60-day forecast replay](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/v2-commercial-intelligence/examples/v2/forecast-ranges.html)** · How often did actual revenue fall outside the planning range? Compare seven methods across 40 dates.
+>
+> [Explore V2 source, screenshots and verification](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/tree/v2-commercial-intelligence)
 
 **Predict revenue. Understand the sales pipeline. Make better-informed decisions.**
 
