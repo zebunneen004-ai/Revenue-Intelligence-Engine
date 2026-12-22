@@ -4,6 +4,7 @@ Bridge calculations stay in Python. Amounts use integer minor units and probabil
 use millionths of a percent. The factor of two retains exact interaction halves.
 """
 from collections import defaultdict
+from datetime import date
 from decimal import Decimal
 import json
 
@@ -57,8 +58,15 @@ def read_capture(folder):
     return manifest, summary, rows, json.loads(raw, parse_float=Decimal)
 
 
+def due_without_step(row, info, as_of):
+    """Include today through day 30 across all open forecast categories."""
+    return (row["status"] == "open" and not info["next_step_present"]
+            and 0 <= (row["close_date"] - as_of).days <= 30)
+
+
 def endpoint(capture):
     m, _, rows, advanced = capture
+    as_of = date.fromisoformat(m["as_of"])
     risk = assess(*capture)
     high = set(risk["priority_breakdown"]["high"]["opportunity_ids"])
     deals = {}
@@ -69,6 +77,7 @@ def endpoint(capture):
             "market": r["market"], "owner": r["owner_id"], "status": r["status"],
             "amount": r["amount_minor_units"], "rate": rate(info["probability"]),
             "close": r["close_date"].isoformat(), "category": r["forecast_category"],
+            "due_without_step": due_without_step(r, info, as_of),
             "next": info["next_step_present"], "high": oid in high,
         }
     return deals, risk["open"]
@@ -135,6 +144,7 @@ def summarize(records, key, ids):
             e["ticks"] = None
         e["weighted"] = rounded(e["ticks"])
     drivers = None
+    split = None
     delta = adjustment = None
     if a["ticks"] is not None and b["ticks"] is not None:
         if a["ticks"] + sum(totals.values()) != b["ticks"]:
@@ -144,9 +154,13 @@ def summarize(records, key, ids):
                    for k, v in totals.items() if counts[k]]
         delta = b["weighted"] - a["weighted"]
         adjustment = delta - sum(d["amount"] for d in drivers)
+        # Wins remove opening weighted value. Never infer proceeds from that exit.
+        won = rounded(totals["won"])
+        other = rounded(sum(totals.values()) - totals["won"])
+        split = {"won": won, "other": other, "rounding": delta - won - other}
     return {"kind": key[0], "name": key[1], "start": a, "end": b,
             "open_delta": b["open"] - a["open"], "weighted_delta": delta,
-            "rounding": adjustment, "drivers": drivers, "high": high, "rows": rows}
+            "rounding": adjustment, "drivers": drivers, "exit_split": split, "high": high, "rows": rows}
 
 
 def build(previous, current):

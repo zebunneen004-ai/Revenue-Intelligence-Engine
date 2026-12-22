@@ -2,11 +2,23 @@
 
 [![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg?branch=v2-commercial-intelligence)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml)
 
-**Interactive demos** &nbsp; [Pipeline movements](docs/V2_PIPELINE_REVIEW.md) · [60-day forecast ranges](docs/V2_FORECAST_RANGES.md) · [Power BI screenshots](screenshots/)
+**Explain pipeline changes. Test how much confidence to place in a 60-day forecast.**
+
+[Pipeline review](docs/V2_PIPELINE_REVIEW.md) · [Forecast replay](docs/V2_FORECAST_RANGES.md) · [Slowdown experiment](docs/V2_RANGE_STRESS.md) · [Power BI](screenshots/)
+
+## When does a forecast range fail?
+
+An 80% range covered **83.5%** of weekly outcomes under stable conditions and **63.8%** after a simulated slowdown. Of 188 misses after the change, **183 fell below the lower bound**. This finding comes from 20 new seed pairs. Each pair contains two 2,000-opportunity simulations. The weeks overlap, so the analysis resamples whole seed pairs.
+
+[![Coverage across 20 seed pairs](screenshots/forecast-stress.png)](docs/V2_RANGE_STRESS.md)
+
+[Read the study and its limitations](docs/V2_RANGE_STRESS.md) · [Inspect the weekly data](results/range_stress/weekly.csv) · [Reproduce the experiment](scripts/replicate_ranges.py)
 
 ## V2 · Weekly pipeline review
 
-**Open pipeline rose AED 1.15M. Why did weighted value fall AED 552k?**
+**Open pipeline rose AED 1.15M. Weighted value fell AED 552k, including AED 357k from a win.**
+
+The other movements netted to −AED 195k. Select **Due without a next step** to find an AED 1.2M deal closing in two weeks without a recorded follow-up.
 
 A manager can follow each movement to the deals behind it, check overdue commitments and separate ownership changes from new business. This example uses 28 fictional opportunities across six Gulf markets and four owners.
 
@@ -40,13 +52,13 @@ Updating the historical stage model’s 80% range made it **20.5% narrower** tha
 
 ## V1 · Forecasting research and Power BI
 
-**Predict revenue. Understand the sales pipeline. Make better-informed decisions.**
+**How much of the current pipeline will close in the next 60 days?**
 
-A Python and Power BI portfolio project designed around a simulated UAE/GCC B2B sales team. It answers a simple question: **how much sales revenue is likely to close in the next 60 days, and what should a manager investigate first?**
+The forecasting study uses Python and Power BI to examine a simulated Gulf B2B sales team.
 
 The project compares six forecasting methods, tests them on later historical periods, and turns the results into six interactive dashboard pages. It includes the source code, synthetic data, research evidence and a reproducible setup.
 
-**Main finding:** In the supplied synthetic test, historical sales-stage rates gave the lowest average absolute revenue forecast error (AED 1.61M), with both logistic models close behind (about AED 1.72M). More complex models did not automatically win.
+**No consistent winner across simulations.** Historical stage rates had the lowest mean absolute error in the 20,000-deal example. Rich logistic regression beat stage rates in 13 of 20 separate 10,000-deal runs. The paired interval for the median difference included zero. [Inspect the seed comparisons](results/fullscale_replication/10000_deals/distribution.csv).
 
 ![Executive dashboard — V1 Desktop capture](screenshots/01-executive.png)
 
@@ -58,7 +70,7 @@ The project compares six forecasting methods, tests them on later historical per
 
 | Research scale | Held-out dashboard | Validation evidence |
 |---|---|---|
-| 20,000 simulated opportunities | 89,939 opportunity-week rows | 33 Python tests passed |
+| 20,000 simulated opportunities | 89,939 opportunity-week rows | V1 release audit passed |
 | 219,879 full-history snapshots (archived) | 60 weekly test dates | Zero duplicate deal-date pairs |
 | Six forecasting methods | Six native Power BI pages | All six model metrics reconciled |
 | 20 independent 10k-deal replications (archived) | AED 125.39M latest pipeline | Chronological label-maturity gaps checked |

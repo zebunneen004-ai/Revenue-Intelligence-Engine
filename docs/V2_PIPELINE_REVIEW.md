@@ -1,6 +1,6 @@
 # How to run a weekly pipeline review
 
-A sales director sees 25 open opportunities on both Mondays. Open value rose by AED 1,150,000. Why did weighted value fall by AED 552,000? The example uses fictional data throughout. No Salesforce access is needed.
+A sales director sees 25 open opportunities on both Mondays. Open value rose by AED 1,150,000. Weighted value fell AED 552,000. A won deal accounted for AED 357,000 of that exit. The other movements netted to −AED 195,000, including AED 60,000 that disappeared from view. The remaining movement cannot be interpreted as a loss. The example uses fictional data throughout. No Salesforce access is needed.
 
 [Download the review](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/v2-commercial-intelligence/examples/v2/pipeline-review.html) and open the downloaded HTML in a browser. GitHub's source viewer shows the code. All filters work offline.
 
@@ -9,7 +9,8 @@ A sales director sees 25 open opportunities on both Mondays. Open value rose by 
 1. Select **CRM probability**. Three deals explain a net reduction of AED 607,500. On DEAL-001, the amount grew from AED 800,000 to AED 1,000,000 while probability fell from 80% to 35%. Weighted value went from AED 640,000 to AED 350,000. Ask what evidence supports the new close date and probability before counting on the larger deal.
 2. Select **Closed won**. DEAL-005 left open pipeline, taking AED 357,000 of prior weighted value with it. The negative sign reflects removal from the open population. Check bookings separately.
 3. Select **High priority**. Four deals represent AED 1,580,000, or 16.2% of current open value. Check overdue dates and missing next steps. The search field narrows only the evidence table and selection totals.
-4. Select **Owner · REP-D** then **Transfers in**. DEAL-011 adds AED 220,000 of weighted value to this owner and removes the same amount from REP-C. Return to **All markets** and search for DEAL-011. The portfolio is unchanged by this reassignment.
+4. Select **Due without a next step**. Three deals totaling AED 1,830,000 close today through day 30 across all categories. DEAL-009 comes first at AED 1,200,000. Its Pipeline category keeps it outside high priority. DEAL-019 appears on both lists, so do not add their totals.
+5. Select **Owner · REP-D** then **Transfers in**. DEAL-011 adds AED 220,000 of weighted value to this owner and removes the same amount from REP-C. Return to **All markets** and search for DEAL-011. The portfolio is unchanged by this reassignment.
 
 ## Reproduce from source
 
@@ -58,7 +59,7 @@ Averaging the two possible update orders divides the interaction equally and rem
 | Absent from second capture | Remove opening weighted amount under a separate visibility flag. Investigate before classifying. |
 | Open at both dates, crosses a segment boundary | Remove opening weighted amount from old segment and add closing weighted amount to new segment. The portfolio still splits any change in amount and probability. |
 
-Market uses billing country. Each grouping partitions the portfolio independently. Never add market views to owner views. Reconcile their endpoints, since a transfer can have different driver labels by scope. Each driver count includes its contributing deals, so counts can overlap.
+The ledger separates won exits and all other movements in `exit_split`. Both are rounded from exact totals, with an explicit rounding adjustment. Incomplete coverage withholds the split. Market uses billing country. Each grouping partitions the portfolio independently. Never add market views to owner views. Reconcile their endpoints, since a transfer can have different driver labels by scope. Each driver count includes its contributing deals, so counts can overlap.
 
 ### Reconciliation and missing data
 

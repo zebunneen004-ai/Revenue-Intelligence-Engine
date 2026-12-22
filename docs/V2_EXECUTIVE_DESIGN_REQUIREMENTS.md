@@ -1,6 +1,6 @@
 # Executive interface redesign requirements
 
-User-approved direction (2026-12-02): a premium, restrained red, white and charcoal interface; final palette to be supplied by the user. Use independent branding for the public portfolio; corporate marks require authorization.
+Use an independent visual identity with red accents, white surfaces and charcoal headings. Keep monetary values legible at laptop and phone widths.
 
 - Make **affected open pipeline** and its amount visually prominent and bold in each expanded evidence section. Do not leave it as low-contrast small metadata.
 - Give pipeline share and affected opportunity count clear adjacent labels.

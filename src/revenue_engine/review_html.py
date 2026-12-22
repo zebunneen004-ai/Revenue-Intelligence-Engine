@@ -20,6 +20,7 @@ def render(report):
         v["open_delta"] = str(v["open_delta"])
         if v["drivers"] is not None:
             v["weighted_delta"] = str(v["weighted_delta"])
+            v["exit_split"] = {k: str(z) for k, z in v["exit_split"].items()}
             for d in v["drivers"]:
                 del d["ticks"]
                 d["amount"] = str(d["amount"])
@@ -70,7 +71,7 @@ article,details{border:1px solid var(--line);background:white;border-radius:12px
 .driver b{text-align:right}.driver small{font-weight:400;margin-left:5px}
 .track{height:21px;display:block;position:relative;background:linear-gradient(90deg,transparent 49.7%,#b9c3cc 49.7%,#b9c3cc 50.3%,transparent 50.3%)}
 .track i{height:13px;position:absolute;top:4px;border-radius:3px;background:#128875;left:50%}
-.track i.neg{background:#ce3d50;left:auto;right:50%}
+.track i.neg.win{background:#5b7286}.track i.neg{background:#ce3d50;left:auto;right:50%}
 .sum{border-top:1px solid var(--line);padding:13px 5px 0;margin-top:10px;font-weight:bold;font-size:16px}
 #queue button{display:block;width:100%;text-align:left;padding:12px;margin-top:10px;border-color:var(--line)}
 #queue small{display:block;margin-top:4px;font-weight:400;font-size:13px}
@@ -83,7 +84,7 @@ td,th{padding:10px;border-bottom:1px solid var(--line)}
 th{position:sticky;top:0;background:#eff2f5;color:#425363}td small{display:block}
 #filter,input{font-size:13px}#filter{margin-right:6px}
 details{margin-top:16px}details p{margin-top:10px;max-width:98ch}
-#scopeLabel{font-size:12px;font-weight:600;color:var(--sub)}
+#split{font-size:15px;margin-top:10px;color:var(--ink)}#split b{color:#185e58}#scopeLabel{font-size:12px;font-weight:600;color:var(--sub)}
 @media(max-width:860px){
 .kicker{font-size:10px;letter-spacing:.7px}.tag{margin-top:5px}#scopeLabel{margin-top:8px}.cards,.panels{grid-template-columns:1fr}.cards,.panels{gap:9px}.cards article,article{padding:14px}
 .driver{grid-template-columns:minmax(105px,1.5fr) 1fr minmax(72px,auto);font-size:12px;gap:5px;padding:9px 0}
@@ -96,6 +97,7 @@ details{margin-top:16px}details p{margin-top:10px;max-width:98ch}
 <main><noscript>Open this file in a browser with JavaScript enabled.</noscript>
 <div class="flex"><div><div class="kicker" id="dates"></div><h1 id="headline"></h1></div>
 <label id="scopeLabel">Review scope<select id="scope"></select></label></div>
+<p id="split" aria-live="polite"></p>
 <section class="cards" id="cards" aria-live="polite"></section>
 <section class="panels">
 <article><div class="flex"><h2>What moved weighted pipeline?</h2><small id="check"></small></div>
@@ -116,7 +118,7 @@ details{margin-top:16px}details p{margin-top:10px;max-width:98ch}
 <p>CRM-weighted value sums open amounts multiplied by recorded probabilities. These probabilities are uncalibrated. The result does not predict booked revenue. A missing probability blocks the affected total and its bridge. Zero is a valid probability.</p>
 <p>For deals open at both dates in scope, the size effect uses the amount change times the average probability. The probability effect uses the probability change times the average amount. This splits their interaction equally. The ledger retains exact values. Displayed effects round independently to minor units.</p>
 <p>Newly observed may include changes in visibility. Missing deals require investigation. Won and lost remove prior weighted value from open pipeline. Scope transfers enter at closing value or leave at opening value. Market means account billing country. Owner IDs can change.</p>
-<p>High priority means overdue or missing a recorded next step in Commit or Best Case. These are review flags. A later close date is a change between two observations. Intermediate changes and the causes of movement are unknown. The source may be incomplete.</p>
+<p>High priority means overdue or missing a recorded next step in Commit or Best Case. The separate due list includes all open categories without a next step from today through day 30. These are review flags. A later close date is a change between two observations. Intermediate changes and the causes of movement are unknown. The source may be incomplete.</p>
 <p id="source"></p></details>
 </main>
 <script type="application/json" id="data">__PAYLOAD__</script>
@@ -149,6 +151,12 @@ function draw(){
   v=data.views[$("scope").value];
   const a=v.start,b=v.end;
   $("headline").textContent="Open pipeline "+direction(v.open_delta)+" · Weighted value "+direction(v.weighted_delta);
+  const split=v.exit_split;
+  $("split").innerHTML=!split?"Weighted change unavailable until probability coverage is complete.":
+    (v.drivers.some(d=>d.key==="won")?
+      "<b>Won deals left open pipeline</b> &nbsp;"+data.currency+" "+cash(split.won,true)+
+      " &nbsp; · &nbsp; All other movements &nbsp;"+data.currency+" "+cash(split.other,true)+
+      (BigInt(split.rounding)!==0n?" · Rounding "+cash(split.rounding,true):""):"");
   function card(label,amount,line){
     return '<article><p>'+label+'</p><div class="number">'+cash(amount)+'</div>'+line+'</article>';
   }
@@ -161,14 +169,16 @@ function draw(){
     "<p>Weighted change withheld. Probability coverage was "+a.covered+"/"+a.count+" at opening and "+b.covered+"/"+b.count+" at closing.</p>":
     v.drivers.map(d=>{
       const width=Number(abs(BigInt(d.amount))*5000n/scale)/100;
+      const value=d.key==="won"?"<b>"+cash(d.amount,true)+"</b>":delta(d.amount);
       return '<button class="driver" data-list="'+d.key+'"><span>'+d.label+' <small>'+d.count+'</small></span>'+
-        '<span class="track"><i class="'+(BigInt(d.amount)<0n?"neg":"")+'" style="width:'+width+'%"></i></span>'+delta(d.amount)+'</button>';
+        '<span class="track"><i class="'+(d.key==="won"?"neg win":BigInt(d.amount)<0n?"neg":"")+'" style="width:'+width+'%"></i></span>'+value+'</button>';
     }).join("")+(v.drivers.length?"":"<p>No weighted movements in this scope.</p>")+
     (v.rounding?'<div class="flex">Display rounding '+delta(v.rounding)+'</div>':"")+
     '<div class="flex sum">Net weighted change '+delta(v.weighted_delta)+'</div>'+
     '<small>Opening '+cash(a.weighted)+' &nbsp; → &nbsp; Closing '+cash(b.weighted)+'</small>';
   const actions=[
     ["high","High priority","Check overdue dates and missing next steps.",(r,x,y)=>r.inside[1]&&y.high],
+    ["due","Due without a next step","Due today through day 30 in any category. Review largest first.",(r,x,y)=>r.inside[1]&&y.due_without_step],
     ["push","Close date moved later","Confirm the revised timing with each owner.",(r,x,y)=>r.inside[1]&&x?.status==="open"&&y.close>x.close],
     ["absent","No longer visible","Check visibility before inferring a loss.",(r,x,y)=>!y],
     ["gap","Missing probability","Resolve gaps before comparing totals.",(r,x,y)=>r.effects===null]
@@ -179,7 +189,7 @@ function draw(){
     lists.set(key,[title,rows]);
     if(key==="gap"&&!rows.length)return "";
     return '<button data-list="'+key+'"><b>'+rows.length+' →</b>'+title+'<small>'+desc+'</small></button>';
-  }).join("")+"<p>Lists may overlap. A win removes open value. It does not establish recognized revenue.</p>";
+  }).join("")+"<p>Lists may overlap. A won deal leaves the open pipeline. Its prior weighted value does not measure booked revenue.</p>";
   for(const d of v.drivers||[]){
     if(d.key!=="missing")lists.set(d.key,[d.label,v.rows.filter(r=>Object.prototype.hasOwnProperty.call(r.effects,d.key))]);
   }
@@ -194,7 +204,7 @@ function evidence(start=0){
   const key=$("filter").value, query=$("search").value.toLowerCase().trim();
   const [label,list]=lists.get(key);
   const rows=query?list.filter(r=>[r.id,...data.records[r.id].flatMap(d=>d?[d.owner,d.market]:[])].some(s=>s.toLowerCase().includes(query))):list.slice();
-  const score=r=>key==="high"||key==="push"?BigInt(data.records[r.id][1].amount):abs(BigInt(r.effects?.[key]??r.net??0));
+  const score=r=>["high","push","due"].includes(key)?BigInt(data.records[r.id][1].amount):abs(BigInt(r.effects?.[key]??r.net??0));
   const scores=new Map(rows.map(r=>[r,score(r)]));
   rows.sort((a,b)=>scores.get(a)>scores.get(b)?-1:scores.get(a)<scores.get(b)?1:0);
   offset=Math.min(Math.max(0,start),Math.max(0,Math.floor((rows.length-1)/pageSize)*pageSize));

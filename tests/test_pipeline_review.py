@@ -1,6 +1,7 @@
 """Independent examples and invariants for the two-endpoint review."""
 import contextlib
 from fractions import Fraction
+from datetime import date, timedelta
 import io
 import json
 from pathlib import Path
@@ -11,7 +12,7 @@ import unittest
 from revenue_engine.pipeline_review import demo, demo_capture, main
 from revenue_engine.review_html import render
 from revenue_engine.weighted_bridge import (
-    ALL, TICKS, attribute, build, rate, read_capture, rounded, summarize,
+    ALL, TICKS, attribute, build, due_without_step, rate, read_capture, rounded, summarize,
 )
 
 
@@ -40,6 +41,33 @@ class PipelineReviewTests(unittest.TestCase):
         for view in result["views"]:
             self.assertEqual(view["start"]["ticks"] + sum(d["ticks"] for d in view["drivers"]),
                              view["end"]["ticks"])
+
+    def test_wins_are_separate_and_split_reconciles_across_scopes(self):
+        views = demo()["views"]
+        self.assertEqual(views[0]["exit_split"], {"won": -35700000, "other": -19500000, "rounding": 0})
+        for v in views:
+            split = v["exit_split"]
+            self.assertEqual(sum(split.values()), v["weighted_delta"])
+            self.assertEqual(split["won"], sum(d["amount"] for d in v["drivers"] if d["key"] == "won"))
+        self.assertEqual(summarize({}, ALL, [])["exit_split"]["other"], 0)
+
+    def test_due_list_includes_pipeline_and_preserves_priority_rule(self):
+        d = demo()
+        due = {oid: y for oid, (_, y) in d["records"].items() if y and y["due_without_step"]}
+        self.assertEqual(set(due), {"DEAL-009", "DEAL-019", "DEAL-024"})
+        self.assertEqual(sum(r["amount"] for r in due.values()), 183000000)
+        self.assertFalse(due["DEAL-009"]["high"])
+        self.assertTrue(due["DEAL-019"]["high"])
+        self.assertEqual(due["DEAL-009"]["category"], "Pipeline")
+
+    def test_due_date_boundaries(self):
+        now = date(2026, 12, 14)
+        for days in (-1, 0, 14, 30, 31):
+            for status in ("open", "won", "lost"):
+                for step in (True, False):
+                    row = dict(status=status, close_date=now+timedelta(days=days))
+                    self.assertEqual(due_without_step(row, {"next_step_present": step}, now),
+                                     status == "open" and not step and days in (0, 14, 30))
 
     def test_scale_preserves_market_and_driver_totals(self):
         large = demo(scale=True)
@@ -89,6 +117,7 @@ class PipelineReviewTests(unittest.TestCase):
                          {"All markets", "REP-A", "United Arab Emirates"})
         for v in blocked:
             self.assertIsNone(v["weighted_delta"])
+            self.assertIsNone(v["exit_split"])
             self.assertIsNone(v["end"]["weighted"])
             self.assertIsNotNone(v["start"]["weighted"])
         new[3]["DEAL-001"]["probability"] = "0"

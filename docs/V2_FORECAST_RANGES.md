@@ -6,6 +6,8 @@ A director needs a range for planning and a way to challenge it. A wide range ca
 
 ![Synthetic forecast review with the range shaded in green, realized values and individual misses](../screenshots/v2-forecast-ranges.png)
 
+**[When the range fails](V2_RANGE_STRESS.md)** · In a separate study of 20 new seed pairs, coverage fell from 83.5% to 63.8% under simulated slower selling conditions.
+
 ## Try it in a minute
 
 1. Open the downloaded HTML and select **Next miss**. On 2 January 2026, the historical stage forecast was AED 21.08M. The 80% range ran from AED 17.89M to AED 24.27M. The simulated outcome came in about AED 518k below the lower bound.
