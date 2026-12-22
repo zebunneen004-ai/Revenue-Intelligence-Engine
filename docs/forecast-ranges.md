@@ -2,11 +2,11 @@
 
 A director needs a range for planning and a way to challenge it. A wide range can contain most outcomes and still be too vague to use. This experiment measures both the width and the cost of missing the range.
 
-**[Download the interactive replay](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/v2-commercial-intelligence/examples/v2/forecast-ranges.html)** · [Source audit](../powerbi/data/WeeklyModelAudit.csv) · [Implementation](../src/revenue_engine/forecast_ranges.py) · [Independent checks](../tests/test_forecast_ranges.py)
+**[Download the interactive replay](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/forecast-ranges.html)** · [Source audit](../powerbi/data/WeeklyModelAudit.csv) · [Implementation](../src/revenue_engine/forecast_ranges.py) · [Independent checks](../tests/test_forecast_ranges.py)
 
 ![Synthetic forecast review with the range shaded in green, realized values and individual misses](../screenshots/v2-forecast-ranges.png)
 
-**[When the range fails](V2_RANGE_STRESS.md)** · In a separate study of 20 new seed pairs, coverage fell from 83.5% to 63.8% under simulated slower selling conditions.
+**[When the range fails](range-stress-test.md)** · In a separate study of 20 new seed pairs, coverage fell from 83.5% to 63.8% under simulated slower selling conditions.
 
 ## Try it in a minute
 
@@ -53,7 +53,7 @@ The archived test period informed the choice of benchmark. This is an explorator
 
 ## Reproduce
 
-Run from the V2 repository root with Python 3.11 or later. This command needs only the standard library and reads the tracked synthetic CSV. It makes no Salesforce, browser or model API requests.
+Run from the repository root with Python 3.11 or later. This command needs only the standard library and reads the tracked synthetic CSV. It makes no Salesforce, browser or model API requests.
 
 ```powershell
 $env:PYTHONPATH = "src"

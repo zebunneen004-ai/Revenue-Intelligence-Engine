@@ -1,6 +1,6 @@
 """Bounded dependent analytics: select a country by one metric, then query another."""
 from .country_ranking import validate as validate_ranking, execute as rank, domain
-from .lead_workspace import LEAD_METRICS
+from ..lead_workspace import LEAD_METRICS
 
 LABELS={
     "open_pipeline":"Open pipeline",

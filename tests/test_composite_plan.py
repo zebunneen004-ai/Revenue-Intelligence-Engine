@@ -1,8 +1,8 @@
 from unittest.mock import Mock
 import pytest
 from test_country_ranking import workspace
-from revenue_engine.analyst_workspace import dispatch
-from revenue_engine.composite_plan import execute
+from revenue_engine.assistant.analyst_workspace import dispatch
+from revenue_engine.assistant.composite_plan import execute
 
 def test_composite_rank_and_scalar_review_then_execute():
     a=workspace()
@@ -66,7 +66,7 @@ def test_natural_independent_clauses(question):
     "What is our open pipeline?",
 ])
 def test_preserve_single_intent_and_compound_metric_requests(question):
-    from revenue_engine.composite_plan import is_composite_question
+    from revenue_engine.assistant.composite_plan import is_composite_question
     assert not is_composite_question(question)
 
 def test_natural_ambiguous_clause_declines_entire_plan():

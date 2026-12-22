@@ -12,9 +12,9 @@ from statistics import median
 from time import perf_counter
 
 from .benchmark_cases import select_cases
-from .grounded_query import Analyst
+from ..grounded_query import Analyst
 from .local_router import LocalRouter, MODELS, request_plan
-from .query_policy import POLICY_VERSION
+from ..query_policy import POLICY_VERSION
 
 
 def canonical(query):

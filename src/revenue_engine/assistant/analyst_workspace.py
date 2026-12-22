@@ -8,16 +8,17 @@ from pathlib import Path
 import secrets
 import webbrowser
 
-from .grounded_query import Analyst, METRICS, QUESTIONS
+from ..grounded_query import Analyst, METRICS, QUESTIONS
 from .derived_metrics import config as derived_config, execute as execute_derived
 from .dependent_analysis import config as dependent_config, execute as execute_dependent
 from .dependent_query_router import is_dependent_question, propose as propose_dependent
 from .derived_query_router import is_derived_question, propose as propose_derived
-from .commercial_brief import money, load_commercial
-from .historical_analyst import QUESTION as HISTORY_QUESTION, is_history_question, history_answer
-from .leadership_brief import compare as compare_history
-from .historical_risk import compare_high_priority
+from ..commercial_brief import money, load_commercial
+from ..historical_analyst import QUESTION as HISTORY_QUESTION, is_history_question, history_answer
+from ..leadership_brief import compare as compare_history
+from ..historical_risk import compare_high_priority
 from .multi_query import propose as propose_plan, execute as execute_plan, is_multi_question
+from .lead_router import route_question
 from .local_router import MODELS
 from .analytical_comparison import compare, config as comparison_config
 from .comparison_router import comparison_question, propose_comparison
@@ -26,7 +27,7 @@ from .composite_plan import propose as propose_composite, execute as execute_com
 from .tool_planner import propose as propose_tool_plan
 from .advanced_query_router import is_advanced_question, propose as propose_advanced
 from .conversation_scope import is_followup, propose_followup
-from .lead_workspace import CommercialWorkspace, LeadAnalyst, LEAD_METRICS, LEAD_FIELDS, LEAD_QUESTIONS
+from ..lead_workspace import CommercialWorkspace, LeadAnalyst, LEAD_METRICS, LEAD_FIELDS, LEAD_QUESTIONS
 
 MAX_BODY = 8192
 
@@ -59,7 +60,7 @@ def dispatch(analyst, body, router=None, history=None):
         if comparison_question(question):
             return propose_comparison(analyst,question,router)
         if isinstance(analyst, CommercialWorkspace):
-            return analyst.route_question(question, router)
+            return route_question(analyst, question, router)
         return analyst.ask(question) if router is None else router.propose(analyst, question)
     if set(body) == {"dependent"}:
         return execute_dependent(analyst,body["dependent"])

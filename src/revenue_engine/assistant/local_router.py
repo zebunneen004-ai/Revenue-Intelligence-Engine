@@ -5,8 +5,8 @@ import json
 from urllib.request import Request, build_opener, ProxyHandler
 from urllib.error import URLError
 
-from .grounded_query import QUESTIONS
-from .query_policy import precheck, scope_mismatch, policy_decline
+from ..grounded_query import QUESTIONS
+from ..query_policy import precheck, scope_mismatch, policy_decline
 from .llm_router import INSTRUCTIONS, SCHEMA, validate_plan, NoRedirect, MAX_RESPONSE
 
 MODELS = ("qwen3:1.7b", "qwen3:4b", "qwen3:4b-instruct", "qwen3:8b")

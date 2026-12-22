@@ -2,7 +2,7 @@ from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import Mock
 import pytest
-from revenue_engine.analyst_workspace import dispatch, render_page
+from revenue_engine.assistant.analyst_workspace import dispatch, render_page
 from revenue_engine.lead_workspace import LeadAnalyst, CommercialWorkspace
 
 def workspace():

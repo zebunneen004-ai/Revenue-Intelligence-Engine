@@ -1,8 +1,9 @@
 """Compose independently scoped analytical operations; validate the entire plan before execution."""
 import re
-from .grounded_query import QUESTIONS, METRICS
-from .lead_workspace import CommercialWorkspace, LEAD_METRICS, LEAD_QUESTIONS, is_lead_question, propose_lead
-from .query_policy import normalize
+from ..grounded_query import QUESTIONS, METRICS
+from ..lead_workspace import CommercialWorkspace, LEAD_METRICS, LEAD_QUESTIONS, is_lead_question
+from .lead_router import propose_lead
+from ..query_policy import normalize
 from .multi_query import plan_metadata, is_multi_question, explicit_metrics
 from .country_ranking import ranking_question, propose as rank_propose, validate as rank_validate, execute as rank_execute
 from .comparison_router import comparison_question, propose_comparison

@@ -2,8 +2,8 @@ from datetime import datetime
 from types import SimpleNamespace
 import pytest
 from revenue_engine.lead_workspace import LeadAnalyst, CommercialWorkspace
-from revenue_engine.analytical_comparison import compare
-from revenue_engine.analyst_workspace import dispatch, render_page
+from revenue_engine.assistant.analytical_comparison import compare
+from revenue_engine.assistant.analyst_workspace import dispatch, render_page
 
 def workspace():
     rows=[]
@@ -83,7 +83,7 @@ def test_management_summary_linked_rate():
     assert "Same reported value" in r["answer"]
 
 def test_management_summary_money():
-    from revenue_engine.management_summary import summarize_comparison
+    from revenue_engine.assistant.management_summary import summarize_comparison
     rows=[{"group":"A","raw_value":10000,"value":"USD 100.00","difference_raw":"0"},
           {"group":"B","raw_value":11000,"value":"USD 110.00","difference_raw":"1000"}]
     answer=summarize_comparison("weighted_pipeline",rows,"USD")
@@ -98,11 +98,11 @@ def test_management_summary_money():
 ])
 def test_exact_difference_rounding(numerator,denominator,expected):
     from fractions import Fraction
-    from revenue_engine.analytical_comparison import round_percentage_points
+    from revenue_engine.assistant.analytical_comparison import round_percentage_points
     assert str(round_percentage_points(Fraction(numerator,denominator))) == expected
 
 def test_weighted_missing_probability_explanation():
-    from revenue_engine.management_summary import summarize_comparison
+    from revenue_engine.assistant.management_summary import summarize_comparison
     groups=[{"group":"A","raw_value":10000,"value":"USD 100.00","difference_raw":"0"},
             {"group":"B","raw_value":None,"value":"Unavailable","difference_raw":None,
              "metrics":{"count":3,"probability_covered_count":2}}]
@@ -112,7 +112,7 @@ def test_weighted_missing_probability_explanation():
     assert "difference cannot be calculated" in answer
 
 def test_subprecision_rate_difference_not_an_exact_tie():
-    from revenue_engine.management_summary import summarize_comparison
+    from revenue_engine.assistant.management_summary import summarize_comparison
     groups=[{"group":"A","raw_value":"1.00","value":"1.00%","difference_raw":"0.00",
              "metrics":{"leads":10000,"converted_leads":100}},
             {"group":"B","raw_value":"1.00","value":"1.00%","difference_raw":"0.00",

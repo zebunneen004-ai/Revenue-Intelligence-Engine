@@ -3,8 +3,8 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 import pytest
 from revenue_engine.lead_workspace import LeadAnalyst, CommercialWorkspace
-from revenue_engine.comparison_router import propose_comparison
-from revenue_engine.analyst_workspace import dispatch
+from revenue_engine.assistant.comparison_router import propose_comparison
+from revenue_engine.assistant.analyst_workspace import dispatch
 
 def workspace():
     rows=[{"lead_id":country,"created_date_gst":"2026-12-06","is_converted":flag,

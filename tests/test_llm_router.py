@@ -2,8 +2,8 @@ from datetime import date
 from unittest.mock import Mock
 import pytest
 from revenue_engine.grounded_query import Analyst
-from revenue_engine.llm_router import OpenAIRouter, FIELDS, validate_plan
-from revenue_engine.analyst_workspace import dispatch, render_page
+from revenue_engine.assistant.llm_router import OpenAIRouter, FIELDS, validate_plan
+from revenue_engine.assistant.analyst_workspace import dispatch, render_page
 
 
 def fixture():

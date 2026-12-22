@@ -2,8 +2,8 @@ from unittest.mock import Mock
 import pytest
 from test_country_ranking import workspace
 from test_grounded_query import fixture
-from revenue_engine.derived_metrics import execute, rounded_ratio
-from revenue_engine.analyst_workspace import dispatch, render_page
+from revenue_engine.assistant.derived_metrics import execute, rounded_ratio
+from revenue_engine.assistant.analyst_workspace import dispatch, render_page
 
 def test_average_open_deal():
     r=execute(fixture(),{"metric":"average_open_deal"})
@@ -46,7 +46,7 @@ def test_no_lead_snapshot_and_rounding():
 
 def test_missing_opportunity_contract_preserves_lead_workspace():
     from test_analytical_comparison import workspace as lead_only_workspace
-    from revenue_engine.derived_metrics import config
+    from revenue_engine.assistant.derived_metrics import config
     a=lead_only_workspace()
     assert config(a)=={}
     page=render_page(a,"test")

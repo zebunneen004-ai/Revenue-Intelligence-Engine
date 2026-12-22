@@ -2,8 +2,8 @@ from unittest.mock import Mock
 from types import SimpleNamespace
 import pytest
 from test_country_ranking import workspace
-from revenue_engine.tool_planner import propose, compile_plan
-from revenue_engine.composite_plan import execute
+from revenue_engine.assistant.tool_planner import propose, compile_plan
+from revenue_engine.assistant.composite_plan import execute
 
 ROUTER=SimpleNamespace(local_only=True,model="qwen3:4b")
 

@@ -6,10 +6,10 @@ remain available for more complex scopes, and no model performs arithmetic.
 """
 import re
 from urllib.error import URLError
-from .grounded_query import threshold_value, PROBABILITY_OPERATORS
-from .lead_workspace import CommercialWorkspace
+from ..grounded_query import threshold_value, PROBABILITY_OPERATORS
+from ..lead_workspace import CommercialWorkspace
 from .local_router import request_plan
-from .query_policy import normalize, precheck, MARKET_PATTERNS, CATEGORY_PATTERNS, anchors
+from ..query_policy import normalize, precheck, MARKET_PATTERNS, CATEGORY_PATTERNS, anchors
 
 METRIC_PATTERNS = {
     "weighted_pipeline": r"\bweighted\s+(?:open\s+)?(?:pipeline|deal value)\b",

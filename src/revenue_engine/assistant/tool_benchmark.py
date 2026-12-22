@@ -9,8 +9,8 @@ import hashlib
 from pathlib import Path
 from time import perf_counter
 
-from .grounded_query import Analyst
-from .lead_workspace import LeadAnalyst, CommercialWorkspace
+from ..grounded_query import Analyst
+from ..lead_workspace import LeadAnalyst, CommercialWorkspace
 from .local_router import LocalRouter, MODELS, request_plan
 from .composite_plan import validate
 from .tool_planner import propose, SCHEMA, INSTRUCTIONS, CORRECTION_HINTS, CORRECTION_PREFIX

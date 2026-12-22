@@ -21,4 +21,4 @@ total). One repeated supported question also succeeded. Unsupported meeting
 analytics declined. The Qatar/Saudi comparison plus total open pipeline was
 not included in the returned tool-planner logs. Prior CI passed. A frozen
 32-case development benchmark now evaluates exact operation semantics without
-executing any plans. See V2_TOOL_BENCHMARK.md.
+executing any plans. See [the benchmark](tool-benchmark.md).

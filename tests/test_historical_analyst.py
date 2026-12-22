@@ -2,7 +2,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 from revenue_engine.historical_analyst import QUESTION, history_answer
 from revenue_engine.leadership_brief import compare, demo
-from revenue_engine.analyst_workspace import dispatch
+from revenue_engine.assistant.analyst_workspace import dispatch
 
 def test_history_exact_endpoint_and_evidence():
     a,b=demo()

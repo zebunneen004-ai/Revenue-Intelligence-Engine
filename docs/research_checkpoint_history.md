@@ -25,7 +25,7 @@ In the 20k, 60-day test universe, expanding-window MAE was **AED 1.685M** for hi
 
 ![Frozen vs expanding model comparison](../figures/phase2_frozen_vs_expanding.png)
 
-**Read the full evidence and limitations:** [`docs/phase2_validation.md`](../docs/phase2_validation.md) and [`docs/true_oracle_design.md`](../docs/true_oracle_design.md).
+**Read the full evidence and limitations:** [`docs/phase2_validation.md`](phase2_validation.md) and [`docs/true_oracle_design.md`](true_oracle_design.md).
 
 **Latest checkpoint — on synthetic data:** a 60-day B2B Closed-Won revenue forecasting framework successfully ran with **20,000 synthetic opportunities** and **219,879 point-in-time historical snapshot rows**. The best point-estimate 20k forecast was the horizon-specific historical stage-rate baseline (AED **1,612,130** revenue MAE), versus AED **1,722,285** for the richer calibrated logistic candidate. The paired deal-bootstrap interval for the revenue-MAE difference includes zero, so this run alone does **not** establish a reliable ranking.
 
@@ -33,12 +33,12 @@ The richer candidate scored slightly better on *deal-level probabilities* than t
 
 ## Phase 3: conditional DGP forecast and independent 10k seeds
 
-**Completed independent replications:** 20 × 10,000 synthetic opportunities. Median relative 60-day revenue MAE was **11.23%** for historical stage rates, **10.46%** for simple stage-age logistic, and **9.95%** for rich CRM logistic. Rich logistic beat stage rates in **13/20** independent runs. These comparisons are **on synthetic data**, not real company results. [Details and uncertainty](../docs/phase3_validation.md).
+**Completed independent replications:** 20 × 10,000 synthetic opportunities. Median relative 60-day revenue MAE was **11.23%** for historical stage rates, **10.46%** for simple stage-age logistic, and **9.95%** for rich CRM logistic. Rich logistic beat stage rates in **13/20** independent runs. These comparisons are **on synthetic data**, not real company results. [Details and uncertainty](phase3_validation.md).
 
 ![Full-scale independent seed comparison](../figures/phase3_20_seed_relative_mae.png)
 
 
-The synthetic simulator now preserves **causal hidden-state checkpoints** in an internal bronze-only journal, and `revenue_engine.conditional_oracle` estimates per-deal 60-day win probabilities by simulating independent, survival-conditioned futures. It is **not yet an all-deal revenue-MAE oracle**. A separate resumable `fullscale_replication` workflow evaluates the same frozen algorithms on distinct 10,000-opportunity universes, using training + validation for all fitted competitors and avoiding test-based tuning. See [`docs/phase3_validation.md`](../docs/phase3_validation.md) and [`docs/true_oracle_design.md`](../docs/true_oracle_design.md).
+The synthetic simulator now preserves **causal hidden-state checkpoints** in an internal bronze-only journal, and `revenue_engine.conditional_oracle` estimates per-deal 60-day win probabilities by simulating independent, survival-conditioned futures. It is **not yet an all-deal revenue-MAE oracle**. A separate resumable `fullscale_replication` workflow evaluates the same frozen algorithms on distinct 10,000-opportunity universes, using training + validation for all fitted competitors and avoiding test-based tuning. See [`docs/phase3_validation.md`](phase3_validation.md) and [`docs/true_oracle_design.md`](true_oracle_design.md).
 
 ```bash
 # After `python run_phase2.py` or with the complete Phase 2 checkpoint:
@@ -74,7 +74,7 @@ Current: real-data evaluation complete; Power BI offline preview complete; nativ
 
 ## Scale results
 
-See [`docs/scale_validation.md`](../docs/scale_validation.md), [`results/scale_comparison_60d.csv`](../results/scale_comparison_60d.csv), and [`figures/scale_relative_mae_60d.png`](../figures/scale_relative_mae_60d.png).
+See [`docs/scale_validation.md`](scale_validation.md), [`results/scale_comparison_60d.csv`](../results/scale_comparison_60d.csv), and [`figures/scale_relative_mae_60d.png`](../figures/scale_relative_mae_60d.png).
 
 ### Why the history model matters
 
@@ -138,7 +138,7 @@ In a downloaded complete checkpoint that already contains the validated raw data
 
 ## Phase 4 — independent real data + executive BI inputs
 
-The project now includes a **separate** Olist lead-to-seller recorded-win study and an import-ready **Power BI semantic layer** for the synthetic 60-day forecast backtest. See [`docs/phase4_real_validation.md`](../docs/phase4_real_validation.md), [`docs/phase4_checkpoint.md`](../docs/phase4_checkpoint.md) and [`powerbi/POWER_BI_SETUP.md`](../powerbi/POWER_BI_SETUP.md).
+The project now includes a **separate** Olist lead-to-seller recorded-win study and an import-ready **Power BI semantic layer** for the synthetic 60-day forecast backtest. See [`docs/phase4_real_validation.md`](phase4_real_validation.md), [`docs/phase4_checkpoint.md`](phase4_checkpoint.md) and [`powerbi/POWER_BI_SETUP.md`](../powerbi/POWER_BI_SETUP.md).
 
 **Do not mix the estimands:** Olist is *recorded 60-day lead conversion*, with no complete Lost labels/amounts. Our main research estimand is *synthetic CRM amount-weighted Closed-Won revenue*. The Olist model has now been evaluated on the uploaded real CSVs: see **Phase 5** above. The original Phase 4 checkpoint contained only a tested runner. Full source inputs can be obtained from the original Kaggle Olist Marketing Funnel page. The public raw data are not bundled.
 
@@ -160,7 +160,7 @@ python -m revenue_engine.olist_reporting \
 pytest -q
 ```
 
-See [`docs/phase5_real_validation.md`](../docs/phase5_real_validation.md) for status, caveats and independent results. Historical Phase 4 checkpoint documentation is retained as a prior record; references there to the original CSVs being unavailable are superseded by Phase 5.
+See [`docs/phase5_real_validation.md`](phase5_real_validation.md) for status, caveats and independent results. Historical Phase 4 checkpoint documentation is retained as a prior record; references there to the original CSVs being unavailable are superseded by Phase 5.
 
 ## Phase 6 — BI dashboard implementation checkpoint
 

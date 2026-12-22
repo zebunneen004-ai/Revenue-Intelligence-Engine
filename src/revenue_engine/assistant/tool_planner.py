@@ -2,11 +2,11 @@
 import re
 from urllib.error import URLError
 from .analytical_comparison import SPECS
-from .lead_workspace import CommercialWorkspace, LEAD_METRICS, explicit_creation_period
+from ..lead_workspace import CommercialWorkspace, LEAD_METRICS, explicit_creation_period
 from .multi_query import explicit_metrics, plan_metadata, METRIC_PATTERNS
 from .composite_plan import validate
 from .comparison_router import countries_in_order
-from .query_policy import normalize, precheck, anchors, MARKET_PATTERNS, CATEGORY_PATTERNS
+from ..query_policy import normalize, precheck, anchors, MARKET_PATTERNS, CATEGORY_PATTERNS
 from .local_router import request_plan
 
 COUNTRIES=list(MARKET_PATTERNS)

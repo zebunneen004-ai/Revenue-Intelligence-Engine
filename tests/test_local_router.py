@@ -3,9 +3,9 @@ from unittest.mock import Mock
 import json
 import pytest
 from revenue_engine.grounded_query import Analyst
-from revenue_engine.llm_router import FIELDS
-from revenue_engine.local_router import LocalRouter, request_plan, ENDPOINT
-from revenue_engine.analyst_workspace import dispatch, render_page
+from revenue_engine.assistant.llm_router import FIELDS
+from revenue_engine.assistant.local_router import LocalRouter, request_plan, ENDPOINT
+from revenue_engine.assistant.analyst_workspace import dispatch, render_page
 
 def fixture():
     return Analyst({"as_of":"2026-12-02","currency":"USD"},
@@ -42,7 +42,7 @@ def test_no_cloud_or_unvalidated_fallback():
 
 @pytest.mark.parametrize("model", ["qwen3:4b", "qwen3:4b-instruct"])
 def test_local_http_boundary(monkeypatch, model):
-    from revenue_engine import local_router
+    from revenue_engine.assistant import local_router
     resp=Mock()
     resp.__enter__=Mock(return_value=resp)
     resp.__exit__=Mock(return_value=False)

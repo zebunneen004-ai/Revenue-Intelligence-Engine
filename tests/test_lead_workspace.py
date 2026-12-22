@@ -2,8 +2,9 @@ from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import Mock
 import pytest
-from revenue_engine.lead_workspace import LeadAnalyst, CommercialWorkspace, propose_lead, PLAN_FIELDS
-from revenue_engine.analyst_workspace import dispatch, render_page
+from revenue_engine.lead_workspace import LeadAnalyst, CommercialWorkspace
+from revenue_engine.assistant.lead_router import propose_lead, PLAN_FIELDS
+from revenue_engine.assistant.analyst_workspace import dispatch, render_page
 
 def leads():
     return LeadAnalyst([

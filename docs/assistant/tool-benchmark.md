@@ -1,6 +1,6 @@
 # Local AI tool selection benchmark
 
-Run the module revenue_engine.tool_benchmark with an existing advanced
+Run the module revenue_engine.assistant.tool_benchmark with an existing advanced
 opportunity snapshot, --lead-snapshot, --model and --output. It uses the same
 proposal path as the experimental button. It validates all reference scopes
 before running, checks the local model endpoint, prints one outcome per case

@@ -2,8 +2,8 @@ from datetime import datetime, date
 from revenue_engine.grounded_query import Analyst
 import pytest
 from revenue_engine.lead_workspace import LeadAnalyst, CommercialWorkspace
-from revenue_engine.analyst_workspace import dispatch
-from revenue_engine.country_ranking import execute
+from revenue_engine.assistant.analyst_workspace import dispatch
+from revenue_engine.assistant.country_ranking import execute
 
 def workspace():
     rows=[]

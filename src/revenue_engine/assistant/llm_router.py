@@ -5,8 +5,8 @@ import json
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import URLError
 
-from .grounded_query import METRICS, PERIODS, QUESTIONS
-from .query_policy import precheck, scope_mismatch, policy_decline
+from ..grounded_query import METRICS, PERIODS, QUESTIONS
+from ..query_policy import precheck, scope_mismatch, policy_decline
 
 MODEL = "gpt-4.1-mini-2025-04-14"
 ENDPOINT = "https://api.openai.com/v1/responses"

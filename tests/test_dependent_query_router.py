@@ -1,9 +1,9 @@
 from unittest.mock import Mock
 import pytest
 from test_country_ranking import workspace
-from revenue_engine.dependent_query_router import explicit_scope
-from revenue_engine.analyst_workspace import dispatch
-from revenue_engine.local_router import LocalRouter
+from revenue_engine.assistant.dependent_query_router import explicit_scope
+from revenue_engine.assistant.analyst_workspace import dispatch
+from revenue_engine.assistant.local_router import LocalRouter
 
 @pytest.mark.parametrize("question,expected",[
     ("Which country has the highest weighted pipeline, and what is its lead conversion rate?",

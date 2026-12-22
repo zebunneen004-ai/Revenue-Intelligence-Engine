@@ -2,8 +2,8 @@
 import re
 from urllib.error import URLError
 from .derived_metrics import SPECS, config
-from .lead_workspace import CommercialWorkspace
-from .query_policy import normalize, precheck, anchors, MARKET_PATTERNS
+from ..lead_workspace import CommercialWorkspace
+from ..query_policy import normalize, precheck, anchors, MARKET_PATTERNS
 from .local_router import request_plan
 
 # Recognize metric expressions, not complete questions or financial answers.

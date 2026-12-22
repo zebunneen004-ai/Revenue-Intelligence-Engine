@@ -3,9 +3,9 @@ import re
 from decimal import Decimal
 from .analytical_comparison import SPECS, exact_rate
 from .management_summary import LABELS
-from .commercial_brief import money
-from .lead_workspace import CommercialWorkspace, LEAD_METRICS, is_lead_question
-from .query_policy import normalize
+from ..commercial_brief import money
+from ..lead_workspace import CommercialWorkspace, LEAD_METRICS, is_lead_question
+from ..query_policy import normalize
 
 METRIC_NAMES={"open pipeline":"open_pipeline","weighted pipeline":"weighted_pipeline",
               "lead count":"lead_count","lead conversion rate":"lead_conversion",

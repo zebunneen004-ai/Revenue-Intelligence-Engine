@@ -10,7 +10,7 @@ We compared 20 **new** seed pairs, 53001–53020. Each pair contains a stable si
 
 The treatment enables the existing [simulator](../src/revenue_engine/simulate.py) with its cycle multiplier of 1.22, conversion multiplier of 0.82 and lower activity logging propensity. The conversion multiplier enters the transition equations on a log scale, so actual wins need not fall by 18%. These effects are bundled. The experiment cannot identify which effect explains the shortfall.
 
-We kept the [train and test dates](../config/scale20k.yaml) fixed and fit stage win rates only on training snapshots in each run. Each Friday, we multiplied current deal amounts by these rates and summed the results. The observed target is the final amount of opportunities won within 60 days among deals open on the forecast date. The error sample includes only forecasts whose 60 days have elapsed. See the [rank rule and scoring definitions](V2_FORECAST_RANGES.md#protocol).
+We kept the [train and test dates](../config/scale20k.yaml) fixed and fit stage win rates only on training snapshots in each run. Each Friday, we multiplied current deal amounts by these rates and summed the results. The observed target is the final amount of opportunities won within 60 days among deals open on the forecast date. The error sample includes only forecasts whose 60 days have elapsed. See the [rank rule and scoring definitions](forecast-ranges.md#protocol).
 
 ## Outcomes after the change date
 
@@ -23,7 +23,9 @@ Each scenario supplies 20 seeds × 26 weekly dates, with the same calendar cutof
 | 90% expanding | 92.12% | 77.69% | −14.42 | −22.12 to −6.73 |
 | 90% frozen | 85.19% | 71.73% | −13.46 | −30.77 to +2.69 |
 
-For the expanding 80% range, 15 pairs had lower coverage, four had higher coverage and one tied. The slowdown scenario averaged **AED 1.75M** of width versus **AED 1.60M** under stable conditions. Even the wider range failed more often. Mean absolute point error rose from about AED 439k to AED 715k.
+For the expanding 80% range, 15 pairs had lower coverage, four had higher coverage and one tied. Stable coverage itself varied from 57.7% to 100% between seeds, and 7 of 20 stable runs were below 80%. The slowdown scenario averaged **AED 1.75M** of width versus **AED 1.60M** under stable conditions. Even the wider range failed more often.
+
+**The point forecast was the main problem.** After the change it averaged AED 2.18M against AED 1.54M of actual revenue, about 41% too high. In the stable runs over the same dates it averaged AED 2.17M against AED 2.03M, about 7% too high. A stage-rate forecast keeps applying old win rates, so a wider range alone cannot correct it. Mean absolute point error rose from about AED 439k to AED 715k.
 
 | Issued forecasts at the 80% expanding setting | Dates per seed | Stable | Slowdown |
 |---|---:|---:|---:|
@@ -43,7 +45,7 @@ For the expanding 80% range, 15 pairs had lower coverage, four had higher covera
 
 ## Reproduce or challenge the result
 
-From the V2 repository root, use the archived [2,400 weekly totals](../results/range_stress/weekly.csv) to reconstruct all 800 summary rows with the Python standard library.
+From the repository root, use the archived [2,400 weekly totals](../results/range_stress/weekly.csv) to reconstruct all 800 summary rows with the Python standard library.
 
 ```powershell
 $env:PYTHONPATH = "src"

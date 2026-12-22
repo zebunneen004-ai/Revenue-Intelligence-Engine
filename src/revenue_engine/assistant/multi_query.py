@@ -1,9 +1,10 @@
 """Review-first local multi-query planning, independent evidence per operation."""
 import re
 from urllib.error import URLError
-from .grounded_query import METRICS
-from .lead_workspace import CommercialWorkspace, LEAD_METRICS, PLAN_FIELDS
-from .query_policy import precheck, normalize, MARKET_PATTERNS, CATEGORY_PATTERNS, anchors
+from ..grounded_query import METRICS
+from ..lead_workspace import CommercialWorkspace, LEAD_METRICS
+from .lead_router import PLAN_FIELDS
+from ..query_policy import precheck, normalize, MARKET_PATTERNS, CATEGORY_PATTERNS, anchors
 from .local_router import request_plan
 
 # Static vocabulary only; no captured records or identifiers sent to the model.
@@ -179,7 +180,7 @@ def propose(analyst,question,router,*,transport=request_plan):
         if "weighted" in text and "weighted_pipeline" not in proposed_metrics:
             return decline("Weighted pipeline was omitted.")
         # No silent unsupported dates, and require creation-cohort language for lead dates.
-        from .lead_workspace import explicit_creation_period
+        from ..lead_workspace import explicit_creation_period
         if any(q["metric"] in LEAD_METRICS for q in queries):
             lp=explicit_creation_period(text)
             if lp is None or any(q.get("lead_period","all")!=lp for q in queries if q["metric"] in LEAD_METRICS):

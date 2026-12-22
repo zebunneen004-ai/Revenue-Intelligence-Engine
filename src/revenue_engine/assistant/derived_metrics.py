@@ -1,6 +1,6 @@
 """Read-only derived monetary metrics with explicit numerator and denominator."""
-from .lead_workspace import CommercialWorkspace
-from .commercial_brief import money
+from ..lead_workspace import CommercialWorkspace
+from ..commercial_brief import money
 
 SPECS={
     "average_open_deal":("Average open deal value","open_pipeline","opportunities"),

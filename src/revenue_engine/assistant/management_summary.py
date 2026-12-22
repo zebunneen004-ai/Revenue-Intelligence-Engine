@@ -1,6 +1,6 @@
 """Deterministic management summaries for already-calculated comparisons."""
 from decimal import Decimal
-from .commercial_brief import money
+from ..commercial_brief import money
 
 LABELS = {
     "open_pipeline": "open pipeline",

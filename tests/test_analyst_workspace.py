@@ -4,7 +4,7 @@ import re
 import threading
 
 import pytest
-from revenue_engine.analyst_workspace import dispatch, make_server, render_page
+from revenue_engine.assistant.analyst_workspace import dispatch, make_server, render_page
 from revenue_engine.grounded_query import Analyst
 from datetime import date
 
@@ -62,8 +62,8 @@ def test_local_server_and_origin_token():
 @pytest.mark.parametrize("provider",["local","cloud"])
 def test_ai_browser_requires_confirmation_before_calculation(provider):
     from unittest.mock import Mock
-    from revenue_engine.local_router import LocalRouter
-    from revenue_engine.llm_router import OpenAIRouter, FIELDS
+    from revenue_engine.assistant.local_router import LocalRouter
+    from revenue_engine.assistant.llm_router import OpenAIRouter, FIELDS
     a=fixture()
     original=a.query
     a.query=Mock(wraps=original)
@@ -86,8 +86,8 @@ def test_ai_browser_requires_confirmation_before_calculation(provider):
 
 def test_invalid_proposal_fails_without_calculating():
     from unittest.mock import Mock
-    from revenue_engine.local_router import LocalRouter
-    from revenue_engine.llm_router import FIELDS
+    from revenue_engine.assistant.local_router import LocalRouter
+    from revenue_engine.assistant.llm_router import FIELDS
     a=fixture()
     a.query=Mock(wraps=a.query)
     t=Mock(return_value={"decision":"query",**dict.fromkeys(FIELDS),
@@ -99,7 +99,7 @@ def test_invalid_proposal_fails_without_calculating():
 
 def test_predefined_question_still_calculates_directly():
     from unittest.mock import Mock
-    from revenue_engine.local_router import LocalRouter
+    from revenue_engine.assistant.local_router import LocalRouter
     t=Mock()
     result=dispatch(fixture(),{"question":"What is our open pipeline?"},LocalRouter(transport=t))
     assert result["status"]=="ok" and result["metrics"]["count"]==1
@@ -107,7 +107,7 @@ def test_predefined_question_still_calculates_directly():
 
 
 def test_full_snapshot_overview_is_deterministic_and_separate():
-    from revenue_engine.analyst_workspace import snapshot_overview
+    from revenue_engine.assistant.analyst_workspace import snapshot_overview
     from revenue_engine.lead_workspace import CommercialWorkspace, LeadAnalyst
     from datetime import datetime
     a=fixture()

@@ -5,9 +5,9 @@ import re
 from urllib.error import URLError
 
 from .analytical_comparison import SPECS, config
-from .lead_workspace import CommercialWorkspace, LEAD_METRICS, is_lead_question, explicit_creation_period
+from ..lead_workspace import CommercialWorkspace, LEAD_METRICS, is_lead_question, explicit_creation_period
 from .local_router import request_plan
-from .query_policy import normalize, MARKET_PATTERNS, precheck
+from ..query_policy import normalize, MARKET_PATTERNS, precheck
 
 COUNTRIES=list(MARKET_PATTERNS)
 SCHEMA={"type":"object","additionalProperties":False,

@@ -2,11 +2,11 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 import pytest
 
-from revenue_engine.benchmark_cases import cases
-from revenue_engine.llm_router import FIELDS, OpenAIRouter
-from revenue_engine.local_router import LocalRouter
+from revenue_engine.assistant.benchmark_cases import cases
+from revenue_engine.assistant.llm_router import FIELDS, OpenAIRouter
+from revenue_engine.assistant.local_router import LocalRouter
 from revenue_engine.query_policy import precheck, scope_mismatch
-from revenue_engine.ai_benchmark import evaluate, summarize
+from revenue_engine.assistant.ai_benchmark import evaluate, summarize
 
 
 def analyst():

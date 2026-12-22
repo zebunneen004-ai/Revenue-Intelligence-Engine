@@ -1,6 +1,6 @@
 from unittest.mock import Mock
 from test_country_ranking import workspace
-from revenue_engine.tool_benchmark import CASES, Case, query, comparison, rank, score, run
+from revenue_engine.assistant.tool_benchmark import CASES, Case, query, comparison, rank, score, run
 
 def test_unique_reference_cases_and_counts():
     assert len({c.id for c in CASES})==len(CASES)==32
@@ -58,7 +58,7 @@ def test_benchmark_retains_both_attempts():
     assert row["initial_diagnostic"]=="query_contract" and row["outcome"]=="correct_plan"
 
 def test_transfer_is_separate_and_frozen():
-    from revenue_engine.tool_benchmark import TRANSFER_CASES, SUITES
+    from revenue_engine.assistant.tool_benchmark import TRANSFER_CASES, SUITES
     assert len(TRANSFER_CASES)==32
     assert sum(c.expected is not None for c in TRANSFER_CASES)==20
     assert len({c.id for c in TRANSFER_CASES})==32

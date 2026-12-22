@@ -1,6 +1,8 @@
 # V2 — Commercial Intelligence (development)
 
-V1 remains on main. V2 is an independent, synthetic-data implementation of a
+*Original design note, written before V2 was merged into main.*
+
+V2 is an independent, synthetic-data implementation of a
 weekly commercial review workflow. No company records, internal report definitions,
 credentials or company identifiers are included.
 

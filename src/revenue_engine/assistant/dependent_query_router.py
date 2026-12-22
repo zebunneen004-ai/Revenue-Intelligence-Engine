@@ -3,9 +3,9 @@ import re
 from urllib.error import URLError
 from .dependent_analysis import LABELS, validate
 from .country_ranking import domain, validate as validate_ranking
-from .lead_workspace import CommercialWorkspace
+from ..lead_workspace import CommercialWorkspace
 from .local_router import request_plan
-from .query_policy import normalize
+from ..query_policy import normalize
 
 NAMES={"open pipeline":"open_pipeline","unweighted pipeline":"open_pipeline",
        "weighted pipeline":"weighted_pipeline","weighted open pipeline":"weighted_pipeline",

@@ -1,7 +1,7 @@
 """Bounded follow-ups using explicit, browser-session query scopes only."""
 import re
-from .query_policy import normalize, MARKET_PATTERNS
-from .lead_workspace import LEAD_METRICS, CommercialWorkspace
+from ..query_policy import normalize, MARKET_PATTERNS
+from ..lead_workspace import LEAD_METRICS, CommercialWorkspace
 from .analytical_comparison import config
 
 METRICS = {"open pipeline":"open_pipeline", "weighted pipeline":"weighted_pipeline",

@@ -2,7 +2,7 @@
 
 A sales director sees 25 open opportunities on both Mondays. Open value rose by AED 1,150,000. Weighted value fell AED 552,000. A won deal accounted for AED 357,000 of that exit. The other movements netted to −AED 195,000, including AED 60,000 that disappeared from view. The remaining movement cannot be interpreted as a loss. The example uses fictional data throughout. No Salesforce access is needed.
 
-[Download the review](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/v2-commercial-intelligence/examples/v2/pipeline-review.html) and open the downloaded HTML in a browser. GitHub's source viewer shows the code. All filters work offline.
+[Download the review](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/pipeline-review.html) and open the downloaded HTML in a browser. GitHub's source viewer shows the code. All filters work offline.
 
 ## A 90-second walkthrough
 
@@ -14,7 +14,7 @@ A sales director sees 25 open opportunities on both Mondays. Open value rose by 
 
 ## Reproduce from source
 
-Use Python 3.11+ on the V2 branch. Run from the repository root in PowerShell. This path uses the standard library.
+Use Python 3.11+. Run from the repository root in PowerShell. This path uses the standard library.
 
 ```powershell
 $env:PYTHONPATH = "src"

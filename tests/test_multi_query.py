@@ -1,8 +1,8 @@
 from unittest.mock import Mock
 from types import SimpleNamespace
 import pytest
-from revenue_engine.multi_query import propose, execute
-from revenue_engine.analyst_workspace import dispatch
+from revenue_engine.assistant.multi_query import propose, execute
+from revenue_engine.assistant.analyst_workspace import dispatch
 
 def fixture():
     a=Mock()
@@ -48,7 +48,7 @@ def test_unsupported_request_never_calls_model():
     "Show open and weighted pipeline in Saudi Arabia",
 ])
 def test_normal_ask_dispatches_multi_metric_questions(question, monkeypatch):
-    import revenue_engine.analyst_workspace as workspace
+    import revenue_engine.assistant.analyst_workspace as workspace
     planner=Mock(return_value={"status":"confirmation_required"})
     monkeypatch.setattr(workspace,"propose_plan",planner)
     a=fixture()
@@ -58,7 +58,7 @@ def test_normal_ask_dispatches_multi_metric_questions(question, monkeypatch):
     a.query.assert_not_called()
 
 def test_weighted_open_pipeline_is_one_metric():
-    from revenue_engine.multi_query import is_multi_question
+    from revenue_engine.assistant.multi_query import is_multi_question
     assert not is_multi_question("What is the weighted open pipeline in Saudi Arabia?")
 
 def test_model_partial_country_filter_declines():
@@ -133,7 +133,7 @@ def test_non_null_foreign_filter_is_never_dropped():
     assert r["status"]=="unavailable" and r["plan_diagnostic"]=="query_contract"
 
 def test_lead_only_schema_excludes_opportunity_filters():
-    from revenue_engine.multi_query import plan_schema
+    from revenue_engine.assistant.multi_query import plan_schema
     props=plan_schema(["lead_count","lead_conversion"])["properties"]["queries"]["items"]["properties"]
     assert "market" not in props and "period" not in props
     assert props["metric"]["enum"]==["lead_count","lead_conversion"]
@@ -147,7 +147,7 @@ def test_model_failure_is_distinct_from_invalid_query():
 
 @pytest.mark.parametrize("country",["United Arab Emirates","Saudi Arabia"])
 def test_shared_country_compiles_to_correct_dataset_fields(country):
-    from revenue_engine.multi_query import normalize_model_queries, plan_schema
+    from revenue_engine.assistant.multi_query import normalize_model_queries, plan_schema
     props=plan_schema(["weighted_pipeline","lead_conversion"])["properties"]["queries"]["items"]["properties"]
     assert "country" in props and "market" not in props and "lead_country" not in props
     queries=normalize_model_queries([{"metric":"weighted_pipeline","country":country},
@@ -156,7 +156,7 @@ def test_shared_country_compiles_to_correct_dataset_fields(country):
                      {"metric":"lead_conversion","lead_country":country}]
 
 def test_country_conflict_rejected():
-    from revenue_engine.multi_query import normalize_model_queries
+    from revenue_engine.assistant.multi_query import normalize_model_queries
     with pytest.raises(ValueError):
         normalize_model_queries([{"metric":"lead_conversion","country":"Saudi Arabia","market":"United Arab Emirates"}])
 

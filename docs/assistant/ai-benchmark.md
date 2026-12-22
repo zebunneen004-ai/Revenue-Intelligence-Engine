@@ -11,7 +11,7 @@ Ollama instance with cloud features disabled. From repo root:
 
 ```powershell
 $env:PYTHONPATH = "src"
-py -3 -m revenue_engine.ai_benchmark "build/salesforce_snapshots/<capture>" --model qwen3:4b --suite smoke
+py -3 -m revenue_engine.assistant.ai_benchmark "build/salesforce_snapshots/<capture>" --model qwen3:4b --suite smoke
 ```
 
 The 12-case smoke suite includes 2 exact, 6 supported AI and 4 unsupported AI

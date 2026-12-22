@@ -1,8 +1,8 @@
 from unittest.mock import Mock
 import pytest
-from revenue_engine.advanced_query_router import explicit_scope, propose
-from revenue_engine.local_router import LocalRouter
-from revenue_engine.analyst_workspace import dispatch
+from revenue_engine.assistant.advanced_query_router import explicit_scope, propose
+from revenue_engine.assistant.local_router import LocalRouter
+from revenue_engine.assistant.analyst_workspace import dispatch
 from test_grounded_query import fixture
 
 @pytest.mark.parametrize("question,expected",[

@@ -1,8 +1,8 @@
 from types import SimpleNamespace
-from revenue_engine.benchmark_cases import cases, select_cases, Case
-from revenue_engine.ai_benchmark import evaluate, summarize, evidence_consistent
+from revenue_engine.assistant.benchmark_cases import cases, select_cases, Case
+from revenue_engine.assistant.ai_benchmark import evaluate, summarize, evidence_consistent
 from revenue_engine.grounded_query import QUESTIONS
-from revenue_engine.llm_router import FIELDS, validate_plan
+from revenue_engine.assistant.llm_router import FIELDS, validate_plan
 
 
 def test_suite_contract():

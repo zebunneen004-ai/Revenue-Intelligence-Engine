@@ -1,8 +1,8 @@
 from unittest.mock import Mock
 import pytest
 from test_country_ranking import workspace
-from revenue_engine.analyst_workspace import dispatch, render_page
-from revenue_engine.dependent_analysis import execute
+from revenue_engine.assistant.analyst_workspace import dispatch, render_page
+from revenue_engine.assistant.dependent_analysis import execute
 
 def request(first="weighted_pipeline",target="lead_conversion",direction="descending"):
     return {"select_metric":first,"target_metric":target,"direction":direction}

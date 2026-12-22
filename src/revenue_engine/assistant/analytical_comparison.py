@@ -1,7 +1,7 @@
 """Bounded same-snapshot, like-for-like comparisons using existing query engines."""
 from decimal import Decimal
 from fractions import Fraction
-from .commercial_brief import money
+from ..commercial_brief import money
 from .management_summary import summarize_comparison
 
 # Each metric has a primary value, units, and valid disjoint grouping dimensions.
