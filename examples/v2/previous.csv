@@ -1,0 +1,7 @@
+opportunity_id,status,amount,currency
+SYN-001,open,100000.00,AED
+SYN-002,open,50000.00,AED
+SYN-003,open,20000.00,AED
+SYN-004,open,30000.00,AED
+SYN-005,lost,10000.00,AED
+SYN-006,open,40000.00,AED
