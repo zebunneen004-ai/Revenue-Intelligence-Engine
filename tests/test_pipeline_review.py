@@ -41,6 +41,17 @@ class PipelineReviewTests(unittest.TestCase):
             self.assertEqual(view["start"]["ticks"] + sum(d["ticks"] for d in view["drivers"]),
                              view["end"]["ticks"])
 
+    def test_scale_preserves_market_and_driver_totals(self):
+        large = demo(scale=True)
+        base = demo()
+        self.assertEqual(len(large["records"]), 21000)
+        self.assertEqual(len(large["views"]), 107)
+        for small, big in zip(base["views"][:7], large["views"][:7]):
+            self.assertEqual(small["name"], big["name"])
+            self.assertEqual([(r["key"], r["ticks"] * 750, r["count"] * 750)
+                              for r in small["drivers"]],
+                             [(r["key"], r["ticks"], r["count"]) for r in big["drivers"]])
+
     def test_interactions_equal_average_of_both_update_orders(self):
         rng = Random(1729)
         for _ in range(1000):

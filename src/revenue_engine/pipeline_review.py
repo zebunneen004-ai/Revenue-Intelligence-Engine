@@ -12,7 +12,7 @@ from .v2_pipeline import make_snapshot
 from .weighted_bridge import build, read_capture
 
 
-def demo_capture(root, current):
+def demo_capture(root, current, *, scale=False):
     """Write a small, fictional GCC scenario through the regular capture contract."""
     day = date(2026, 12, 14 if current else 7)
     countries = ("United Arab Emirates", "Saudi Arabia", "Kuwait", "Oman", "Qatar", "Bahrain")
@@ -33,7 +33,10 @@ def demo_capture(root, current):
         11: ((400, 55), (400, 55)),
         12: ((250, 45), (250, 45)),
     }
-    for n in range(1, 29):
+    # Scale mode repeats the identical transitions with distinct identities.
+    for index in range(28 * (750 if scale else 1)):
+        replica, number = divmod(index, 28)
+        n = number + 1
         state = changes[n][int(current)] if n in changes else (100 + n * 10, 20 + (n % 7) * 10)
         if state is None:
             continue
@@ -41,6 +44,10 @@ def demo_capture(root, current):
         status = outcome[0] if outcome else "open"
         oid, aid = f"DEAL-{n:03}", f"ACCOUNT-{n:03}"
         owner = "REP-" + "ABCD"[(n - 1 + int(current and n == 11)) % 4]
+        if scale:
+            oid += f"-{replica}"
+            aid += f"-{replica}"
+            owner += f"-{replica % 25:02}"
         market = countries[(n - 1 + int(current and n == 12)) % 6]
         close = "2026-12-10" if n in (2, 14) else "2026-12-28"
         if current and n in (1, 3, 17):
@@ -63,15 +70,26 @@ def demo_capture(root, current):
                          commercial=enrich(records, accounts, snap), advanced=advanced)
 
 
-def demo():
+def demo(*, scale=False):
     with TemporaryDirectory() as root:
-        return build(*(read_capture(demo_capture(Path(root), flag)) for flag in (False, True)))
+        data = build(*(read_capture(demo_capture(Path(root), flag, scale=scale))
+                       for flag in (False, True)))
+    if scale:
+        v = data["views"][0]
+        actual = (len(data["records"]), len(data["views"]), v["open_delta"],
+                  v["weighted_delta"], v["high"]["count"], v["high"]["amount"])
+        if actual != (21000, 107, 86250000000, -41400000000, 3000, 118500000000):
+            raise ValueError("Scale scenario failed reference totals")
+    return data
 
 
 def main(argv=None):
     from .review_html import render
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--demo", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--demo", action="store_true")
+    mode.add_argument("--scale-demo", action="store_true",
+                      help="Repeat the fictional scenario with 21,000 distinct deals")
     parser.add_argument("--previous-snapshot", type=Path)
     parser.add_argument("--current-snapshot", type=Path)
     parser.add_argument("--confirm-comparable-captures", action="store_true",
@@ -79,11 +97,14 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True, help="New directory")
     args = parser.parse_args(argv)
     inputs = (args.previous_snapshot, args.current_snapshot, args.confirm_comparable_captures)
-    if (args.demo and any(inputs)) or (not args.demo and not all(inputs)):
-        parser.error("Choose --demo alone or both snapshot paths with --confirm-comparable-captures")
+    offline = args.demo or args.scale_demo
+    if (offline and any(inputs)) or (not offline and not all(inputs)):
+        parser.error("Choose one demo mode or both snapshot paths with --confirm-comparable-captures")
     try:
-        data = demo() if args.demo else build(*(read_capture(p) for p in inputs[:2]))
-        data["source"] = "offline_demo" if args.demo else "operator_confirmed_synthetic_captures"
+        data = demo(scale=args.scale_demo) if offline else build(*(read_capture(p) for p in inputs[:2]))
+        data["source"] = "operator_confirmed_synthetic_captures"
+        if offline:
+            data["source"] = "scale_demo" if args.scale_demo else "offline_demo"
         html = render(data)
         ledger = json.dumps(data, allow_nan=False, indent=2)
         args.output.mkdir(parents=True, exist_ok=False)

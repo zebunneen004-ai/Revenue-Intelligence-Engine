@@ -42,7 +42,7 @@ article,details{border:1px solid var(--line);background:white;border-radius:12px
 #queue small{display:block;margin-top:4px;font-weight:400;font-size:13px}
 #queue b{color:var(--red);float:right}
 #queue p{font-size:13px;margin-top:13px}
-#proof{scroll-margin-top:12px}#affected{display:block;font-size:16px;color:var(--ink);margin-top:8px}
+#pages[hidden]{display:none}#pages{margin:10px 0}button:disabled{color:var(--sub);cursor:default}#proof{scroll-margin-top:12px}#affected{display:block;font-size:16px;color:var(--ink);margin-top:8px}
 .scroll{overflow:auto;max-height:490px;margin-top:12px}
 table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font-size:13px}
 td,th{padding:10px;border-bottom:1px solid var(--line)}
@@ -72,6 +72,9 @@ details{margin-top:16px}details p{margin-top:10px;max-width:98ch}
 <article id="proof"><div class="flex"><h2 tabindex="-1" id="evidence">Deal evidence</h2><div class="controls">
 <select id="filter" aria-label="Evidence filter"></select><input type="search" placeholder="Find deal, market or owner" aria-label="Search evidence" id="search"></div></div>
 <div aria-live="polite"><strong id="affected"></strong><p class="note" id="matches"></p></div>
+<div id="pages" class="flex" hidden>
+<button id="prevPage">← Previous</button><span aria-live="polite" id="pageRange"></span><button id="nextPage">Next →</button>
+</div>
 <div class="scroll" role="region" aria-label="Opportunity changes" tabindex="0">
 <table><thead><tr><th>Deal / owner</th><th>Billing country</th><th>Opening / CRM %</th><th>Closing / CRM %</th><th>Weighted effects</th><th>Net weighted</th><th>Close date / next step</th></tr></thead><tbody id="rows"></tbody></table>
 </div></article>
@@ -97,8 +100,9 @@ const color=x=>x===null?"":BigInt(x)>0n?"up":BigInt(x)<0n?"down":"";
 const delta=x=>'<b class="'+color(x)+'">'+cash(x,true)+'</b>';
 const share=(a,b)=>BigInt(b)===0n?"Share unavailable":(Number((BigInt(a)*1000n+BigInt(b)/2n)/BigInt(b))/10).toFixed(1)+"% of open value";
 const direction=x=>x===null?"is unavailable":BigInt(x)>0n?"rose":BigInt(x)<0n?"fell":"held steady";
-const synthetic=data.source==="offline_demo";
+const synthetic=["offline_demo","scale_demo"].includes(data.source);
 $("tag").textContent=synthetic?"Synthetic demo   /   Offline":"Synthetic captures   /   Private";
+if(data.source==="scale_demo")$("tag").textContent="Synthetic scale test   /   Offline";
 $("source").textContent=synthetic?"Generated example using fictional accounts and owners.":"Operator-confirmed comparable synthetic captures. Keep these files private. No source completeness guarantee.";
 $("dates").textContent="Pipeline review   /   "+data.previous+"   →   "+data.current+" GST   /   "+data.currency;
 data.views.forEach((v,i)=>$("scope").add(new Option((i?v.kind==="market"?"Market · ":"Owner · ":"")+v.name,i)));
@@ -150,12 +154,20 @@ function draw(){
   document.querySelectorAll("[data-list]").forEach(btn=>btn.onclick=()=>selectList(btn.dataset.list==="missing"?"absent":btn.dataset.list));
   $("search").value="";evidence();
 }
-function evidence(){
+const pageSize=50;
+let offset=0;
+function evidence(start=0){
   const key=$("filter").value, query=$("search").value.toLowerCase().trim();
   const [label,list]=lists.get(key);
-  const rows=list.filter(r=>[r.id,...data.records[r.id].flatMap(d=>d?[d.owner,d.market]:[])].some(s=>s.toLowerCase().includes(query)));
+  const rows=query?list.filter(r=>[r.id,...data.records[r.id].flatMap(d=>d?[d.owner,d.market]:[])].some(s=>s.toLowerCase().includes(query))):list.slice();
   const score=r=>key==="high"||key==="push"?BigInt(data.records[r.id][1].amount):abs(BigInt(r.effects?.[key]??r.net??0));
-  rows.sort((a,b)=>score(a)>score(b)?-1:score(a)<score(b)?1:0);
+  const scores=new Map(rows.map(r=>[r,score(r)]));
+  rows.sort((a,b)=>scores.get(a)>scores.get(b)?-1:scores.get(a)<scores.get(b)?1:0);
+  offset=Math.min(Math.max(0,start),Math.max(0,Math.floor((rows.length-1)/pageSize)*pageSize));
+  $("pages").hidden=rows.length<=pageSize;
+  $("prevPage").disabled=offset===0;
+  $("nextPage").disabled=offset+pageSize>=rows.length;
+  $("pageRange").textContent=(offset+1)+"–"+Math.min(offset+pageSize,rows.length)+" of "+rows.length;
   const opened=rows.filter(r=>r.inside[1]);
   const affected=opened.reduce((total,r)=>total+BigInt(data.records[r.id][1].amount),0n);
   $("affected").textContent=data.currency+" "+cash(affected)+" open in selection · "+opened.length+" open deal"+(opened.length===1?"":"s")+" · "+share(affected,v.end.open);
@@ -167,7 +179,10 @@ function evidence(){
     if(!inside)return d.status==="open"?"Outside scope":"Closed "+esc(d.status);
     return cash(d.amount)+"<small>"+(d.rate===null?"No probability":d.rate/1000000+"%")+"</small>";
   }
-  $("rows").innerHTML=rows.map(r=>{
+  if(!$("pages").hidden){
+    $("matches").textContent=v.name+" · "+label+" · "+rows.length+" of "+list.length+" match · Selection totals cover all matching pages in closing scope.";
+  }
+  $("rows").innerHTML=rows.slice(offset,offset+pageSize).map(r=>{
     const [x,y]=data.records[r.id];
     const effects=r.effects===null?"Unavailable":Object.entries(r.effects).map(([k,z])=>data.labels[k]+" "+delta(z)).join("<br>")||"Unchanged";
     const dates=transition(x?.close,y?.close)+(y?"":" (prior)");
@@ -178,5 +193,10 @@ function evidence(){
   }).join("")||'<tr><td colspan="7">No matching deals in this scope.</td></tr>';
   document.querySelector(".scroll").scrollTop=0;
 }
-$("scope").onchange=draw;$("filter").onchange=evidence;$("search").oninput=evidence;draw();
+$("prevPage").onclick=()=>evidence(offset-pageSize);
+$("nextPage").onclick=()=>evidence(offset+pageSize);
+$("scope").onchange=draw;
+$("filter").onchange=()=>evidence();
+$("search").oninput=()=>evidence();
+draw();
 </script></body></html>

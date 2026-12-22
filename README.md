@@ -22,6 +22,8 @@ py -3 -m revenue_engine.pipeline_review --demo --output build/review-demo
 Invoke-Item build/review-demo/review.html
 ```
 
+[Repeat the 21,000-deal volume check](docs/V2_PIPELINE_REVIEW.md#repeat-the-volume-check) across 100 synthetic owners and six markets.
+
 V2 also supports [read-only synthetic Salesforce captures](docs/V2_DEVELOPMENT.md), [audited activity and opportunity creation reports](docs/V2_TOOL_BENCHMARK.md) and [business acceptance scenarios](docs/V2_BUSINESS_ACCEPTANCE.md). The demo needs no account or credentials. CRM weighting is a snapshot metric. The separate forecasting study below evaluates later outcomes.
 
 ## V1 · Forecasting research and Power BI

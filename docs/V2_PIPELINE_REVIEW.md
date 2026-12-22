@@ -33,6 +33,12 @@ py -3 -m revenue_engine.pipeline_review --previous-snapshot "build/salesforce_sn
 
 Keep capture-derived HTML and JSON private. Both contain identifiers and all included deals even when the display is filtered. Only the fictional offline demo belongs in the repository.
 
+## Repeat the volume check
+
+Run `py -3 -m revenue_engine.pipeline_review --scale-demo --output build/review-scale` with the same PowerShell setup. The generator repeats the original scenario 750 times with distinct IDs, across 100 owner IDs and six markets. It checks 21,000 distinct opportunities across both dates, 107 views, a gain of AED 862,500,000 in open value, a decline of AED 414,000,000 in weighted value and 3,000 high-priority deals worth AED 1,185,000,000.
+
+The browser renders up to 50 evidence rows per page. Search and selection totals include every matching page. Select CRM probability to see 2,250 matching deals. Search for `DEAL-001-749` to find one. The report still loads all data into memory. This test checks repeatability at a larger size using the same 28 patterns. It cannot establish production throughput, user concurrency or forecast accuracy.
+
 ## What the bridge measures
 
 For an opportunity open in the same scope at both dates, let A and B be its opening and closing amounts. Let p and q be probabilities written as fractions between zero and one.
