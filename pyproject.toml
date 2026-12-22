@@ -4,8 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "revenue-intelligence-engine"
-version = "0.1.0"
-description = "Synthetic Salesforce-style Revenue Intelligence research framework"
+version = "0.2.0"
+description = "Explain pipeline changes, test revenue forecast ranges and measure when they fail"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
   "numpy>=1.26,<3",
@@ -19,6 +20,10 @@ dependencies = [
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]
 dashboard = ["plotly>=5.20,<7"]
+
+[project.scripts]
+revenue-review = "revenue_engine.pipeline_review:main"
+revenue-ranges = "revenue_engine.forecast_ranges:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

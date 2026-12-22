@@ -1,148 +1,62 @@
 # Revenue Intelligence Engine
 
-[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg?branch=v2-commercial-intelligence)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml)
+[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml)
 
-**Explain pipeline changes. Test how much confidence to place in a 60-day forecast.**
+**Why did the pipeline move, how uncertain is the forecast, and when should you stop trusting it?**
 
-[Pipeline review](docs/V2_PIPELINE_REVIEW.md) · [Forecast replay](docs/V2_FORECAST_RANGES.md) · [Slowdown experiment](docs/V2_RANGE_STRESS.md) · [Power BI](screenshots/)
+A Python toolkit for sales operations. It explains week-to-week pipeline changes deal by deal, puts tested ranges around a 60-day revenue forecast, and measures how those ranges fail when selling conditions change.
 
-## When does a forecast range fail?
+[**Download the pipeline review**](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/pipeline-review.html) · [**Download the forecast replay**](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/forecast-ranges.html)
 
-An 80% range covered **83.5%** of weekly outcomes under stable conditions and **63.8%** after a simulated slowdown. Of 188 misses after the change, **183 fell below the lower bound**. This finding comes from 20 new seed pairs. Each pair contains two 2,000-opportunity simulations. The weeks overlap, so the analysis resamples whole seed pairs.
+Both are single HTML files. Open them in a browser. They work offline and contain only synthetic data.
 
-[![Coverage across 20 seed pairs](screenshots/forecast-stress.png)](docs/V2_RANGE_STRESS.md)
+## 1. Why did the pipeline move?
 
-[Read the study and its limitations](docs/V2_RANGE_STRESS.md) · [Inspect the weekly data](results/range_stress/weekly.csv) · [Reproduce the experiment](scripts/replicate_ranges.py)
+> Open pipeline rose AED 1.15M, but weighted pipeline fell AED 552k. Is that bad news?
 
-## V2 · Weekly pipeline review
+Mostly not. AED 357k of the drop is a deal that was **won** and left the open pipeline. The other changes net to −AED 195k, and every dirham traces to a named deal.
 
-**Open pipeline rose AED 1.15M. Weighted value fell AED 552k, including AED 357k from a win.**
+![Weekly pipeline review with reconciled movements and a manager review list](screenshots/v2-pipeline-review.png)
 
-The other movements netted to −AED 195k. Select **Due without a next step** to find an AED 1.2M deal closing in two weeks without a recorded follow-up.
+When a deal's size and probability change together, the review splits the effect so the answer does not depend on which change is applied first. [Walkthrough and formulas](docs/pipeline-review.md)
 
-A manager can follow each movement to the deals behind it, check overdue commitments and separate ownership changes from new business. This example uses 28 fictional opportunities across six Gulf markets and four owners.
+## 2. How uncertain is the forecast, and when does it break?
 
-**[Download the offline demo](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/v2-commercial-intelligence/examples/v2/pipeline-review.html)** · [90-second walkthrough and formulas](docs/V2_PIPELINE_REVIEW.md) · [Test cases](tests/test_pipeline_review.py)
+An 80% range should contain the outcome about 80% of the time. Across 20 pairs of simulated businesses:
 
-Open the downloaded HTML in a browser. Select **CRM probability** and look at **DEAL-001**. The seller increased the deal by AED 200k and lowered the recorded probability from 80% to 35%. The review attributes **+AED 115k** to size and **−AED 405k** to probability. Together they explain the **−AED 290k** change on that deal.
-
-![Weekly review showing reconciled weighted pipeline movements and a deal-level action list](screenshots/v2-pipeline-review.png)
-
-Generate the HTML and exact JSON ledger locally with Python 3.11+ from the repository root on this branch.
-
-```powershell
-$env:PYTHONPATH = "src"
-py -3 -m revenue_engine.pipeline_review --demo --output build/review-demo
-Invoke-Item build/review-demo/review.html
-```
-
-[Repeat the 21,000-deal volume check](docs/V2_PIPELINE_REVIEW.md#repeat-the-volume-check) across 100 synthetic owners and six markets.
-
-V2 also supports [read-only synthetic Salesforce captures](docs/V2_DEVELOPMENT.md), [audited activity and opportunity creation reports](docs/V2_TOOL_BENCHMARK.md) and [business acceptance scenarios](docs/V2_BUSINESS_ACCEPTANCE.md). The demo needs no account or credentials. CRM weighting is a snapshot metric. The separate forecasting study below evaluates later outcomes.
-
-## V2 · How reliable was the 60-day forecast?
-
-**[Download the forecast replay](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/v2-commercial-intelligence/examples/v2/forecast-ranges.html)** · [Results and method](docs/V2_FORECAST_RANGES.md) · [Reconstruction tests](tests/test_forecast_ranges.py)
-
-Replay 40 decision dates from the simulated V1 study. Compare seven forecasts at two coverage targets and check which historical errors were available on each date. Select **Next miss** to inspect a downside surprise.
-
-Updating the historical stage model’s 80% range made it **20.5% narrower** than freezing its width after 12 eligible errors. It captured **34 of 40** outcomes compared with **37 of 40** for the fixed range. A median correction increased point error. These overlapping windows provide exploratory evidence only.
-
-![Forecast replay showing the 60-day estimates and observed misses](screenshots/v2-forecast-ranges.png)
-
-## V1 · Forecasting research and Power BI
-
-**How much of the current pipeline will close in the next 60 days?**
-
-The forecasting study uses Python and Power BI to examine a simulated Gulf B2B sales team.
-
-The project compares six forecasting methods, tests them on later historical periods, and turns the results into six interactive dashboard pages. It includes the source code, synthetic data, research evidence and a reproducible setup.
-
-**No consistent winner across simulations.** Historical stage rates had the lowest mean absolute error in the 20,000-deal example. Rich logistic regression beat stage rates in 13 of 20 separate 10,000-deal runs. The paired interval for the median difference included zero. [Inspect the seed comparisons](results/fullscale_replication/10000_deals/distribution.csv).
-
-![Executive dashboard — V1 Desktop capture](screenshots/01-executive.png)
-
-> **About the data:** All GCC sales and AED amounts are simulated; no employer or actual GCC company records are included. A separate public Olist study examines lead conversion, not GCC revenue. This is a research demonstration, not a live CRM service.
-
-**Explore:** [All six dashboard screenshots](screenshots/) · [Dashboard tour](#dashboard-tour) · [Research findings](#key-findings) · [Run locally](#run-locally) · [Validation](#verification-and-limitations)
-
-## Highlights
-
-| Research scale | Held-out dashboard | Validation evidence |
-|---|---|---|
-| 20,000 simulated opportunities | 89,939 opportunity-week rows | V1 release audit passed |
-| 219,879 full-history snapshots (archived) | 60 weekly test dates | Zero duplicate deal-date pairs |
-| Six forecasting methods | Six native Power BI pages | All six model metrics reconciled |
-| 20 independent 10k-deal replications (archived) | AED 125.39M latest pipeline | Chronological label-maturity gaps checked |
-
-## The business question
-
-Sales teams have many open deals, but not every deal becomes a sale. At each weekly checkpoint (a snapshot of the sales pipeline), the engine estimates the value of deals that will close as won over the next 60 days, using only information available at that time. Managers can then compare forecasts with outcomes, review deals that have stayed in the same sales stage, and see where their pipeline is concentrated without adding the same deals across weeks.
-
-## Key findings
-
-### Synthetic held-out experiment
-
-| Forecast method | Weekly revenue MAE | Mean signed bias |
+| | Stable conditions | After a sales slowdown |
 |---|---:|---:|
-| Historical stage rates | AED 1.612M | +AED 575 |
-| Rich CRM logistic | AED 1.722M | −AED 1.057M |
-| Simple logistic | AED 1.723M | −AED 0.958M |
-| Fixed stage weighting | AED 6.585M | −AED 6.585M |
-| Forecast category | AED 8.144M | −AED 8.144M |
-| Raw in-window pipeline | AED 30.634M | +AED 30.634M |
+| Outcomes inside the 80% range | **83.5%** | **63.8%** |
+| Average forecast | AED 2.17M | AED 2.18M |
+| Average actual revenue | AED 2.03M | AED 1.54M |
 
-Historical stage rates had the lowest **observed** MAE in this held-out synthetic run. The paired deal-bootstrap interval for rich minus historical MAE was approximately −AED 385k to +AED 614k; it includes zero. This does not establish that one model is reliably better. Across 20 separate 10k-deal synthetic universes, rich logistic beat stage rates in 13 runs, and median relative MAE was 9.95% (rich), 10.46% (simple) and 11.23% (stage rates). Those archived replications were not rerun as part of this release. The results illustrate why simple baselines, calibration, and uncertainty matter.
+The forecast barely moved while revenue fell, so it ran about 41% too high. Of the 188 misses after the slowdown, 183 were on the low side. The stable average also hides a wide spread: individual runs ranged from 58% to 100%, and 7 of 20 fell below 80%.
 
-![Independent synthetic replication results](figures/phase3_20_seed_relative_mae.png)
+![Coverage of the 80% range in each simulated pair](screenshots/forecast-stress.png)
 
-### Commercial intelligence example
+[Study, limitations and data](docs/range-stress-test.md) · [How the ranges work](docs/forecast-ranges.md)
 
-At the final simulated snapshot (25 September 2026), the open pipeline is AED 125.39M across 1,438 opportunities. AED 21.10M (16.8%) has spent at least 90 days in its current stage; this is a review signal, not predicted lost revenue. Realized 60-day revenue is AED 21.39M; historical-stage forecast is AED 20.74M. These are retrospective simulated outcomes, not live forecasts or actual company revenue.
+## 3. Does a more complex model help?
 
-## Dashboard tour
+There was no consistent winner. Simple historical stage rates had the lowest error in the main 20,000-deal simulation. A richer logistic model beat them in 13 of 20 separate simulations, but the interval for the difference included zero. [Six methods, calibration checks and a six-page Power BI report](docs/forecasting-study.md)
 
-| Page | Decision supported |
-|---|---|
-| Executive Overview | Compare forecast methods and actual versus predicted 60-day revenue |
-| Forecast Accuracy | Inspect MAE, signed bias and model trade-offs |
-| Revenue Risk & Pipeline Intelligence | Inspect pipeline by snapshot, stage, market and 90-day aging |
-| Commercial Performance | Compare pipeline concentration by region, product, segment and rep |
-| Decision Intelligence | Examine signed forecast gaps and prioritize exposure review |
-| Methodology & Validation | Understand assumptions, evidence and limitations |
+## Run it
 
-![Model accuracy — V1 Desktop capture](screenshots/02-accuracy.png)
+Python 3.11 or later.
 
-<details><summary>More Desktop previews</summary>
-
-![Pipeline intelligence — V1 Desktop capture](screenshots/03-pipeline.png)
-![Commercial segmentation — V1 Desktop capture](screenshots/04-commercial.png)
-![Decision intelligence — V1 Desktop capture](screenshots/05-decisions.png)
-![Methodology — V1 Desktop capture](screenshots/06-methodology.png)
-
-</details>
-
-Screenshots are cropped from the final V1 Desktop review, with account details and editor panels removed. The pipeline count is abbreviated in the capture; the audited count is 1,438. Screenshots are static; use the native project for interactive exploration. [Offline interactive QA preview](powerbi/Revenue_Intelligence_Dashboard_Preview.html) can also be downloaded and opened locally; it is a separate HTML prototype, not native Power BI.
-
-## Architecture
-
-```mermaid
-flowchart LR
-  A[Seeded CRM simulator] --> B[Point-in-time weekly snapshots]
-  B --> C[Chronological training / validation / calibration]
-  C --> D[Six forecast methods]
-  D --> E[Held-out 60-day evaluation]
-  E --> F[Uncertainty and replication studies]
-  E --> G[CSV star schema]
-  G --> H[Power BI / DAX]
-  H --> I[Executive and commercial review]
+```bash
+git clone https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine.git
+cd Revenue-Intelligence-Engine
+python -m pip install -e .
+revenue-review --demo --output build/review
+revenue-ranges --output build/ranges
 ```
 
-The fact grain is `(opportunity_id, snapshot_date)`. Forecasts are separate columns, and one actual-revenue column avoids duplication across models. Pipeline measures select one snapshot; MAE and signed bias are averages of weekly aggregate errors across the held-out dates. Chronological gaps allow 60-day outcome windows to mature before the next era. Logistic model features are explicitly selected; final outcomes and hidden simulator state are not model features. See [research methodology](docs/phase2_validation.md), [independent replications](docs/phase3_validation.md), and [data dictionary](docs/data_dictionary.md).
+Then open `build/review/review.html` and `build/ranges/forecast-ranges.html`. Use a new output folder each time.
 
-## Run locally
+These two reports need only the Python standard library and make no network calls. On a machine where you cannot install packages, set `PYTHONPATH=src` and run `python -m revenue_engine.pipeline_review` with the same options.
 
-Python 3.11+; Power BI Desktop on Windows for the native report. The bundled synthetic fact CSV allows the report and audit to run without rerunning the research.
+To run the checks:
 
 ```bash
 python -m pip install -c constraints.txt -e ".[test,dashboard]"
@@ -150,39 +64,31 @@ python -m pytest -q
 python scripts/audit_release.py
 ```
 
-The optional `constraints.txt` records the core package versions used in the documented research environment. It is a partial version constraint, not a complete lockfile. See [tested environment](docs/tested_environment.md).
+## What this does not show
 
-### Power BI
+- **The sales data is simulated.** It shows how the methods behave under known conditions. It is not evidence about any real company.
+- **One slowdown was tested**, and it was a strong one. Smaller or slower changes may look different.
+- **The simulator is simplified.** Segment, industry and deal size have little effect on who wins, which limits what a richer model can learn.
+- **The one real dataset covers lead conversion, not revenue.** See the [Olist study](results/real_validation/olist_real_data_findings.md).
+- **No real CRM export has been tested.** The review currently reads the project's own Salesforce snapshot format, not any CSV file.
 
-Extract the entire release first. On Windows, double-click `OPEN_DASHBOARD.cmd`, or run:
+## Next
 
-```bash
-python scripts/prepare_powerbi.py
-```
+1. **Early warning:** flag a failing forecast before its 60-day results arrive, tested on smaller slowdowns and seasonal swings.
+2. **Real process data:** repeat the method on a public event log.
+3. **Any CRM export:** column mapping and data checks, with everything kept on the user's machine.
 
-Open `build/powerbi/Revenue_Intelligence_Engine.pbip` in Power BI Desktop and refresh if needed. The script resolves all seven CSV paths from your extracted project and does not overwrite an existing build. See [Desktop setup and release checks](docs/DESKTOP_RELEASE.md). The template deliberately has no local data cache or personal paths; do not open the template directly before preparation.
+## Find your way around
 
-### Reproduce the synthetic research
+| Path | Contents |
+|---|---|
+| `src/revenue_engine/` | Pipeline review, forecast ranges, simulator, models, read-only Salesforce capture |
+| `src/revenue_engine/assistant/` | Experimental question-and-answer workspace. Optional, and no report depends on it |
+| `tests/` | Automated checks, including published figures, documentation links and package boundaries |
+| `results/` | Archived outputs behind the published numbers |
+| `powerbi/` | Power BI project and its synthetic data |
+| `docs/` | [Guide to the documentation](docs/README.md) |
 
-```bash
-python run_mvp.py --config config/scale20k.yaml
-python -m revenue_engine.bi_exports --input results/mvp_test_predictions_60d.csv --out powerbi/data
-python scripts/audit_release.py
-```
+## Licence
 
-Regeneration overwrites generated files; use a separate copy for experiments. Numerical differences may arise with library versions. The audit is intentionally pinned to the supplied 20k experiment and archived results; it is not a generic audit for arbitrary seeds. Advanced runners, seed sweeps and benchmark details are in the [research checkpoint history](docs/research_checkpoint_history.md).
-
-## Independent real-data study
-
-A separate Olist Marketing Funnel study evaluates **recorded conversion within 60 days**, not revenue. In the archived May 2018 test cohort of 1,303 leads, the historical lead-source model had Brier 0.07038 versus 0.07218 for the overall-rate baseline; raw and calibrated logistic scored 0.07074 and 0.07119. A missing recorded win is not a verified Closed Lost outcome. The original Olist records and individual-level predictions are not distributed. See [findings](results/real_validation/olist_real_data_findings.md) and [source attribution and license](docs/DATA_SOURCES_AND_LICENSES.md). This study was not rerun without the source CSVs.
-
-## Verification and limitations
-
-- [Release audit](docs/RELEASE_AUDIT.md) and [machine-readable results](results/release_audit.json) record independently recomputed CSV metrics and test execution.
-- A fresh full synthetic simulation, all archived replications and the Olist experiment were not rerun for this release. Archived results are identified as such.
-- The author confirmed that the final six-page report opens, date and forecast filters synchronize, the comparison retains all six models, and refresh succeeds on their Windows installation. This is author-reported Desktop acceptance, not a separately automated runtime test. The portable template excludes local caches and settings.
-- Weekly 60-day outcome windows overlap; do not add weekly actual revenue or assume independent forecast errors. Historical stage rates are a strong baseline, not a universal winner. No production or commercial performance improvement is claimed.
-
-## Repository map
-
-`src/` forecasting and simulation · `config/` experiments · `tests/` automated QA · `scripts/` release audit and Desktop setup · `powerbi/` synthetic CSVs and native report template · `results/` aggregate evidence · `figures/` research plots · `screenshots/` Desktop previews · `docs/` methodology.
+No open-source licence has been chosen yet, so please ask before reusing the code. Results derived from the Olist dataset follow that dataset's CC BY-NC-SA 4.0 terms. See [data sources](docs/DATA_SOURCES_AND_LICENSES.md).

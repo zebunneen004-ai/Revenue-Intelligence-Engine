@@ -1,0 +1,62 @@
+# Documentation
+
+## Start here
+
+- [How to run a weekly pipeline review](pipeline-review.md)
+- [How reliable was the 60-day forecast?](forecast-ranges.md)
+- [When a revenue range stops covering outcomes](range-stress-test.md)
+- [Forecasting study and Power BI report](forecasting-study.md)
+
+## Reference
+
+- [Data dictionary](data_dictionary.md)
+- [Simulator design](simulator_design.md)
+- [Data sources and licences](DATA_SOURCES_AND_LICENSES.md)
+- [Power BI Desktop setup](DESKTOP_RELEASE.md)
+
+## Research record
+
+Dated notes kept as they were written. Figures reflect the state of the project at that time.
+
+- [Phase 1 findings](mvp_findings.md), [phase 2](phase2_validation.md), [phase 3](phase3_validation.md), [phase 4 checkpoint](phase4_checkpoint.md), [phase 4 real data](phase4_real_validation.md), [phase 5 real data](phase5_real_validation.md)
+- [Scale validation](scale_validation.md), [full-state oracle](true_oracle_design.md), [checkpoint history](research_checkpoint_history.md)
+- [Release audit](RELEASE_AUDIT.md), [tested environment](tested_environment.md)
+
+## Development notes: Salesforce capture and commercial reports
+
+- [Advanced commercial capture](development/advanced-commercial.md)
+- [Advanced dashboard milestone](development/advanced-dashboard.md)
+- [Local commercial dashboard (V2)](development/commercial-dashboard.md)
+- [V2 product positioning and review queue](development/commercial-risk.md)
+- [Commercial snapshot (V2)](development/commercial-snapshot.md)
+- [V2 — Commercial Intelligence (development)](development/development.md)
+- [Enriched synthetic batch (V2)](development/enriched-seed.md)
+- [Executive interface redesign requirements](development/executive-design-requirements.md)
+- [Executive insights (V2)](development/executive-insights.md)
+- [V2 lead conversion analytical foundation](development/lead-analytics.md)
+- [Historical leadership briefing](development/leadership-brief.md)
+- [Offline management brief (V2)](development/management-brief.md)
+- [Salesforce developer connection — initial V2 smoke test](development/salesforce-connection.md)
+- [V2 synthetic snapshot export](development/snapshot-export.md)
+- [V2 synthetic Salesforce seed (development)](development/synthetic-seed.md)
+- [Weekly pipeline movement](development/weekly-movement.md)
+
+## Development notes: experimental assistant
+
+Optional code in `src/revenue_engine/assistant/`. No report depends on it.
+
+- [Local AI evaluation — initial development benchmark](assistant/ai-benchmark.md)
+- [Optional AI query interpretation (synthetic development only)](assistant/ai-query-router.md)
+- [Experimental AI tool selection](assistant/ai-tool-planner.md)
+- [Commercial analyst interface — first redesign increment](assistant/analyst-design.md)
+- [Local Revenue Analyst workspace](assistant/analyst-workspace.md)
+- [Forecast-category comparison acceptance checkpoint](assistant/business-acceptance.md)
+- [Composite analytical plans](assistant/composite-plan.md)
+- [Bounded conversational follow-ups](assistant/conversation-scope.md)
+- [Country ranking (first increment)](assistant/country-ranking.md)
+- [Grounded query tools](assistant/grounded-query.md)
+- [Historical analyst integration](assistant/historical-analyst.md)
+- [Local AI mode (no paid API required)](assistant/local-ai.md)
+- [Management-ready comparison explanations](assistant/management-summaries.md)
+- [Multi-query analyst (experimental)](assistant/multi-query.md)
+- [Local AI tool selection benchmark](assistant/tool-benchmark.md)
