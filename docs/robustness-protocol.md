@@ -12,9 +12,11 @@ Practice on 40 other businesses found a real weakness. **When businesses differ,
 
 The fault is visible before forecasting starts. In every period of the history, forecasts ran 13% to 26% high. So there is a simple candidate:
 
-> **Levelled flow model.** Add up every forecast in the history whose 60 days are over, and the revenue that followed. Divide one by the other, once, and multiply later forecasts by the result.
+> **Levelled flow model.** Add up every forecast in the history whose 60 days are over, and the revenue that followed. Divide one by the other, once, and multiply later forecasts by the result. If the history was less than 10% off, change nothing.
 
-It has no settings to tune. Four ways of choosing the history were tried in practice. The plainest, all of it, was kept, though one was slightly better.
+Four ways of choosing the history were tried in practice. The plainest, all of it, was kept, though one was slightly better.
+
+**The 10% rule was added on 24 December 2026, before any test business was generated.** Without it, the correction made forecasts up to 2.6% worse on the 60 businesses from the method contest, where large and small deals behave alike and there is little to correct. With it, only 3 of those 60 are corrected and the cost is at most 0.8%. In practice most of the gain stays: 18.7% less error, against 19.4% without the rule. Ten percent is the level at which the app already warned that past forecasts leaned one way. No other value was tried.
 
 ## The rivals that matter
 
@@ -88,8 +90,8 @@ The code was tried on seeds 149001 to 149040, a separate set. It shaped the cand
 | Average of pace and recent chain | 39.3% |
 | Flow model | 36.0% |
 | Rescaled by results | 34.4% |
-| Levelled average | 29.9% |
-| Levelled flow model | 29.0% |
+| Levelled average | 30.7% |
+| Levelled flow model | 29.3% |
 
 The figures on how high forecasts ran are for the plain chain in stable conditions, in [`practice_bias.json`](../results/robustness/practice_bias.json). To work them out again, which takes about a minute:
 
@@ -97,10 +99,12 @@ The figures on how high forecasts ran are for the plain chain in stable conditio
 python scripts/robustness_study.py explain
 ```
 
+The cost on the contest businesses is in [`contest_cost.json`](../results/robustness/contest_cost.json). Those businesses had been used before, so this is not evidence either. It takes about three minutes to repeat with `python scripts/robustness_study.py cost`. The up to 2.6% without the rule came from an earlier version of the script and is not archived.
+
 ## Before running it
 
 1. This page and the script must be on GitHub, so the date is on record.
-2. At least one day must pass.
+2. At least one day must pass after the last change to the methods or the pass marks.
 3. Someone other than the author should read this page and try to break it.
 
 Changes are allowed until then, if they are committed with a reason. After the first test business is generated, nothing changes.

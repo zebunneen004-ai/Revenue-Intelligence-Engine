@@ -27,6 +27,7 @@ WEEKS = 60  # scored Fridays available after monitoring starts
 BIG_DEAL_SPEED = 0.6            # speed of the largest fifth of deals after the change
 LOSS_SHIFT = 0.6                # added to the log-odds of losing after the change
 STOP_WEEKS, STOP_SPEED = 8, 0.1
+CLEARLY_OFF = 0.10              # past forecasts less than this far off, in total, are not corrected
 
 # How the businesses differ: lowest, highest, and whether the scale is multiplicative.
 VARIED = {
@@ -121,7 +122,8 @@ def levels(f):
     done, training = slice(0, contest.FIRST_MONITORED - 8), slice(0, 57)
     chance = win_chance(weekly_table(flows[:contest.FIRST_MONITORED - 1].sum(0)))
     original = paid[training].sum((0, 2)) / opened[training].sum((0, 2))
-    return actual[done].sum() / (value[done] * chance).sum(), actual[done].sum() / (value[done].sum(2) @ original).sum()
+    return tuple(ratio if abs(ratio - 1) >= CLEARLY_OFF else 1.0 for ratio in (
+        actual[done].sum() / (value[done] * chance).sum(), actual[done].sum() / (value[done].sum(2) @ original).sum()))
 
 
 def rows_for(seed):
@@ -258,6 +260,34 @@ def explain(workers):
             "by_value_in_each_period_of_history": [share(h) for h in history.T]}
 
 
+def contest_level(job):
+    """The correction one business from the method contest would have had. Its history ends before any change."""
+    seed, arm = job
+    return levels(contest.simulate(job)[1][arm])[0]
+
+
+def cost(workers):
+    """What the correction costs where large and small deals behave alike: the 60 contest businesses, used before."""
+    runs = {}
+    with Path("results/method_contest/forecasts.csv").open(encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f, strict=True):
+            runs.setdefault((int(r["seed"]), r["arm"]), []).append((float(r["actual"]), float(r["flow"])))
+    seeds = sorted({s for s, _ in runs})
+    jobs = [(s, a) for s in seeds for a in ("stable", "seasonal")]
+    with ProcessPoolExecutor(workers) as pool:
+        level = dict(zip(jobs, pool.map(contest_level, jobs)))
+    out = {}
+    for arm in contest.ARMS:
+        ours = theirs = 0.0
+        for s in seeds:
+            actual, flow = np.array(runs[s, arm])[change_week(s) + 1:].T
+            ours += np.abs(flow * level[s, "seasonal" if arm.startswith("seasonal") else "stable"] - actual).sum()
+            theirs += np.abs(flow - actual).sum()
+        out[arm] = round(float(ours / theirs - 1), 4)
+    return {"set": "method contest, already used", "businesses": len(seeds), "corrected": int(sum(level[s, "stable"] != 1 for s in seeds)),
+            "extra_error": out}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -268,15 +298,16 @@ def main(argv=None):
     e = sub.add_parser("evaluate")
     e.add_argument("--input", type=Path, required=True)
     e.add_argument("--output", type=Path)
-    w = sub.add_parser("explain", help="Why the forecast ran high in practice")
-    w.add_argument("--workers", type=int, default=2)
-    w.add_argument("--output", type=Path)
+    for name, words in (("explain", "Why the forecast ran high in practice"), ("cost", "What the correction costs where it is not needed")):
+        w = sub.add_parser(name, help=words)
+        w.add_argument("--workers", type=int, default=2)
+        w.add_argument("--output", type=Path)
     a = parser.parse_args(argv)
     if a.command == "generate":
         first, count = SETS[a.set]
         generate(a.output, range(first, first + count), a.workers)
         return
-    text = json.dumps(explain(a.workers) if a.command == "explain" else evaluate(a.input), indent=2) + "\n"
+    text = json.dumps({"explain": explain, "cost": cost}[a.command](a.workers) if a.command != "evaluate" else evaluate(a.input), indent=2) + "\n"
     print(text)
     if a.output:
         a.output.parent.mkdir(parents=True, exist_ok=True)
