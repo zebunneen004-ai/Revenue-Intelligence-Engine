@@ -150,6 +150,32 @@ def test_a_probability_of_one_is_never_guessed():
 
 
 @needs_node
+def test_a_percent_heading_over_fractions_is_asked_about():
+    """0.5 under "Probability (%)" is 0.5% or 50%. The wrong guess is wrong by 100 times."""
+    def export(*chances, heading="Probability (%)"):
+        rows = "".join(ROW.replace("D1", f"D{i}").replace("1000", "100").replace(",50,", f",{c},") for i, c in enumerate(chances))
+        return HEAD.replace("Probability", heading) + rows
+    end = lambda r: r["data"] and r["data"]["views"][0]["end"]["weighted"]
+    for chances in (("0.5", "0.8"), ("0.5", "1"), (".5", "0")):
+        for heading in ("Probability (%)", "Probability %"):
+            unsure = review(export(*chances, heading=heading), export(*chances, heading=heading))
+            assert unsure["data"] is None and any("whether 1 means 1% or 100%" in e for e in unsure["errors"])
+    small = export("0.5", "0.8")
+    assert end(review(small, small, scale="percent")) == "130"
+    assert end(review(small, small, scale="fraction")) == "13000"
+    # A % sign, or any value above 1, settles it without a question.
+    assert end(review(export("0.5%", "0.8%"), export("0.5%", "0.8%"))) == "130"
+    assert end(review(export("0.5", "80"), export("0.5", "80"))) == "8050"
+    assert end(review(export("50", "80"), small)) == "130"
+    # Two files that point in different directions are never mixed.
+    plain = {"heading": "Probability"}
+    assert end(review(export("50", "80", **plain), export("0.5", "0.8", **plain))) is None
+    assert end(review(export("0.5", "0.8", **plain), export("0.5", "0.8", **plain))) == "13000"
+    assert end(review(export("0.5", "0.8", **plain), small)) is None
+    assert end(review(export("0.5", "0.8", **plain), small, scale="percent")) == "130"
+
+
+@needs_node
 def test_a_lone_fraction_among_percentages_is_flagged():
     mixed = HEAD + ROW + ROW.replace("D1", "D2").replace(",50,", ",0.8,")
     assert any("under 1%: D2" in n for n in review(HEAD + ROW, mixed)["notes"])

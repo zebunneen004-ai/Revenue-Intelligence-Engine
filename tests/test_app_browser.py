@@ -204,6 +204,7 @@ ROW = "1,A,Ana,Oman,Proposal,{amount},{chance},{close},Call\n"
     (HEAD + ROW.format(amount="USD 10", chance="50%", close="30/12/2026") + ROW.format(amount="AED 10", chance="50%", close="30/12/2026").replace("1,A", "2,B"), "currenc"),
     (HEAD + ROW.format(amount="10", chance="50%", close="03/04/2026"), "date format"),
     (HEAD + ROW.format(amount="10", chance="1", close="30/12/2026"), "1 means"),
+    (HEAD + ROW.format(amount="10", chance="0.5", close="30/12/2026"), "1 means"),
     (HEAD + ROW.format(amount="ten", chance="50%", close="30/12/2026"), "amount for 1 (ten)"),
     (HEAD + ROW.format(amount="10", chance="50%", close="31/02/2026"), "close date for 1 (31/02/2026)"),
     (HEAD + ROW.format(amount="10", chance="50%", close="30/12/2026") + ROW.format(amount="11", chance="50%", close="30/12/2026"), "more than once"),
@@ -254,3 +255,12 @@ def test_a_page_built_with_history_keeps_its_forecast_after_a_question(browser, 
     page.click("text=Show what moved")
     assert "Too few deals" in page.inner_text(".figures") and "Your exports" in page.inner_text("#source")
     page.close()
+
+
+@pytest.mark.parametrize("answer, weighted", [("percent", "AED 1"), ("fraction", "AED 130")])
+def test_the_answer_about_probability_decides_the_weighted_value(tab, answer, weighted):
+    text = HEAD + ROW.format(amount="100", chance="0.5", close="30/12/2026") + ROW.format(amount="100", chance="0.8", close="30/12/2026").replace("1,A", "2,B")
+    give(tab, text, text)
+    tab.get_by_label("A probability of 1 means").select_option(answer)
+    tab.click("text=Show what moved")
+    assert tab.locator(".figures dd").nth(2).inner_text().replace("\xa0", " ") == weighted

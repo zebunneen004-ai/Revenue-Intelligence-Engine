@@ -54,7 +54,7 @@ A market column in the history adds a forecast for each market. [What the histor
 - **Too few deals.** A market where fewer than 10 deals a week are expected to move forward gets no forecast. [Why 10](detection-limits.md)
 - **One owner.** There is never a forecast for a single person.
 - **Caution open.** There is a forecast for each [recovery date](recovery.md), not one number.
-- **Mixed currencies**, unreadable amounts or dates, and two different rows for one deal stop the page with a reason. If every probability is 0 or 1, or a date could be read two ways, it asks.
+- **Mixed currencies**, unreadable amounts or dates, and two different rows for one deal stop the page with a reason. It asks when a date could be read two ways, or when it cannot tell whether a probability of 0.5 means 50% or 0.5%.
 - **A total that does not match its deals.** The page shows an error and no numbers.
 
 ## Your data

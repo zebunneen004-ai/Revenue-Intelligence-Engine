@@ -101,18 +101,27 @@ const CsvReview = (() => {
     return [...new Set([...named, ...(column(table, map, "amount") || []).map(currencyOf)].filter(Boolean))].sort(byText);
   }
 
-  /* Is 0.8 in this file 80%, or 0.8%? "either" means the values alone cannot say: every one is 0 or 1. */
-  function scaleOf(values) {
+  /* Is 0.8 in this file 80%, or 0.8%? A value above 1 or a % sign settles it. Otherwise "ones" means every value is 0 or 1,
+     and "disputed" means the values look like fractions under a heading that says percent. */
+  function scaleOf(values, heading) {
     const numbers = (values || []).map(v => v.trim()).filter(Boolean);
-    if (!numbers.some(v => /[1-9]/.test(v)) || numbers.some(v => !/^(0|1|0?\.\d+|[01]\.0+)$/.test(v))) return "percent";
-    return numbers.some(v => /^0?\.\d*[1-9]/.test(v)) ? "fraction" : "either";
+    if (!numbers.some(v => /[1-9]/.test(v))) return "empty";
+    if (numbers.some(v => !/^(0|1|0?\.\d+|[01]\.0+)$/.test(v))) return "percent";
+    if (!numbers.some(v => /^0?\.\d*[1-9]/.test(v))) return "ones";
+    return /%|percent|\bpct\b/i.test(heading || "") ? "disputed" : "fraction";
   }
 
-  /* Both files come from one report, so a clear file settles an unclear one. */
+  /* Both files come from one report, so a clear file can settle an unclear one. Null means the user has to say. */
   function scales(tables, maps, chosen) {
-    const found = tables.map((t, i) => scaleOf(column(t, maps[i], "probability")));
-    const clear = found.filter((s, i) => s !== "either" && (column(tables[i], maps[i], "probability") || []).some(v => /[1-9]/.test(v)));
-    return found.map(s => s !== "either" ? s : chosen || clear[0] || null);
+    const found = tables.map((t, i) => scaleOf(column(t, maps[i], "probability"), maps[i].probability));
+    const has = s => found.includes(s), clash = has("fraction") && (has("percent") || has("disputed"));
+    return found.map(s => {
+      if (s === "empty" || s === "percent") return "percent";
+      if (s === "fraction" && !clash) return "fraction";
+      if (!clash && has("percent")) return "percent";
+      if (s === "ones" && has("fraction") && !clash) return "fraction";
+      return chosen || null;
+    });
   }
 
   function money(raw) {
@@ -331,7 +340,7 @@ const CsvReview = (() => {
     else if (previous >= current) errors.push("The later export must have a later date than the earlier one.");
     if (!CURRENCIES.includes(options.currency)) errors.push("Choose a supported currency.");
     const scale = scales(tables, options.maps, options.scale);
-    if (scale.includes(null)) errors.push("Every probability is 0 or 1. Choose whether 1 means 1% or 100%.");
+    if (scale.includes(null)) errors.push("A file has no probability above 1, so its scale is unclear. Choose whether 1 means 1% or 100%.");
     const sides = tables.map((t, i) => {
       const fraction = scale[i] === "fraction";
       const side = normalise(t, options.maps[i], {...options, fraction}, options.dates[i]);
