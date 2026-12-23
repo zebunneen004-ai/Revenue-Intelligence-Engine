@@ -43,10 +43,30 @@ def _sample_created_dates(rng: np.random.Generator, start: pd.Timestamp, end: pd
     return pd.DatetimeIndex(days[idx]).sort_values()
 
 
+def _seasonal_days(rng: np.random.Generator, now: pd.Timestamp, days: int, season: dict[str, float]) -> int:
+    """Optional calendar effects on a stage wait. They move timing and never change who wins.
+
+    Summer lengthens waits that start in July or August. Quarter-end pull-forward moves
+    some events due in the two weeks after a quarter closes into its final ten days.
+    """
+    if now.month in (7, 8):
+        days = round(days * season["summer_wait_multiplier"])
+    quarter_end = now + pd.offsets.QuarterEnd(0)
+    late = days - (quarter_end - now).days
+    if 0 < late <= 14 and rng.random() < season["quarter_end_pull_probability"]:
+        target = (quarter_end - now).days - int(rng.integers(0, 10))
+        if target >= 2:
+            days = target
+    return int(days)
+
+
 def generate(cfg: dict[str, Any]) -> SimResult:
     seed = int(cfg["seed"])
     scfg = cfg["simulation"]
     rng = np.random.default_rng(seed)
+    # A separate stream leaves every archived simulation unchanged when this is off.
+    season = scfg.get("seasonality")
+    season_rng = np.random.default_rng([seed, 1])
     start = pd.Timestamp(scfg["start_date"])
     end = pd.Timestamp(scfg["end_date"])
     shift_enabled = bool(scfg.get("regime_shift_enabled", True))
@@ -182,6 +202,8 @@ def generate(cfg: dict[str, Any]) -> SimResult:
             regime_cycle = scfg["regime_post_cycle_multiplier"] if current_time >= shift else 1.0
             duration_mult = np.exp(0.13 * friction - 0.10 * hidden_intent - 0.08 * skill)
             wait_days = int(np.clip(rng.lognormal(np.log(base_days * history_penalty * regime_cycle * duration_mult), 0.42), 2, 180))
+            if season:
+                wait_days = _seasonal_days(season_rng, current_time, wait_days, season)
             next_time = min(current_time + pd.Timedelta(days=wait_days), end)
 
             # Activities between stage events. True interactions are generated first, then imperfectly logged.
