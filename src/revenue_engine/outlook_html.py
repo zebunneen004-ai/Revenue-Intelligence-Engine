@@ -90,7 +90,7 @@ def render(d):
     if c:
         big = f'{money(r["low"], cur)} to {money(r["high"])}'
         small = "Wide, because it depends on when normal speed returns"
-        alarm, why = f'<span class="bad">Open</span>', f"Since {day(d['caution_since'])}"
+        alarm, why = '<span class="bad">Open</span>', f"Since {day(d['caution_since'])}"
         lead = "Pick the recovery date your team believes, and use that forecast. A single number would hide the main question."
     else:
         big = money(f["point"], cur)
@@ -111,7 +111,8 @@ The range above runs from the lowest row to the highest, plus the forecast's usu
     remarks += [f"{notes[k]:,} {words}." for k, words in (
         ("short_rows", "rows without a deal ID or with missing columns were skipped"),
         ("blank_amounts", "changes had no amount, so the deal's previous amount was kept"),
-        ("changes_after_closing", "changes after a deal had closed were ignored, including any reopened deals")) if notes[k]]
+        ("reopened", "lost deals were reopened, and each counts as a new deal from that day"),
+        ("changes_after_closing", "changes after a deal had closed were ignored")) if notes[k]]
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

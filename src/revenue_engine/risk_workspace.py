@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from .commercial_risk import ACTIONS, PRIORITIES
+from .commercial_risk import PRIORITIES
 
 
 def workspace_payload(result):

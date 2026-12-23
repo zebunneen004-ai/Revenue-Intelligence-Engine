@@ -93,7 +93,7 @@ def test_random_portfolios_match_python_to_the_last_unit():
     (HEAD + ROW, HEAD + ROW + ROW.replace("1000", "2000"), {}, "more than once with different details: D1"),
     (HEAD + ROW, HEAD + ROW.replace("D1", ""), {}, "no deal ID"),
     (HEAD + ROW, HEAD + ROW, {"dates": ["2026-12-14", "2026-12-07"]}, "later date"),
-    (HEAD + ROW, HEAD + ROW, {"currency": "KWD"}, "supported currency"),
+    (HEAD + ROW, HEAD + ROW, {"currency": "JPY"}, "supported currency"),
     (HEAD + ROW, HEAD.replace("Probability", "Other") + ROW, {}, "Probability is matched in only one file"),
     (HEAD + ROW, HEAD + ROW.replace("Call", '"Call'), {}, "never closed"),
     (HEAD + ROW, HEAD, {}, "No data rows"),
@@ -103,7 +103,7 @@ def test_random_portfolios_match_python_to_the_last_unit():
     # The currency can also be written inside the amount.
     (HEAD + ROW, HEAD + ROW.replace("1000", "USD 1000"), {}, "file is in USD"),
     (HEAD + ROW, HEAD + ROW.replace("1000", "1000 €"), {}, "file is in EUR"),
-    (HEAD + ROW, HEAD + ROW.replace("1000", "KWD 1000"), {}, "file is in KWD"),
+    (HEAD + ROW, HEAD + ROW.replace("1000", "KWD 1000"), {}, "file is in KWD but the review is set to AED"),
     (HEAD + ROW, HEAD + ROW.replace("1000", "AED 1000") + ROW.replace("D1", "D2").replace("1000", "$1000"), {}, "mixes currencies (AED, USD)"),
     (HEAD.replace("Country", "Currency") + ROW.replace("Oman", "AED"),
      HEAD.replace("Country", "Currency") + ROW.replace("Oman", "AED").replace("1000", "USD 1000"), {}, "mixes currencies (AED, USD)"),
@@ -260,6 +260,54 @@ def test_file_problems_are_separate_from_ordinary_notes():
     "Record ID,Amount,Deal Stage,Close Date,Deal owner", "Opportunity ID,Est. Revenue,Status,Est. Close Date,Owner"])
 def test_common_headings_from_other_systems_are_recognised(headings):
     assert set(node("return C.guess(I);", headings.split(","))) == {"id", "amount", "stage", "close", "owner"}
+
+
+def long_id(short):
+    """Salesforce's published rule: one check character per five, from which of them are capitals."""
+    bits = ["".join("1" if c.isupper() else "0" for c in reversed(short[i:i + 5])) for i in (0, 5, 10)]
+    return short + "".join("ABCDEFGHIJKLMNOPQRSTUVWXYZ012345"[int(b, 2)] for b in bits)
+
+
+@needs_node
+def test_short_and_long_salesforce_ids_are_one_deal():
+    assert long_id("00570000001ZwTi") == "00570000001ZwTiAAK"  # a published pair
+    rng = random.Random(8)
+    letters = "0123456789ABCDEFGHJKLMabcdefghjklm"
+    short = ["006" + "".join(rng.choice(letters) for _ in range(12)) for _ in range(40)]
+    export = lambda ids: HEAD + "".join(ROW.replace("D1", i) for i in ids)
+    result = review(export(short[:30]), export([long_id(s) for s in short[10:]]))
+    drivers = {d["key"]: d["count"] for d in result["data"]["views"][0]["drivers"]}
+    assert drivers == {"first": 10, "missing": 10}
+    assert any("20 deals matched across both" in n for n in result["notes"])
+    # Ids that only look alike stay apart, and one deal under both ids in one file is a repeat, not two deals.
+    assert review(export(short[:1]), export([short[0] + "AAA"]))["data"]["views"][0]["end"]["count"] == 1
+    assert {d["key"] for d in review(export(short[:1]), export([short[0] + "zzz"]))["data"]["views"][0]["drivers"]} == {"first", "missing"}
+    both = review(export(short[:1]), export([short[0], long_id(short[0])]))
+    assert both["data"]["views"][0]["end"]["count"] == 1 and any("identical repeated rows" in n for n in both["notes"])
+
+
+@needs_node
+def test_gulf_currencies_and_their_third_decimal():
+    for code in ("KWD", "BHD", "OMR"):
+        rows = HEAD + ROW.replace("1000", f"{code} 1234.500") + ROW.replace("D1", "D2").replace("1000", f"{code} 10.255")
+        result = review(rows, rows, currency=code)
+        assert result["data"]["views"][0]["end"]["open"] == "124476"  # 1234.50 and 10.26
+        assert any("1 deal with an amount rounded to two decimals: D2" in n for n in result["notes"])
+
+
+@needs_node
+def test_dates_are_read_the_same_way_as_the_stage_history():
+    from revenue_engine.outlook import InputError, parse_day
+    texts = ["2025-12-30", "2025/1/3", "30-Dec-25", "30 December 2025", "Dec 30, 2025", "Dec 30 2025", "30/12/25", "3.4.2026", "03/04/26",
+             "30/12/2025 14:05", "2025-12-30T10:00:00Z", "31/04/2026", "3 Foo 2026", "soon", "", "12345", "2025-13-01"]
+    for order in ("dmy", "mdy"):
+        def python(text):
+            try:
+                return parse_day(text, order).isoformat()
+            except InputError:
+                return None
+        assert node("return I[0].map(t=>C.isoDate(t,I[1])??null);", [texts, order]) == [python(t) for t in texts]
+    assert node("return I.map(v=>C.dateOrder(v));", [["30/12/25"], ["12/30/25"], ["03/04/26"], ["30-Dec-25"]]) == ["dmy", "mdy", None, "dmy"]
 
 
 @needs_node

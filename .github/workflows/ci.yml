@@ -17,6 +17,7 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -c constraints.txt -e '.[test,browser,dashboard]'
       - run: google-chrome --version  # the browser tests skip themselves without it
+      - run: ruff check .
       - run: pytest -q
       - run: python scripts/audit_release.py
       - name: Build the offline reports

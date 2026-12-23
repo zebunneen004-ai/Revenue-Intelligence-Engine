@@ -4,21 +4,22 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "revenue-intelligence-engine"
-version = "0.4.1"
+version = "0.5.0"
 description = "Explain pipeline changes, forecast 60-day revenue with tested ranges, and warn when the forecast stops working"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = [
-  "numpy>=1.26,<3",
+# The app and its three report commands need only NumPy. The studies need the rest.
+dependencies = ["numpy>=1.26,<3"]
+
+[project.optional-dependencies]
+research = [
   "pandas>=2.2,<3",
   "PyYAML>=6,<7",
   "scikit-learn>=1.5,<2",
   "scipy>=1.11,<2",
   "matplotlib>=3.8,<4"
 ]
-
-[project.optional-dependencies]
-test = ["pytest>=8,<10"]
+test = ["revenue-intelligence-engine[research]", "pytest>=8,<10", "ruff>=0.8,<1"]
 browser = ["playwright>=1.49,<2"]
 dashboard = ["plotly>=5.20,<7"]
 
@@ -36,3 +37,9 @@ revenue_engine = ["web/*", "web/app/*", "web/demo/*"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.ruff.lint]
+select = ["F", "E9"]  # real mistakes: unused or undefined names, broken syntax
+
+[tool.ruff.lint.per-file-ignores]
+"tests/test_overview_supplements.py" = ["F811"]  # fixtures imported from other tests

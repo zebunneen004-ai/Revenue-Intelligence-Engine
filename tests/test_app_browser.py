@@ -418,6 +418,27 @@ def test_a_page_built_with_history_keeps_its_forecast_after_a_question(browser, 
     page.close()
 
 
+def test_what_was_assumed_about_the_history_is_on_the_data_screen(browser, tmp_path):
+    text = HEAD + ROW.format(amount="10", chance="50%", close="2027-04-03") + ROW.format(amount="10", chance="0%", close="2026-12-01").replace("1,A", "2,B").replace("Proposal", "Closed Lost")
+    forecast = {"all": {"withheld": "batches", "reason": "97% of stage changes fall in a quarter of the weeks"}, "markets": {}, "stages": ["Proposal"],
+                "currency": "AED", "read": {"short_rows": 1, "blank_amounts": 2, "reopened": 1, "changes_after_closing": 3}}
+    path = tmp_path / "app.html"
+    path.write_text(app.page([{"name": n, "date": d, "text": text} for n, d in zip("ab", app.DATES)], forecast), encoding="utf-8")
+    page = browser.new_page()
+    page.goto(path.as_uri())
+    assert "Stages are updated in batches" in page.inner_text(".figures")
+    page.evaluate("location.hash = 'quality'")
+    page.get_by_text("How the files were read").wait_for()
+    shown = page.inner_text("main")
+    for said in ("Read as open: Proposal.", "Read as lost: Closed Lost.", "Stage history: 1 row with no deal ID", "Stage history: 2 changes without an amount",
+                 "Stage history: 1 lost deal was reopened", "Stage history: 3 changes after a deal had closed"):
+        assert said in shown, said
+    page.evaluate("location.hash = 'forecast'")
+    page.locator("h1", has_text="Stage dates are too bunched to forecast").wait_for()
+    assert "97% of stage changes" in page.inner_text("main")
+    page.close()
+
+
 @pytest.mark.parametrize("answer, weighted", [("percent", "AED 1"), ("fraction", "AED 130")])
 def test_the_answer_about_probability_decides_the_weighted_value(tab, answer, weighted):
     text = HEAD + ROW.format(amount="100", chance="0.5", close="30/12/2026") + ROW.format(amount="100", chance="0.8", close="30/12/2026").replace("1,A", "2,B")

@@ -159,7 +159,7 @@ const CsvReview = (() => {
   const TICKS = 200000000n, HALF = 100000000n;
   const LABELS = {first: "Newly observed", reopen: "Reopened", in: "Transfers in", size: "Deal size",
     rate: "CRM probability", won: "Closed won", lost: "Closed lost", out: "Transfers out", missing: "No longer visible"};
-  const CURRENCIES = ["AED", "SAR", "QAR", "USD", "EUR", "GBP", "INR"];
+  const CURRENCIES = ["AED", "SAR", "QAR", "KWD", "BHD", "OMR", "USD", "EUR", "GBP", "INR"];
   const FIELDS = [
     {key: "id", label: "Deal ID", required: true, names: ["opportunity id", "deal id", "record id", "id", "deal - id", "opportunity name", "deal name", "deal - title"]},
     {key: "amount", label: "Amount", required: true, names: ["amount", "deal value", "value", "opportunity amount", "total amount", "amount converted", "deal - value", "est. revenue", "estimated revenue"]},
@@ -184,6 +184,7 @@ const CsvReview = (() => {
     const b = new Uint8Array(bytes);
     if (b[0] === 0x50 && b[1] === 0x4b) throw new InputError("This is an Excel workbook. In Excel, choose Save As and pick CSV.");
     if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder("utf-16le").decode(b);
+    if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder("utf-16be").decode(b);
     try { return new TextDecoder("utf-8", {fatal: true}).decode(b); }
     catch { return new TextDecoder("windows-1252").decode(b); }
   }
@@ -321,12 +322,15 @@ const CsvReview = (() => {
   }
 
   const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+  /* The same formats as parse_day in outlook.py. A two-digit year is in this century. */
   function isoDate(raw, order) {
     const s = raw.trim(); let y, m, d, p;
     if ((p = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ].*)?$/.exec(s))) [, y, m, d] = p.map(Number);
-    else if ((p = /^(\d{1,2})[-/ ]([A-Za-z]{3})[a-z]*[-/ ,]+(\d{4})$/.exec(s))) { d = +p[1]; m = MONTHS.indexOf(p[2].toLowerCase()) + 1; y = +p[3]; }
-    else if ((p = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:[ ,].*)?$/.exec(s))) { [d, m] = order === "mdy" ? [+p[2], +p[1]] : [+p[1], +p[2]]; y = +p[3]; }
+    else if ((p = /^(\d{1,2})[-/ ]([A-Za-z]{3})[a-z]*[-/ ,]+(\d{4}|\d{2})(?:[ ,].*)?$/.exec(s))) { d = +p[1]; m = MONTHS.indexOf(p[2].toLowerCase()) + 1; y = +p[3]; }
+    else if ((p = /^([A-Za-z]{3})[a-z]* (\d{1,2}),? (\d{4})(?:[ ,].*)?$/.exec(s))) { d = +p[2]; m = MONTHS.indexOf(p[1].toLowerCase()) + 1; y = +p[3]; }
+    else if ((p = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?:[ ,].*)?$/.exec(s))) { [d, m] = order === "mdy" ? [+p[2], +p[1]] : [+p[1], +p[2]]; y = +p[3]; }
     else return undefined;
+    if (y < 100) y += 2000;
     const t = new Date(Date.UTC(y, m - 1, d));
     if (t.getUTCFullYear() !== y || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return undefined;
     return t.toISOString().slice(0, 10);
@@ -336,7 +340,7 @@ const CsvReview = (() => {
   function dateOrder(values) {
     let day = false, month = false, numeric = false;
     for (const v of values) {
-      const p = /^(\d{1,2})[-/.](\d{1,2})[-/.]\d{4}/.exec(v.trim());
+      const p = /^(\d{1,2})[-/.](\d{1,2})[-/.](?:\d{4}|\d{2})(?:[ ,]|$)/.exec(v.trim());
       if (!p) continue;
       numeric = true;
       if (+p[1] > 12) day = true;
@@ -349,6 +353,22 @@ const CsvReview = (() => {
   function column(table, map, key) {
     const i = map[key] ? table.headers.indexOf(map[key]) : -1;
     return i < 0 ? null : table.rows.map(r => r[i]);
+  }
+
+  /* Salesforce reports show a deal's 15-character ID and other exports show 18. The last three characters only record
+     which letters are capitals, so the short form can be completed exactly. */
+  const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345";
+  const longId = id => id + [0, 5, 10].map(i => LETTERS[[...id.slice(i, i + 5)].reduce((n, c, k) => n | (/[A-Z]/.test(c) ? 1 << k : 0), 0)]).join("");
+  function matchIds(tables, maps) {
+    const ids = tables.map((t, i) => (column(t, maps[i], "id") || []).map(v => v.trim()));
+    const long = new Set(ids.flat().filter(v => /^[A-Za-z0-9]{18}$/.test(v) && longId(v.slice(0, 15)) === v));
+    const complete = v => /^[A-Za-z0-9]{15}$/.test(v) && long.has(longId(v)) ? longId(v) : v;
+    const changed = new Set(ids.flat().filter(v => complete(v) !== v)).size;
+    if (!changed) return {tables, changed};
+    return {changed, tables: tables.map((t, i) => {
+      const at = t.headers.indexOf(maps[i].id);
+      return {...t, rows: t.rows.map(r => r.map((v, k) => k === at ? complete(v.trim()) : v))};
+    })};
   }
 
   /* One export to deals. Nothing is dropped or repaired without a note. */
@@ -374,6 +394,7 @@ const CsvReview = (() => {
       const open = status === "open";
       let amount = money(col.amount[i], options.thousands);
       if (amount === undefined) { add("amount", at + " (" + col.amount[i].trim().slice(0, 20) + ")"); amount = 0n; }
+      else if (amount !== null && /[1-9]/.test((bare(col.amount[i]).split(options.thousands ? "," : ".")[1] || "").slice(2))) add("fine", at);
       if (amount === null) { if (open) add("blankAmount", at); amount = 0n; }
       let rate = col.probability ? percent(col.probability[i], options.fraction) : null;
       if (rate === undefined) { add("probability", at + " (" + col.probability[i].trim().slice(0, 20) + ")"); rate = null; }
@@ -403,6 +424,7 @@ const CsvReview = (() => {
     if (!seen.length) notes.push("No currency is named in the file. Amounts are read as " + options.currency + ".");
     say(notes, "tiny", (n, l) => n + " with a probability under 1%: " + l + ". Check these are not fractions, such as 0.8 for 80%.");
     say(notes, "copy", (n, l) => "Ignored identical repeated rows for " + n + ": " + l + ".");
+    say(notes, "fine", (n, l) => n + " with an amount rounded to two decimals: " + l + ".");
     say(notes, "blankAmount", (n, l) => n + " open with no amount, counted as zero: " + l + ".");
     say(notes, "blankProbability", (n, l) => n + " open with no probability: " + l + ". Weighted totals that include them are withheld.");
     for (const [stage, rate] of certain) if (rate >= 0) notes.push('Stage "' + stage + '" is read as open, but every deal in it is at ' + (rate ? "100%" : "0%") + ". Check that these deals are not closed.");
@@ -516,7 +538,8 @@ const CsvReview = (() => {
 
   /* files: [{table}, {table}], options: {maps, dates, currency, status, order, scale} */
   function review(tables, options) {
-    const errors = [], notes = [], [previous, current] = options.dates;
+    const matched = matchIds(tables, options.maps), errors = [], notes = [], [previous, current] = options.dates;
+    tables = matched.tables;
     if (!isoDate(previous || "") || !isoDate(current || "")) errors.push("Enter the date each file was exported.");
     else if (previous >= current) errors.push("The later export must have a later date than the earlier one.");
     if (!CURRENCIES.includes(options.currency)) errors.push("Choose a supported currency.");
@@ -542,9 +565,10 @@ const CsvReview = (() => {
     if (errors.length) return {errors, notes, data: null};
     if (thousands) notes.push("Dots in amounts are read as thousands, so 50.000 is read as 50,000.");
     if (options.maps.some(m => /\bname$/.test(clean(m.id)))) notes.push("There is no deal ID, so deals are matched by name. A renamed deal shows as one gone and one new.");
+    if (matched.changed) notes.push("One file uses 15-character Salesforce IDs and the other uses 18. " + plural(matched.changed, "deal") + " matched across both.");
     const alerts = compareFiles(...sides);
     notes.push(...alerts);
-    return {errors, notes, alerts, sides, data: build(...sides, {previous, current, currency: options.currency, notes})};
+    return {errors, notes, alerts, sides, tables, data: build(...sides, {previous, current, currency: options.currency, notes})};
   }
 
   return {FIELDS, CURRENCIES, InputError, decode, parse, guess, guessStatus, unsureStages, dotted, stages, dateOrder, column, currencies, currencyOf, scales, review, build,
@@ -626,7 +650,7 @@ const Core = (() => {
     const told = input.forecast && input.forecast.currency;
     if (told && told !== input.currency) result.errors.push("The stage history is in " + told + " but the exports are in " + input.currency + ".");
     if (result.errors.length) return {errors: result.errors, notes: result.notes, model: null};
-    const read = input.tables.map((t, i) => facts(t, input.maps[i], input.extras[i], input.order));
+    const read = result.tables.map((t, i) => facts(t, input.maps[i], input.extras[i], input.order));
     const [previous, current] = input.dates, waits = {};
     for (const [id, d] of result.sides[1]) {
       const f = read[1].deals.get(id);
@@ -640,6 +664,20 @@ const Core = (() => {
     model.markets = present.has("market") ? names("market") : [];
     model.owners = names("owner");
     return {errors: [], notes: result.notes, model};
+  }
+
+  /* What had to be assumed about the stage history, and how each stage name was read. */
+  function historyNotes(model) {
+    const n = (model.forecast && model.forecast.read) || {};
+    return [n.short_rows && plural(n.short_rows, "row") + " with no deal ID or with missing columns skipped.",
+      n.blank_amounts && plural(n.blank_amounts, "change") + " without an amount. The deal's previous amount was kept.",
+      n.reopened && plural(n.reopened, "lost deal was", "lost deals were") + " reopened. Each counts as a new deal from that day.",
+      n.changes_after_closing && plural(n.changes_after_closing, "change") + " after a deal had closed, ignored."].filter(Boolean).map(x => "Stage history: " + x);
+  }
+  function stageReadings(model) {
+    const found = {open: new Set(), won: new Set(), lost: new Set()};
+    model.sides.forEach((side, i) => { for (const [id, d] of side) found[d.status].add(model.facts[i].deals.get(id).stage || "(blank)"); });
+    return ["open", "won", "lost"].filter(k => found[k].size).map(k => ({status: k, names: [...found[k]].sort(byText)}));
   }
 
   /* ---- Views ---- */
@@ -819,7 +857,7 @@ const Core = (() => {
         reasons(model, id).map(r => r.text).join("; ")]; })].map(r => r.map(safe).join(",")).join("\r\n") + "\r\n";
   }
 
-  return {EXTRA, REASONS, CAUSES, open, view, deal, reasons, toCheck, wasUrgent, urgency, due, quality, agreement, forecastFor, headline, slowest, guessExtra, facts, worth, csv, openIds, label,
+  return {EXTRA, REASONS, CAUSES, open, historyNotes, stageReadings, view, deal, reasons, toCheck, wasUrgent, urgency, due, quality, agreement, forecastFor, headline, slowest, guessExtra, facts, worth, csv, openIds, label,
     date, short, full, signed, percent, rate, plural, list, daysBetween, abs, sum, isOpen};
 })();
 if (typeof module !== "undefined") module.exports = Core;
@@ -984,7 +1022,7 @@ if (typeof module !== "undefined") module.exports = Core;
   /* ---- Forecast words ---- */
   function speedWord(d) {
     if (!d) return el("span", {className: "note"}, "No history");
-    if (d.withheld) return el("span", {className: "note"}, d.withheld === "small" ? "Too few deals" : "Too little history");
+    if (d.withheld) return el("span", {className: "note"}, {small: "Too few deals", batches: "Batched updates"}[d.withheld] || "Too little history");
     return d.caution ? el("span", {className: "caution"}, K.percent(d.speed) + ", caution") : K.percent(d.speed) + ", normal range";
   }
   function forecastFigure() {
@@ -995,7 +1033,12 @@ if (typeof module !== "undefined") module.exports = Core;
       const s = d.scenarios[at.back], [low, high] = around(d, s);
       return [cur() + low + " to " + high, "If " + backText(s, true)];
     }
-    return ["Not shown", {none: "Needs stage history", owner: "Too few deals for one owner", withheld: "Too few deals to be reliable", missing: "Not in the history file"}[f.state]];
+    return ["Not shown", {none: "Needs stage history", owner: "Too few deals for one owner", withheld: d && {small: "Too few deals to be reliable", batches: "Stages are updated in batches"}[d.withheld] || "Too little history", missing: "Not in the history file"}[f.state]];
+  }
+  /* A caution can open by chance. Say how often it has been open, so one line on the chart is not read as proof. */
+  function pastCautions(d) {
+    const weeks = d.weekly_speed.filter(x => x.caution).length;
+    return weeks ? " The caution was open in " + weeks + " of these " + K.plural(d.weekly_speed.length, "week") + ". In simulated tests it also opened about once every two and a half years with nothing wrong." : "";
   }
   /* A scenario is the middle of a range, never a promise: give or take the usual miss of past forecasts. */
   const around = (d, s) => [1 - d.track_record.usual_miss, 1 + d.track_record.usual_miss].map(k => K.short(hundred(s.forecast * k)));
@@ -1015,7 +1058,7 @@ if (typeof module !== "undefined") module.exports = Core;
     return el("dl", {className: "figures"},
       el("div", {}, el("dt", {}, "Open pipeline"), el("dd", {}, num(cash(v.open.end), () => showOpen())), el("dd", {}, v.open.change ? num(change(v.open.change), () => showChange("open", at.filter)) : "No change", ", " + K.plural(v.count.end, "deal"))),
       el("div", {}, el("dt", {}, "Weighted by CRM probability"), el("dd", {}, w ? num(cash(w.end), () => showWeighted()) : "Withheld"), el("dd", {}, w ? (w.change ? num(change(w.change), () => showChange("weighted", at.filter)) : "No change") : "Some deals have no probability")),
-      el("div", {}, el("dt", {}, "Revenue forecast, next 60 days"), el("dd", {}, still ? big : fig(big, () => go("forecast"), big + ". Open the forecast")), el("dd", {}, small + record)));
+      el("div", {}, el("dt", {}, "Revenue in 60 days, open deals"), el("dd", {}, still ? big : fig(big, () => go("forecast"), big + ". Open the forecast")), el("dd", {}, small + record)));
   }
   /* How many open deals have a gap, on the first screen, with a way to them. */
   function gaps() {
@@ -1081,7 +1124,7 @@ if (typeof module !== "undefined") module.exports = Core;
       if (f.state === "owner") return [el("h1", {}, "No forecast for one owner"), el("p", {className: "lead"}, "One person's deals are too few to tell a slow month from bad luck. The forecast works for the whole business and for larger markets."),
         el("p", {className: "more"}, el("button", {type: "button", className: "plain", onclick: () => go("forecast", {filter: at.filter.market ? {market: at.filter.market} : {}})}, "Show " + (at.filter.market || "the whole business")))];
       if (f.state === "missing") return [el("h1", {}, name + " is not in the history file"), el("p", {className: "lead"}, "Check that both exports and the history use the same market names.")];
-      if (f.state === "withheld") return [el("h1", {}, "Too little evidence to forecast " + name), el("p", {className: "lead"}, d.withheld === "small"
+      if (f.state === "withheld") return [el("h1", {}, d.withheld === "batches" ? "Stage dates are too bunched to forecast " + name : "Too little evidence to forecast " + name), el("p", {className: "lead"}, d.withheld === "small"
           ? "About " + d.moves.toFixed(0) + " deals are expected to move forward each week. At that size, a normal quiet fortnight looks the same as a real slowdown. A forecast needs about " + d.needed + "." : d.reason + "."),
         el("p", {className: "more"}, el("button", {type: "button", className: "plain", onclick: () => go("forecast", {filter: {}})}, "Show the whole business")), others];
       const leaning = lean(d);
@@ -1100,7 +1143,7 @@ if (typeof module !== "undefined") module.exports = Core;
         el("div", {className: "split"}, section("How good were past forecasts?", "The last " + rec.forecasts + " forecasts whose 60 days are over missed by " + K.percent(rec.average_error) + " on average, and " + within + " of them by " + K.percent(rec.usual_miss) + " or less. " + (Math.abs(leaning.share) < .01 ? "Added up, they came out about right." : "Added up, they " + leaning.words + ".")
           + (leaning.large && leaning.share > 0 ? " The forecast counts deals, so it runs high when large deals win less often or more slowly than small ones. Allow for that before you use it." : ""), recordChart(d)),
           section("Where are deals stuck?", "The last four weeks.", table(["Stage", {t: "Moved", n: 1}, {t: "Expected", n: 1}, {t: "Speed", n: 1}], d.stages.map(x => el("tr", {}, el("th", {scope: "row"}, x.name), el("td", {className: "n"}, String(x.moved)), el("td", {className: "n"}, x.expected.toFixed(0)), el("td", {className: "n"}, x.expected >= 1 ? K.percent(x.moved / x.expected) : "Too few")))))),
-        section("How fast are deals moving?", "Deals moved forward each week, against the number expected from their stage, their wait so far and the time of quarter.", speedChart(d)), others,
+        section("How fast are deals moving?", "Deals moved forward each week, against the number expected from their stage, their wait so far and the time of quarter." + pastCautions(d), speedChart(d)), others,
         section("Before you rely on this", null, el("ul", {className: "points"}, el("li", {}, "With about " + s.expected_moves_per_week.toFixed(0) + " deals expected to move each week, the caution usually needs speed to stay below " + K.percent(s.speed_noticed) + " for a month. A milder slowdown can pass unnoticed."),
           el("li", {}, "Late CRM updates look the same as a slowdown. Check that first."), el("li", {}, "Deals created after " + K.date(d.as_of, "month") + " are not in the forecast."),
           el("li", {}, "Those " + rec.forecasts + " past forecasts overlap, so they say much less than " + rec.forecasts + " separate tests would. In simulated tests on smaller businesses, the average miss was 23% even in steady conditions."),
@@ -1125,7 +1168,8 @@ if (typeof module !== "undefined") module.exports = Core;
         el("p", {className: "lead"}, K.plural(v.count.end, "open deal") + " checked" + (at.filter.market || at.filter.owner ? " for " + v.name : "") + ". These checks find gaps. They cannot tell you whether an amount or a probability is true."), alerts(),
         a && (a.same ? el("p", {className: "flag", style: "border-color:var(--ink);background:var(--wash)"}, "\u2713 The forecast and the pipeline use the same " + K.plural(v.count.end, "open deal") + ", worth " + cash(v.open.end) + ".")
           : el("p", {className: "flag"}, "The stage history and the later export do not match. The history has " + K.plural(Math.abs(a.deals), "open deal") + (a.deals < 0 ? " fewer" : " more") + ", a difference of " + cash(K.abs(a.value)) + (a.day !== model.current ? ". The history is read up to Friday " + K.date(a.day, "month") + "." : ". Check that both cover the same deals."))),
-        section("How the files were read", null, model.notes.length ? el("ul", {className: "points"}, model.notes.filter(n => !model.alerts.includes(n)).map(n => el("li", {}, n))) : el("p", {}, "No assumptions were needed.")),
+        section("How the files were read", null, el("ul", {className: "points"}, K.stageReadings(model).map(x => el("li", {}, "Read as " + x.status + ": " + x.names.join(", ") + ".")),
+          [...model.notes.filter(n => !model.alerts.includes(n)), ...K.historyNotes(model)].map(n => el("li", {}, n)))),
         section("Checks", null, table(["Check", {t: "Open deals", n: 1}, "Why it matters"], checks.map(c => el("tr", {}, el("th", {scope: "row"}, c.name), el("td", {className: "n"}, c.skipped ? "Not checked" : c.ids.length ? fig(c.ids.length.toLocaleString("en-US"), () => showItems(c.name, c.ids.map(id => ({id, amount: model.sides[1].get(id).amount})), c.fix)) : "None"), el("td", {}, c.skipped ? "The exports have no column for this." : c.fix))), "Data checks"),
           off.length > 0 && el("p", {className: "note more"}, "Checks marked as not checked are not a pass.")),
         section("How the numbers are made", null, el("ul", {className: "points"}, el("li", {}, "Weighted value is amount times CRM probability. Your CRM's probabilities are used as they are."), el("li", {}, "When a deal's size and probability both change, the effect is split so the order does not matter."),

@@ -29,12 +29,13 @@ revenue-outlook --history stage-history.csv \
 ```
 
 - **`--stages`** lists your open stages in order, at most four. Join extra ones with `+` to treat them as one stage.
-- **`--date-order`** is needed only for dates such as 03/04/2026.
+- **`--date-order`** is needed only for dates such as 03/04/2026. Forms such as 30-Dec-26 and 30/12/26 are read without it.
 - **`--columns id="Deal Ref" date="Changed"`** names columns it does not recognise.
 - **`--as-of 2026-11-27`** reports for an earlier Friday, using only what was known then. Without it, the report is for the last Friday the file covers.
 
 ## What it needs
 
+- **The day each stage really changed.** If a team updates its stages once a month, three weeks in four look like a standstill and the fourth like a rush. Speed cannot be read from that. So when more than 60% of a year's stage changes fall in a quarter of the weeks, there is no forecast and no caution. In the demo that share is 29%, and with month-end updates it is 100%. Scattered late updates are not caught, and they look like a slowdown.
 - **At least 74 weeks of history.** The first 8 let the pipeline fill, at least 40 define normal, and the last 26 are checked against it.
 - **Every deal that changed in that time, whenever it was created.** Filtering the report by created date leaves out the older deals, and normal then looks faster than it is. In a quick check on 8 steady simulated businesses, that filter raised false cautions from 0.5 to 1.1 per half-year. To repeat it, run `python scripts/history_cut_check.py`.
 - **Enough deals.** With fewer than about 10 moving forward each week, only a severe slowdown shows. [Is your team big enough?](detection-limits.md)
@@ -52,5 +53,7 @@ It runs on your computer and makes no network calls. The report and the JSON fil
 ## Is it the method that was tested?
 
 Yes. A test sends one of the study's businesses through a CSV file and this command's own code. All 60 weekly forecasts, every scenario and the state of the caution match the [published study](recovery.md) to the nearest dirham.
+
+A lost deal that is reopened counts as a new deal from that day, so a later win is not missed. Any change after a win is ignored and counted.
 
 It has been run on simulated data only. If a real export fails, an issue with the column names and a made-up row would help.

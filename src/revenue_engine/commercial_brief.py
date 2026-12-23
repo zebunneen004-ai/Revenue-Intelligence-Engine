@@ -9,7 +9,6 @@ from decimal import Decimal
 import hashlib
 import json
 from pathlib import Path
-import re
 
 from .salesforce_commercial import DETAIL_FIELDS, MARKETS
 from .v2_pipeline import load_snapshot

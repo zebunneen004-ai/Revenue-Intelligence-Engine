@@ -18,8 +18,7 @@ import pandas as pd
 import yaml
 from scipy.stats import norm
 
-from .simulate import STAGES, sigmoid, generate, clean_for_model
-from .snapshots import build_snapshots
+from .simulate import STAGES, sigmoid
 
 BASE_DAYS = {"Prospect":18,"Develop":28,"Propose":24,"Contract":16}
 

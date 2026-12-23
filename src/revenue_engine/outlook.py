@@ -22,6 +22,7 @@ from .recovery import BACK_IN, scenario_range, scenarios, speed_now, usual_miss
 
 WARM_UP, HISTORY, WATCHED = 8, 40, 26  # weeks: pipeline fills, normal is learned, recent weeks are checked against it
 MATURE = 9                             # Fridays until a 60-day forecast can be marked
+BATCHED, FEWEST = 0.6, 5               # share of moves in the busiest quarter of weeks that means batches, and moves a week needed to judge
 DEMO = Path(__file__).resolve().parent / "web/demo-stage-history.csv"
 DEMO_STAGES = "Prospect,Develop,Propose,Contract"
 NAMES = {"id": ("opportunity id", "deal id", "opportunity", "record id", "id"),
@@ -34,27 +35,59 @@ SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP", "₹": "INR"}
 MARK = r"^(?:[A-Za-z]{3}|[$€£₹])|(?:[A-Za-z]{3}|[$€£₹])$"
 
 
+MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+
+
 class InputError(ValueError):
     """Something in the file or options that the user can fix."""
+
+
+class BatchError(InputError):
+    """Stages were updated in batches, so their dates say nothing about speed."""
+
+
+def text_of(path):
+    """The text of a CSV saved by a CRM or by Excel, plain or gzipped."""
+    raw = Path(path).read_bytes()
+    if raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    if raw[:2] == b"PK":
+        raise InputError(f"{path} is an Excel workbook. Save it as CSV first")
+    for encoding in ("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", "cp1252"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise InputError(f"Cannot read {path}")
 
 
 def clean(text):
     return re.sub(r"[\s_\-]+", " ", text.strip().lower())
 
 
+def month_number(name):
+    return MONTHS.index(name.lower()) + 1 if name.lower() in MONTHS else 0
+
+
 def parse_day(text, order):
+    """The same formats as isoDate in csv_review.js. A two-digit year is in this century."""
     text = text.strip()
-    if m := re.match(r"(\d{4})-(\d{2})-(\d{2})(?:[T ]|$)", text):
+    if m := re.match(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ]|$)", text):
         parts = m.groups()
-    elif m := re.match(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})(?:[ ,]|$)", text):
-        if not order:
+    elif m := re.match(r"(\d{1,2})[-/ ]([A-Za-z]{3})[a-z]*[-/ ,]+(\d{4}|\d{2})(?:[ ,]|$)", text):
+        parts = (m[3], month_number(m[2]), m[1])
+    elif m := re.match(r"([A-Za-z]{3})[a-z]* (\d{1,2}),? (\d{4})(?:[ ,]|$)", text):
+        parts = (m[3], month_number(m[1]), m[2])
+    elif m := re.match(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4}|\d{2})(?:[ ,]|$)", text):
+        if not order and int(m[1]) <= 12 and int(m[2]) <= 12:
             raise InputError(f"The date {text!r} could be read two ways. Add --date-order dmy or --date-order mdy")
         a, b, y = m.groups()
-        parts = (y, b, a) if order == "dmy" else (y, a, b)
+        parts = (y, b, a) if (order or ("dmy" if int(a) > 12 else "mdy")) == "dmy" else (y, a, b)
     else:
         raise InputError(f"Cannot read the date {text!r}")
     try:
-        return date(*map(int, parts))
+        year, month, day = map(int, parts)
+        return date(year + 2000 if year < 100 else year, month, day)
     except ValueError:
         raise InputError(f"{text!r} is not a real date. Check --date-order") from None
 
@@ -97,8 +130,7 @@ def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None,
     Pass a dict as `markets` to have it filled with each deal's latest market, when the file has that column.
     """
     where, labels = stage_numbers(stages, won, lost)
-    raw = Path(path).read_bytes()
-    text = (gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw).decode("utf-8-sig")
+    text = text_of(path)
     first = text.partition("\n")[0]
     reader = csv.reader(text.splitlines(), delimiter=max(",;\t", key=first.count))
     head = next(reader, None)
@@ -118,7 +150,7 @@ def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None,
         if columns and key in columns and at[key] is None:
             raise InputError(f"No column called {columns[key]!r}. The file has: {', '.join(head)}")
     needed, money_in, place = max(at[k] for k in NAMES), set(), []
-    rows, unknown, notes = [], {}, {"rows": 0, "short_rows": 0, "blank_amounts": 0, "changes_after_closing": 0}
+    rows, unknown, notes = [], {}, {"rows": 0, "short_rows": 0, "blank_amounts": 0, "reopened": 0, "changes_after_closing": 0}
     for line, r in enumerate(reader, 2):
         if not any(c.strip() for c in r):
             continue
@@ -150,10 +182,17 @@ def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None,
     for _, _, deal, market in sorted(place):
         markets[deal] = market
     rows.sort(key=lambda r: r[:3])
-    events, last, closed, amount = [], None, False, 0.0
+    events, last, closed, amount, name, stay = [], None, False, 0.0, None, 1
     for deal, day, _, stage, value in rows:
         if deal != last:
-            last, closed, amount = deal, False, 0.0
+            last, closed, amount, name, stay = deal, False, 0.0, deal, 1
+        if closed and stage < WON and events[-1][2] == LOST:
+            # A lost deal that comes back is a new stay, so a later win counts. The loss still happened.
+            notes["reopened"] += 1
+            closed, stay = False, stay + 1
+            name = f"{deal} (reopened, stay {stay})"
+            if markets is not None and deal in markets:
+                markets[name] = markets[deal]
         if closed:
             if day == events[-1][1] and stage == events[-1][2] and value is not None:
                 amount = value  # the final price, logged on the day the deal closed
@@ -166,7 +205,7 @@ def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None,
         else:
             amount = value
         closed = stage >= WON
-        events.append((deal, day, stage, amount))
+        events.append((name, day, stage, amount))
     return events, labels, notes
 
 
@@ -217,6 +256,17 @@ def weekly(events, last):
     return dict(start=start, open=opened, value=value, flows=flows, won_before=before, won_final=final, actual=actual)
 
 
+def batches(flows, weeks=52):
+    """Share of moves between open stages that fall in the busiest quarter of recent weeks.
+
+    About a third when stages are logged as they change, and nearly all when a team catches up once a month.
+    None when there are too few moves to tell.
+    """
+    moved = flows[-weeks - 1:-1, ..., :STAGES].sum(2)
+    per_week = np.sort((moved.sum((1, 2)) - np.einsum("tss->t", moved)))[::-1]
+    return float(per_week[:len(per_week) // 4].sum() / per_week.sum()) if per_week.mean() >= FEWEST else None
+
+
 def quarter_week(day):
     """Full weeks since the last quarter ended, up to 12."""
     first = date(day.year, 3 * ((day.month - 1) // 3) + 1, 1)
@@ -260,6 +310,10 @@ def outlook(events, labels, as_of=None):
     if not events:
         raise InputError("Nothing in the file is dated on or before that Friday")
     f = weekly(events, last)
+    share = batches(f["flows"])
+    if share is not None and share > BATCHED:
+        raise BatchError(f"{100 * share:.0f}% of stage changes in the last year fall in a quarter of the weeks. The stages look updated in batches, "
+                         "so their dates cannot show how fast deals move. Use a history that records the day each stage really changed")
     n = len(f["open"])
     first = n - WATCHED
     days = [f["start"] + timedelta(weeks=t) for t in range(n)]

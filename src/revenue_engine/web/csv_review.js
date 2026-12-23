@@ -6,7 +6,7 @@ const CsvReview = (() => {
   const TICKS = 200000000n, HALF = 100000000n;
   const LABELS = {first: "Newly observed", reopen: "Reopened", in: "Transfers in", size: "Deal size",
     rate: "CRM probability", won: "Closed won", lost: "Closed lost", out: "Transfers out", missing: "No longer visible"};
-  const CURRENCIES = ["AED", "SAR", "QAR", "USD", "EUR", "GBP", "INR"];
+  const CURRENCIES = ["AED", "SAR", "QAR", "KWD", "BHD", "OMR", "USD", "EUR", "GBP", "INR"];
   const FIELDS = [
     {key: "id", label: "Deal ID", required: true, names: ["opportunity id", "deal id", "record id", "id", "deal - id", "opportunity name", "deal name", "deal - title"]},
     {key: "amount", label: "Amount", required: true, names: ["amount", "deal value", "value", "opportunity amount", "total amount", "amount converted", "deal - value", "est. revenue", "estimated revenue"]},
@@ -31,6 +31,7 @@ const CsvReview = (() => {
     const b = new Uint8Array(bytes);
     if (b[0] === 0x50 && b[1] === 0x4b) throw new InputError("This is an Excel workbook. In Excel, choose Save As and pick CSV.");
     if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder("utf-16le").decode(b);
+    if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder("utf-16be").decode(b);
     try { return new TextDecoder("utf-8", {fatal: true}).decode(b); }
     catch { return new TextDecoder("windows-1252").decode(b); }
   }
@@ -168,12 +169,15 @@ const CsvReview = (() => {
   }
 
   const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+  /* The same formats as parse_day in outlook.py. A two-digit year is in this century. */
   function isoDate(raw, order) {
     const s = raw.trim(); let y, m, d, p;
     if ((p = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ].*)?$/.exec(s))) [, y, m, d] = p.map(Number);
-    else if ((p = /^(\d{1,2})[-/ ]([A-Za-z]{3})[a-z]*[-/ ,]+(\d{4})$/.exec(s))) { d = +p[1]; m = MONTHS.indexOf(p[2].toLowerCase()) + 1; y = +p[3]; }
-    else if ((p = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:[ ,].*)?$/.exec(s))) { [d, m] = order === "mdy" ? [+p[2], +p[1]] : [+p[1], +p[2]]; y = +p[3]; }
+    else if ((p = /^(\d{1,2})[-/ ]([A-Za-z]{3})[a-z]*[-/ ,]+(\d{4}|\d{2})(?:[ ,].*)?$/.exec(s))) { d = +p[1]; m = MONTHS.indexOf(p[2].toLowerCase()) + 1; y = +p[3]; }
+    else if ((p = /^([A-Za-z]{3})[a-z]* (\d{1,2}),? (\d{4})(?:[ ,].*)?$/.exec(s))) { d = +p[2]; m = MONTHS.indexOf(p[1].toLowerCase()) + 1; y = +p[3]; }
+    else if ((p = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?:[ ,].*)?$/.exec(s))) { [d, m] = order === "mdy" ? [+p[2], +p[1]] : [+p[1], +p[2]]; y = +p[3]; }
     else return undefined;
+    if (y < 100) y += 2000;
     const t = new Date(Date.UTC(y, m - 1, d));
     if (t.getUTCFullYear() !== y || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return undefined;
     return t.toISOString().slice(0, 10);
@@ -183,7 +187,7 @@ const CsvReview = (() => {
   function dateOrder(values) {
     let day = false, month = false, numeric = false;
     for (const v of values) {
-      const p = /^(\d{1,2})[-/.](\d{1,2})[-/.]\d{4}/.exec(v.trim());
+      const p = /^(\d{1,2})[-/.](\d{1,2})[-/.](?:\d{4}|\d{2})(?:[ ,]|$)/.exec(v.trim());
       if (!p) continue;
       numeric = true;
       if (+p[1] > 12) day = true;
@@ -196,6 +200,22 @@ const CsvReview = (() => {
   function column(table, map, key) {
     const i = map[key] ? table.headers.indexOf(map[key]) : -1;
     return i < 0 ? null : table.rows.map(r => r[i]);
+  }
+
+  /* Salesforce reports show a deal's 15-character ID and other exports show 18. The last three characters only record
+     which letters are capitals, so the short form can be completed exactly. */
+  const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345";
+  const longId = id => id + [0, 5, 10].map(i => LETTERS[[...id.slice(i, i + 5)].reduce((n, c, k) => n | (/[A-Z]/.test(c) ? 1 << k : 0), 0)]).join("");
+  function matchIds(tables, maps) {
+    const ids = tables.map((t, i) => (column(t, maps[i], "id") || []).map(v => v.trim()));
+    const long = new Set(ids.flat().filter(v => /^[A-Za-z0-9]{18}$/.test(v) && longId(v.slice(0, 15)) === v));
+    const complete = v => /^[A-Za-z0-9]{15}$/.test(v) && long.has(longId(v)) ? longId(v) : v;
+    const changed = new Set(ids.flat().filter(v => complete(v) !== v)).size;
+    if (!changed) return {tables, changed};
+    return {changed, tables: tables.map((t, i) => {
+      const at = t.headers.indexOf(maps[i].id);
+      return {...t, rows: t.rows.map(r => r.map((v, k) => k === at ? complete(v.trim()) : v))};
+    })};
   }
 
   /* One export to deals. Nothing is dropped or repaired without a note. */
@@ -221,6 +241,7 @@ const CsvReview = (() => {
       const open = status === "open";
       let amount = money(col.amount[i], options.thousands);
       if (amount === undefined) { add("amount", at + " (" + col.amount[i].trim().slice(0, 20) + ")"); amount = 0n; }
+      else if (amount !== null && /[1-9]/.test((bare(col.amount[i]).split(options.thousands ? "," : ".")[1] || "").slice(2))) add("fine", at);
       if (amount === null) { if (open) add("blankAmount", at); amount = 0n; }
       let rate = col.probability ? percent(col.probability[i], options.fraction) : null;
       if (rate === undefined) { add("probability", at + " (" + col.probability[i].trim().slice(0, 20) + ")"); rate = null; }
@@ -250,6 +271,7 @@ const CsvReview = (() => {
     if (!seen.length) notes.push("No currency is named in the file. Amounts are read as " + options.currency + ".");
     say(notes, "tiny", (n, l) => n + " with a probability under 1%: " + l + ". Check these are not fractions, such as 0.8 for 80%.");
     say(notes, "copy", (n, l) => "Ignored identical repeated rows for " + n + ": " + l + ".");
+    say(notes, "fine", (n, l) => n + " with an amount rounded to two decimals: " + l + ".");
     say(notes, "blankAmount", (n, l) => n + " open with no amount, counted as zero: " + l + ".");
     say(notes, "blankProbability", (n, l) => n + " open with no probability: " + l + ". Weighted totals that include them are withheld.");
     for (const [stage, rate] of certain) if (rate >= 0) notes.push('Stage "' + stage + '" is read as open, but every deal in it is at ' + (rate ? "100%" : "0%") + ". Check that these deals are not closed.");
@@ -363,7 +385,8 @@ const CsvReview = (() => {
 
   /* files: [{table}, {table}], options: {maps, dates, currency, status, order, scale} */
   function review(tables, options) {
-    const errors = [], notes = [], [previous, current] = options.dates;
+    const matched = matchIds(tables, options.maps), errors = [], notes = [], [previous, current] = options.dates;
+    tables = matched.tables;
     if (!isoDate(previous || "") || !isoDate(current || "")) errors.push("Enter the date each file was exported.");
     else if (previous >= current) errors.push("The later export must have a later date than the earlier one.");
     if (!CURRENCIES.includes(options.currency)) errors.push("Choose a supported currency.");
@@ -389,9 +412,10 @@ const CsvReview = (() => {
     if (errors.length) return {errors, notes, data: null};
     if (thousands) notes.push("Dots in amounts are read as thousands, so 50.000 is read as 50,000.");
     if (options.maps.some(m => /\bname$/.test(clean(m.id)))) notes.push("There is no deal ID, so deals are matched by name. A renamed deal shows as one gone and one new.");
+    if (matched.changed) notes.push("One file uses 15-character Salesforce IDs and the other uses 18. " + plural(matched.changed, "deal") + " matched across both.");
     const alerts = compareFiles(...sides);
     notes.push(...alerts);
-    return {errors, notes, alerts, sides, data: build(...sides, {previous, current, currency: options.currency, notes})};
+    return {errors, notes, alerts, sides, tables, data: build(...sides, {previous, current, currency: options.currency, notes})};
   }
 
   return {FIELDS, CURRENCIES, InputError, decode, parse, guess, guessStatus, unsureStages, dotted, stages, dateOrder, column, currencies, currencyOf, scales, review, build,

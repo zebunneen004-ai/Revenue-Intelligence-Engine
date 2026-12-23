@@ -5,7 +5,7 @@ import pytest
 from revenue_engine.grounded_query import Analyst
 from revenue_engine.assistant.llm_router import FIELDS
 from revenue_engine.assistant.local_router import LocalRouter, request_plan, ENDPOINT
-from revenue_engine.assistant.analyst_workspace import dispatch, render_page
+from revenue_engine.assistant.analyst_workspace import render_page
 
 def fixture():
     return Analyst({"as_of":"2026-12-02","currency":"USD"},

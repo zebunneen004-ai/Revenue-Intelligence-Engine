@@ -5,7 +5,6 @@ import argparse
 import csv
 from datetime import datetime, timezone
 from getpass import getpass
-import io
 import json
 from pathlib import Path
 import tempfile

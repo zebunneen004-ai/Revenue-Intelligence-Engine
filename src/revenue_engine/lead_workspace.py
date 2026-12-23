@@ -1,12 +1,12 @@
 """Validated lead queries, and a workspace that keeps leads and opportunities separate."""
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import timedelta
 import re
 
 from .lead_analytics import analyze
 from .salesforce_snapshot import GST
-from .salesforce_lead_snapshot import COUNTRIES, load_snapshot
+from .salesforce_lead_snapshot import COUNTRIES, load_snapshot  # noqa: F401  (COUNTRIES is imported from here elsewhere)
 from .grounded_query import METRICS
 from .query_policy import normalize
 

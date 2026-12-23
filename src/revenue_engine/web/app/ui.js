@@ -158,7 +158,7 @@
   /* ---- Forecast words ---- */
   function speedWord(d) {
     if (!d) return el("span", {className: "note"}, "No history");
-    if (d.withheld) return el("span", {className: "note"}, d.withheld === "small" ? "Too few deals" : "Too little history");
+    if (d.withheld) return el("span", {className: "note"}, {small: "Too few deals", batches: "Batched updates"}[d.withheld] || "Too little history");
     return d.caution ? el("span", {className: "caution"}, K.percent(d.speed) + ", caution") : K.percent(d.speed) + ", normal range";
   }
   function forecastFigure() {
@@ -169,7 +169,12 @@
       const s = d.scenarios[at.back], [low, high] = around(d, s);
       return [cur() + low + " to " + high, "If " + backText(s, true)];
     }
-    return ["Not shown", {none: "Needs stage history", owner: "Too few deals for one owner", withheld: "Too few deals to be reliable", missing: "Not in the history file"}[f.state]];
+    return ["Not shown", {none: "Needs stage history", owner: "Too few deals for one owner", withheld: d && {small: "Too few deals to be reliable", batches: "Stages are updated in batches"}[d.withheld] || "Too little history", missing: "Not in the history file"}[f.state]];
+  }
+  /* A caution can open by chance. Say how often it has been open, so one line on the chart is not read as proof. */
+  function pastCautions(d) {
+    const weeks = d.weekly_speed.filter(x => x.caution).length;
+    return weeks ? " The caution was open in " + weeks + " of these " + K.plural(d.weekly_speed.length, "week") + ". In simulated tests it also opened about once every two and a half years with nothing wrong." : "";
   }
   /* A scenario is the middle of a range, never a promise: give or take the usual miss of past forecasts. */
   const around = (d, s) => [1 - d.track_record.usual_miss, 1 + d.track_record.usual_miss].map(k => K.short(hundred(s.forecast * k)));
@@ -189,7 +194,7 @@
     return el("dl", {className: "figures"},
       el("div", {}, el("dt", {}, "Open pipeline"), el("dd", {}, num(cash(v.open.end), () => showOpen())), el("dd", {}, v.open.change ? num(change(v.open.change), () => showChange("open", at.filter)) : "No change", ", " + K.plural(v.count.end, "deal"))),
       el("div", {}, el("dt", {}, "Weighted by CRM probability"), el("dd", {}, w ? num(cash(w.end), () => showWeighted()) : "Withheld"), el("dd", {}, w ? (w.change ? num(change(w.change), () => showChange("weighted", at.filter)) : "No change") : "Some deals have no probability")),
-      el("div", {}, el("dt", {}, "Revenue forecast, next 60 days"), el("dd", {}, still ? big : fig(big, () => go("forecast"), big + ". Open the forecast")), el("dd", {}, small + record)));
+      el("div", {}, el("dt", {}, "Revenue in 60 days, open deals"), el("dd", {}, still ? big : fig(big, () => go("forecast"), big + ". Open the forecast")), el("dd", {}, small + record)));
   }
   /* How many open deals have a gap, on the first screen, with a way to them. */
   function gaps() {
@@ -255,7 +260,7 @@
       if (f.state === "owner") return [el("h1", {}, "No forecast for one owner"), el("p", {className: "lead"}, "One person's deals are too few to tell a slow month from bad luck. The forecast works for the whole business and for larger markets."),
         el("p", {className: "more"}, el("button", {type: "button", className: "plain", onclick: () => go("forecast", {filter: at.filter.market ? {market: at.filter.market} : {}})}, "Show " + (at.filter.market || "the whole business")))];
       if (f.state === "missing") return [el("h1", {}, name + " is not in the history file"), el("p", {className: "lead"}, "Check that both exports and the history use the same market names.")];
-      if (f.state === "withheld") return [el("h1", {}, "Too little evidence to forecast " + name), el("p", {className: "lead"}, d.withheld === "small"
+      if (f.state === "withheld") return [el("h1", {}, d.withheld === "batches" ? "Stage dates are too bunched to forecast " + name : "Too little evidence to forecast " + name), el("p", {className: "lead"}, d.withheld === "small"
           ? "About " + d.moves.toFixed(0) + " deals are expected to move forward each week. At that size, a normal quiet fortnight looks the same as a real slowdown. A forecast needs about " + d.needed + "." : d.reason + "."),
         el("p", {className: "more"}, el("button", {type: "button", className: "plain", onclick: () => go("forecast", {filter: {}})}, "Show the whole business")), others];
       const leaning = lean(d);
@@ -274,7 +279,7 @@
         el("div", {className: "split"}, section("How good were past forecasts?", "The last " + rec.forecasts + " forecasts whose 60 days are over missed by " + K.percent(rec.average_error) + " on average, and " + within + " of them by " + K.percent(rec.usual_miss) + " or less. " + (Math.abs(leaning.share) < .01 ? "Added up, they came out about right." : "Added up, they " + leaning.words + ".")
           + (leaning.large && leaning.share > 0 ? " The forecast counts deals, so it runs high when large deals win less often or more slowly than small ones. Allow for that before you use it." : ""), recordChart(d)),
           section("Where are deals stuck?", "The last four weeks.", table(["Stage", {t: "Moved", n: 1}, {t: "Expected", n: 1}, {t: "Speed", n: 1}], d.stages.map(x => el("tr", {}, el("th", {scope: "row"}, x.name), el("td", {className: "n"}, String(x.moved)), el("td", {className: "n"}, x.expected.toFixed(0)), el("td", {className: "n"}, x.expected >= 1 ? K.percent(x.moved / x.expected) : "Too few")))))),
-        section("How fast are deals moving?", "Deals moved forward each week, against the number expected from their stage, their wait so far and the time of quarter.", speedChart(d)), others,
+        section("How fast are deals moving?", "Deals moved forward each week, against the number expected from their stage, their wait so far and the time of quarter." + pastCautions(d), speedChart(d)), others,
         section("Before you rely on this", null, el("ul", {className: "points"}, el("li", {}, "With about " + s.expected_moves_per_week.toFixed(0) + " deals expected to move each week, the caution usually needs speed to stay below " + K.percent(s.speed_noticed) + " for a month. A milder slowdown can pass unnoticed."),
           el("li", {}, "Late CRM updates look the same as a slowdown. Check that first."), el("li", {}, "Deals created after " + K.date(d.as_of, "month") + " are not in the forecast."),
           el("li", {}, "Those " + rec.forecasts + " past forecasts overlap, so they say much less than " + rec.forecasts + " separate tests would. In simulated tests on smaller businesses, the average miss was 23% even in steady conditions."),
@@ -299,7 +304,8 @@
         el("p", {className: "lead"}, K.plural(v.count.end, "open deal") + " checked" + (at.filter.market || at.filter.owner ? " for " + v.name : "") + ". These checks find gaps. They cannot tell you whether an amount or a probability is true."), alerts(),
         a && (a.same ? el("p", {className: "flag", style: "border-color:var(--ink);background:var(--wash)"}, "\u2713 The forecast and the pipeline use the same " + K.plural(v.count.end, "open deal") + ", worth " + cash(v.open.end) + ".")
           : el("p", {className: "flag"}, "The stage history and the later export do not match. The history has " + K.plural(Math.abs(a.deals), "open deal") + (a.deals < 0 ? " fewer" : " more") + ", a difference of " + cash(K.abs(a.value)) + (a.day !== model.current ? ". The history is read up to Friday " + K.date(a.day, "month") + "." : ". Check that both cover the same deals."))),
-        section("How the files were read", null, model.notes.length ? el("ul", {className: "points"}, model.notes.filter(n => !model.alerts.includes(n)).map(n => el("li", {}, n))) : el("p", {}, "No assumptions were needed.")),
+        section("How the files were read", null, el("ul", {className: "points"}, K.stageReadings(model).map(x => el("li", {}, "Read as " + x.status + ": " + x.names.join(", ") + ".")),
+          [...model.notes.filter(n => !model.alerts.includes(n)), ...K.historyNotes(model)].map(n => el("li", {}, n)))),
         section("Checks", null, table(["Check", {t: "Open deals", n: 1}, "Why it matters"], checks.map(c => el("tr", {}, el("th", {scope: "row"}, c.name), el("td", {className: "n"}, c.skipped ? "Not checked" : c.ids.length ? fig(c.ids.length.toLocaleString("en-US"), () => showItems(c.name, c.ids.map(id => ({id, amount: model.sides[1].get(id).amount})), c.fix)) : "None"), el("td", {}, c.skipped ? "The exports have no column for this." : c.fix))), "Data checks"),
           off.length > 0 && el("p", {className: "note more"}, "Checks marked as not checked are not a pass.")),
         section("How the numbers are made", null, el("ul", {className: "points"}, el("li", {}, "Weighted value is amount times CRM probability. Your CRM's probabilities are used as they are."), el("li", {}, "When a deal's size and probability both change, the effect is split so the order does not matter."),

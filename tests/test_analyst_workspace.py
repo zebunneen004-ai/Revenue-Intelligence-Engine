@@ -1,6 +1,5 @@
 import http.client
 import json
-import re
 import threading
 
 import pytest

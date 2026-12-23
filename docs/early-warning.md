@@ -73,7 +73,7 @@ Pace was better in every scenario except discounting. The two methods look at di
 
 - The test businesses came from the same simulator as the development ones. This shows the method works on new businesses of that kind, not on a real sales team.
 - In the simulator, a slowdown lowers deal movement and revenue together. Real slowdowns may not be so tidy.
-- Real CRM stages are updated late or in batches. That was not tested, and it could look like a slowdown.
+- Real CRM stages are updated late or in batches. This test assumes neither. Speed cannot be read from month-end updates, so [the app now gives no forecast from them](outlook.md#what-it-needs). Scattered late updates still look like a slowdown.
 - "Low misses" depends on the mix of stable and slowing businesses, which was set at half and half.
 
 ## Reproduce

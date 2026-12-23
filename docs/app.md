@@ -42,7 +42,9 @@ What you see depends on what you have.
 | Probability | Optional | Weighted totals are withheld |
 | Market, forecast category, next step, deal name, days in stage, last activity, currency | Optional | The related checks are marked **Not checked** |
 
-Common headings from Salesforce and HubSpot are matched by name, along with some from Zoho, Dynamics and Pipedrive. They were taken from general knowledge of those systems, not from real exports, so check the matches. If a required column is not found, the choices open by themselves. Without a deal ID, deals are matched by name, and Data quality says so.
+Common headings from Salesforce and HubSpot are matched by name, along with some from Zoho, Dynamics and Pipedrive. They were taken from general knowledge of those systems, not from real exports, so check the matches. If a required column is not found, the choices open by themselves. Without a deal ID, deals are matched by name, and Data quality says so. It also lists how every stage name was read, and anything skipped in the stage history. The short and long forms of a Salesforce ID are matched as one deal.
+
+Currencies: AED, SAR, QAR, KWD, BHD, OMR, USD, EUR, GBP and INR, one at a time. Amounts are held to two decimals. If a third decimal had to be rounded, the page says so.
 
 **With the forecast.** The forecasting engine is the tested Python one, so this takes a command:
 
@@ -59,6 +61,7 @@ A market column in the history adds a forecast for each market. [What the histor
 - **Too few deals.** A market where fewer than 10 deals a week are expected to move forward gets no forecast. [Why 10](detection-limits.md)
 - **One owner.** There is never a forecast for a single person.
 - **Caution open.** There is a forecast for each [recovery date](recovery.md), not one number. Choosing a date gives a range, because a what-if is not a promise.
+- **Stages updated in batches.** If most stage changes fall on a few dates, deal speed cannot be measured, so there is no forecast. [Why](outlook.md#what-it-needs)
 - **An unclear stage name.** "Closed" could be won or lost, and "No longer won" is not a win. The page asks. Names it reads as open are listed if every deal in them is at 0% or 100%.
 - **An amount such as 50.000.** That is fifty in some countries and fifty thousand in others, so it asks, unless another amount in the files shows what the dot means.
 - **Files that do not match.** If more than half of the earlier deals are missing from the later export, every screen says so.

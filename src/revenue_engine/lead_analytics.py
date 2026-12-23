@@ -9,7 +9,6 @@ import hashlib
 import io
 import json
 from pathlib import Path
-import re
 
 from .salesforce_snapshot import GST
 

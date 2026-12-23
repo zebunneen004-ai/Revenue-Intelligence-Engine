@@ -1,4 +1,3 @@
-from pathlib import Path
 from unittest.mock import Mock
 import pytest
 from revenue_engine import salesforce_lead_snapshot as s

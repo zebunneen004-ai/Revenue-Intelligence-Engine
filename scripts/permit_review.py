@@ -71,7 +71,7 @@ def scenario_rows(path):
     """Recovery scenarios for full-review permits on every Friday in 2020 with an open caution."""
     import pandas as pd
     from revenue_engine.early_warning import CLOSE_AT, OPEN_AT, WINDOW, caution, recent_score, shortfall
-    from revenue_engine.flow_forecast import FORWARD, LOST, weekly_table
+    from revenue_engine.flow_forecast import LOST, weekly_table
     from revenue_engine.recovery import scenario_range, scenarios, speed_now, usual_miss
     start, monitor, score, last, until = study.PERIODS["shutdown"]
     permits, rows = study.load(path, until), []

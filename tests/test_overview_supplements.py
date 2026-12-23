@@ -1,7 +1,7 @@
 import pytest
 from test_country_ranking import workspace
-from test_salesforce_activity_audit import folder as activity_folder
-from test_salesforce_creation_audit import folder as creation_folder
+from test_salesforce_activity_audit import folder as activity_folder  # noqa: F401  (a fixture)
+from test_salesforce_creation_audit import folder as creation_folder  # noqa: F401  (a fixture)
 from revenue_engine.sales_overview import build,render
 from revenue_engine.overview_supplements import attach
 from revenue_engine.sales_overview_audit import audit_supplements

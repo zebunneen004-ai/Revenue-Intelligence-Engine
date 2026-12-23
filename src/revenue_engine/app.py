@@ -15,7 +15,7 @@ from datetime import date
 import json
 from pathlib import Path
 
-from .outlook import DEMO_STAGES, NAMES, OPTIONAL, InputError, outlook, read_history
+from .outlook import DEMO_STAGES, NAMES, OPTIONAL, BatchError, InputError, outlook, read_history, text_of
 
 WEB = Path(__file__).with_name("web")
 DEMO = WEB / "demo"
@@ -29,7 +29,7 @@ def forecasts(events, labels, markets, as_of):
         try:
             data = outlook(rows, labels, as_of)
         except InputError as e:
-            return {"withheld": "history", "reason": str(e)}
+            return {"withheld": "batches" if isinstance(e, BatchError) else "history", "reason": str(e)}
         if data["sensitivity"]["expected_moves_per_week"] < ENOUGH:
             return {"withheld": "small", "moves": data["sensitivity"]["expected_moves_per_week"], "needed": ENOUGH,
                     **{k: data[k] for k in ("as_of", "open_deals", "open_value")}}
@@ -61,18 +61,6 @@ def demo():
     markets = {}
     events, labels, _ = read_history(DEMO / "stage-history.csv.gz", DEMO_STAGES, markets=markets)
     return files, forecasts(events, labels, markets, date.fromisoformat(DATES[1]))
-
-
-def text_of(path):
-    raw = Path(path).read_bytes()
-    if raw[:2] == b"PK":
-        raise InputError(f"{path} is an Excel workbook. Save it as CSV first")
-    for encoding in ("utf-16" if raw[:2] == b"\xff\xfe" else "utf-8-sig", "cp1252"):
-        try:
-            return raw.decode(encoding)
-        except UnicodeDecodeError:
-            continue
-    raise InputError(f"Cannot read {path}")
 
 
 def main(argv=None):
@@ -107,7 +95,8 @@ def main(argv=None):
                     raise InputError("List your open stages in order with --stages")
                 markets = {}
                 events, labels, notes = read_history(a.history, a.stages, a.won, a.lost, a.date_order, columns, markets)
-                forecast = {**forecasts(events, labels, markets, a.dates[1]), "currency": notes["currency"]}
+                forecast = {**forecasts(events, labels, markets, a.dates[1]), "currency": notes["currency"],
+                            "read": {k: v for k, v in notes.items() if k not in ("rows", "currency") and v}}
         html = page(files, forecast, a.demo)
         a.output.parent.mkdir(parents=True, exist_ok=True)
         a.output.write_text(html, encoding="utf-8", newline="\n")

@@ -4,7 +4,7 @@
 
 ### [Open the live demo](https://zebunneen004-ai.github.io/Revenue-Intelligence-Engine/) · [Guide](docs/app.md) · [Evidence](#what-the-evidence-shows) · [Run it yourself](#run-it-yourself)
 
-[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml) Version 0.4.1. Python 3.11 to 3.13. Nothing to install for the demo.
+[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml) Version 0.5.0. Python 3.11 to 3.13. Nothing to install for the demo.
 
 ## The problem
 
@@ -130,7 +130,7 @@ python3 -m venv .venv
 xdg-open build/app.html
 ```
 
-This builds the same page as the live demo. CI checks that on every change, on Linux and Windows.
+This installs one library, NumPy, and builds the same page as the live demo. CI checks that on every change, on Linux and Windows.
 
 <details>
 <summary>Run the tests</summary>
@@ -164,7 +164,7 @@ The browser tests need Chrome and skip themselves without it. `constraints.txt` 
 ## Limits and failure cases
 
 - **It cannot see the future speed of deals.** In the real shutdown it measured the stop but not the reopening, and the corrected forecast failed.
-- **Late CRM updates look like a slowdown.**
+- **Late CRM updates look like a slowdown.** If stages are updated in batches, such as at month end, it gives no forecast.
 - **It counts deals, not money.** If only a few very large deals stall, the warning can miss it.
 - **It can run too high.** Where large deals are slower or harder to win than small ones, it forecast about 20% too much in practice runs. The app says so when past forecasts leaned that way. A fix is [waiting for its test](docs/robustness-protocol.md).
 - **It misses mild slowdowns**, especially in small teams.

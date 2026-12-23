@@ -120,7 +120,7 @@ def test_untidy_but_usable_files(tmp_path):
     assert labels == ["Demo+Trial", "Proposal"]
     assert events == [("D1", date(2025, 12, 28), 2, 1_200_000.0), ("D1", date(2025, 12, 30), 2, 1_200_000.0),
                       ("D1", date(2026, 1, 5), WON, 900_000.0)]
-    assert notes == {"rows": 5, "short_rows": 1, "blank_amounts": 1, "changes_after_closing": 1, "currency": "AED"}
+    assert notes == {"rows": 5, "short_rows": 1, "blank_amounts": 1, "reopened": 0, "changes_after_closing": 1, "currency": "AED"}
 
 
 def test_currencies_are_never_mixed_or_relabelled(tmp_path, capsys):
@@ -153,6 +153,8 @@ def test_markets_and_compressed_files(tmp_path):
 
 @pytest.mark.parametrize("body,options,message", [
     ("D1,03/04/2026,Demo,5", {}, "two ways"),
+    ("D1,03/04/26,Demo,5", {}, "two ways"),
+    ("D1,3 Foo 2026,Demo,5", {}, "not a real date"),
     ("D1,31/04/2026,Demo,5", {"order": "dmy"}, "not a real date"),
     ("D1,soon,Demo,5", {}, "Line 2: Cannot read the date"),
     ("D1,2026-01-02,Demo,five", {}, "Cannot read the amount"),
@@ -163,6 +165,66 @@ def test_markets_and_compressed_files(tmp_path):
 def test_problems_are_explained(tmp_path, body, options, message):
     with pytest.raises(o.InputError, match=message):
         o.read_history(save(tmp_path, body), "Demo,Proposal", **options)
+
+
+@pytest.mark.parametrize("text, order", [("2025-12-30", None), ("2025/12/30", None), ("30-Dec-25", None), ("30 December 2025", None),
+                                         ("Dec 30, 2025", None), ("30/12/25", None), ("12/30/25", None), ("30.12.2025 14:05", None),
+                                         ("30/12/2025", "dmy"), ("12/30/2025, 2:05 PM", "mdy")])
+def test_dates_both_readers_accept(text, order):
+    assert o.parse_day(text, order) == date(2025, 12, 30)
+
+
+def test_a_reopened_deal_can_still_be_won(tmp_path):
+    body = "D1,2026-01-05,Closed Lost,100\nD1,2025-12-01,Demo,100\nD1,2026-02-05,Demo,\nD1,2026-03-05,Closed Won,90\nD1,2026-04-05,Demo,90"
+    markets = {}
+    path = save(tmp_path, "\n".join(r + ",Oman" for r in body.split("\n")), "Deal ID,Date,Stage,Amount,Country")
+    events, _, notes = o.read_history(path, "Demo", markets=markets)
+    assert [(e[1], e[2], e[3]) for e in events] == [(date(2025, 12, 1), 3, 100.0), (date(2026, 1, 5), o.LOST, 100.0),
+                                                    (date(2026, 2, 5), 3, 100.0), (date(2026, 3, 5), WON, 90.0)]
+    assert len({e[0] for e in events}) == 2 and {markets[e[0]] for e in events} == {"Oman"}
+    # A won deal that moves again is not a second sale.
+    assert notes["reopened"] == 1 and notes["changes_after_closing"] == 1
+
+
+@pytest.mark.parametrize("encoding", ["utf-8-sig", "utf-16", "cp1252"])
+def test_files_saved_by_excel_are_read(tmp_path, encoding):
+    path = tmp_path / "h.csv"
+    path.write_bytes("Deal ID,Date,Stage,Amount\nD1,2026-01-02,Négociation,5".encode(encoding))
+    assert o.read_history(path, "Négociation")[0][0][:2] == ("D1", date(2026, 1, 2))
+    path.write_bytes(b"PK\x03\x04")
+    with pytest.raises(o.InputError, match="Excel workbook"):
+        o.read_history(path, "Demo")
+
+
+def test_stages_updated_once_a_month_get_no_forecast():
+    """Three weeks in four would look like a standstill, so no speed is better than a wrong one."""
+    from calendar import monthrange
+    from revenue_engine.app import DEMO, DEMO_STAGES, forecasts
+    markets = {}
+    events, labels, _ = o.read_history(DEMO / "stage-history.csv.gz", DEMO_STAGES, markets=markets)
+    as_of = date(2026, 12, 18)
+    prompt = forecasts(events, labels, markets, as_of)
+    assert "withheld" not in prompt["all"] and not any(m.get("withheld") == "batches" for m in prompt["markets"].values())
+    late, last = [], {}
+    for deal, day, stage, amount in events:
+        if deal in last and stage < WON:
+            day = day.replace(day=monthrange(day.year, day.month)[1])
+        day = last[deal] = max(day, last.get(deal, day))
+        late.append((deal, day, stage, amount))
+    guide = (ROOT / "docs/outlook.md").read_text(encoding="utf-8")
+    now, then = (100 * o.batches(o.weekly(e, as_of)["flows"]) for e in (events, late))
+    assert f"In the demo that share is {now:.0f}%, and with month-end updates it is {then:.0f}%" in guide and "more than 60%" in guide
+    held = forecasts(late, labels, markets, as_of)
+    assert held["all"]["withheld"] == "batches" and "updated in batches" in held["all"]["reason"]
+    # The measure itself: three moves in one week of four against the same moves spread out.
+    flows = np.zeros((53, 4, 9, 6))
+    flows[:-1, 0, 0, 1] = 6
+    flows[:, 0, 0, 0] = 50  # deals that stayed do not count
+    assert o.batches(flows) == pytest.approx(0.25)
+    flows[:-1, 0, 0, 1] = 0
+    flows[3:-1:4, 0, 0, 1] = 24
+    assert o.batches(flows) == 1.0
+    assert o.batches(flows / 6) is None
 
 
 def test_options_are_checked(tmp_path, capsys):

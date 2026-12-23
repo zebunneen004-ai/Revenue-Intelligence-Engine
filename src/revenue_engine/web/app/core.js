@@ -72,7 +72,7 @@ const Core = (() => {
     const told = input.forecast && input.forecast.currency;
     if (told && told !== input.currency) result.errors.push("The stage history is in " + told + " but the exports are in " + input.currency + ".");
     if (result.errors.length) return {errors: result.errors, notes: result.notes, model: null};
-    const read = input.tables.map((t, i) => facts(t, input.maps[i], input.extras[i], input.order));
+    const read = result.tables.map((t, i) => facts(t, input.maps[i], input.extras[i], input.order));
     const [previous, current] = input.dates, waits = {};
     for (const [id, d] of result.sides[1]) {
       const f = read[1].deals.get(id);
@@ -86,6 +86,20 @@ const Core = (() => {
     model.markets = present.has("market") ? names("market") : [];
     model.owners = names("owner");
     return {errors: [], notes: result.notes, model};
+  }
+
+  /* What had to be assumed about the stage history, and how each stage name was read. */
+  function historyNotes(model) {
+    const n = (model.forecast && model.forecast.read) || {};
+    return [n.short_rows && plural(n.short_rows, "row") + " with no deal ID or with missing columns skipped.",
+      n.blank_amounts && plural(n.blank_amounts, "change") + " without an amount. The deal's previous amount was kept.",
+      n.reopened && plural(n.reopened, "lost deal was", "lost deals were") + " reopened. Each counts as a new deal from that day.",
+      n.changes_after_closing && plural(n.changes_after_closing, "change") + " after a deal had closed, ignored."].filter(Boolean).map(x => "Stage history: " + x);
+  }
+  function stageReadings(model) {
+    const found = {open: new Set(), won: new Set(), lost: new Set()};
+    model.sides.forEach((side, i) => { for (const [id, d] of side) found[d.status].add(model.facts[i].deals.get(id).stage || "(blank)"); });
+    return ["open", "won", "lost"].filter(k => found[k].size).map(k => ({status: k, names: [...found[k]].sort(byText)}));
   }
 
   /* ---- Views ---- */
@@ -265,7 +279,7 @@ const Core = (() => {
         reasons(model, id).map(r => r.text).join("; ")]; })].map(r => r.map(safe).join(",")).join("\r\n") + "\r\n";
   }
 
-  return {EXTRA, REASONS, CAUSES, open, view, deal, reasons, toCheck, wasUrgent, urgency, due, quality, agreement, forecastFor, headline, slowest, guessExtra, facts, worth, csv, openIds, label,
+  return {EXTRA, REASONS, CAUSES, open, historyNotes, stageReadings, view, deal, reasons, toCheck, wasUrgent, urgency, due, quality, agreement, forecastFor, headline, slowest, guessExtra, facts, worth, csv, openIds, label,
     date, short, full, signed, percent, rate, plural, list, daysBetween, abs, sum, isOpen};
 })();
 if (typeof module !== "undefined") module.exports = Core;

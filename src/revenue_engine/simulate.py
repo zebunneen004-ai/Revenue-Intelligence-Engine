@@ -101,7 +101,6 @@ def generate(cfg: dict[str, Any]) -> SimResult:
     rep_logging = np.clip(rng.beta(6, 2, n_reps), 0.35, 0.98)
 
     account_index = accounts.set_index("account_id")
-    rep_index = reps.set_index("rep_id")
 
     # ---------- Opportunity creation ----------
     # Optional shape of the business. Left out, every draw and every result is exactly as before.
@@ -127,7 +126,6 @@ def generate(cfg: dict[str, Any]) -> SimResult:
         region_matches = reps.index[reps["region"].eq(acc["region"])].to_numpy()
         rep_pos = int(rng.choice(region_matches)) if len(region_matches) and rng.random() < 0.78 else int(rng.integers(0, n_reps))
         rep_id = reps.iloc[rep_pos]["rep_id"]
-        rep = rep_index.loc[rep_id]
         product = str(rng.choice(products))
 
         base_amount = rng.lognormal(mean=np.log(65000), sigma=shape["amount_sigma"])
@@ -163,7 +161,6 @@ def generate(cfg: dict[str, Any]) -> SimResult:
 
         current_stage = "Prospect"
         current_time = created
-        previous_stage = None
         stage_visits = {s: 0 for s in STAGES}
         regressions = 0
         progression_streak = 0
@@ -311,13 +308,11 @@ def generate(cfg: dict[str, Any]) -> SimResult:
                 elif draw < p_win + p_lose_contract:
                     closure = "Closed Lost"
                 elif draw < p_win + p_lose_contract + p_regress:
-                    previous_stage = current_stage
                     current_stage = "Propose"
                     regressions += 1
                     progression_streak = 0
                 else:
                     # Remain Contract but next transition depends on prior visit count.
-                    previous_stage = current_stage
                     progression_streak = max(progression_streak - 1, 0)
             else:
                 # Loss can occur at every stage.
@@ -327,17 +322,14 @@ def generate(cfg: dict[str, Any]) -> SimResult:
                     # Mostly progress one stage, occasionally skip one stage.
                     skip = 1 if (stage_idx <= 1 and rng.random() < 0.08 + 0.04 * max(hidden_intent, 0)) else 0
                     new_idx = min(stage_idx + 1 + skip, len(STAGES) - 1)
-                    previous_stage = current_stage
                     current_stage = STAGES[new_idx]
                     progression_streak += 1
                 elif draw < p_loss + (1 - p_loss) * p_progress + p_regress:
                     if stage_idx > 0:
-                        previous_stage = current_stage
                         current_stage = STAGES[stage_idx - 1]
                         regressions += 1
                         progression_streak = 0
                 else:
-                    previous_stage = current_stage
                     progression_streak = max(progression_streak - 1, 0)
 
             current_time = next_time

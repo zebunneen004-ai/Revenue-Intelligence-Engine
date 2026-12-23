@@ -37,7 +37,7 @@ def usual(path):
 
 
 def simulate(table, start, arrivals, spread, speed, rng):
-    from revenue_engine.flow_forecast import AGES, STAGES, WON, adjust, win_chance
+    from revenue_engine.flow_forecast import AGES, STAGES, WON, adjust
     weeks = SHOCK + SCORED + 9
     opened, flows = np.zeros((weeks, STAGES, AGES)), np.zeros((weeks, STAGES, AGES, STAGES + 2))
     now = start.copy()

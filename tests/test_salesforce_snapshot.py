@@ -1,5 +1,4 @@
 from decimal import Decimal
-from pathlib import Path
 import pytest
 from revenue_engine.salesforce_readonly import SalesforceError
 from revenue_engine.salesforce_snapshot import capture, query_all, save_snapshot, QUERY_FIELDS
