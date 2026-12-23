@@ -47,7 +47,7 @@ def page(files=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=Path("docs/index.html"))
+    parser.add_argument("--output", type=Path, default=Path("docs/compare.html"))
     parser.add_argument("--samples", type=Path, default=Path("examples/crm-exports"))
     args = parser.parse_args(argv)
     files = samples()

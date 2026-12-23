@@ -48,7 +48,8 @@ footer{color:var(--sub);font-size:13px;padding:14px 0 50px}footer a{color:inheri
 <section class="card" id="mapping" hidden><h2>Check the columns</h2><p class="muted">Matched by name. Change any that are wrong.</p>
 <div class="scroll"><table><thead><tr><th>Field</th><th>Earlier file</th><th>Later file</th></tr></thead><tbody id="columns"></tbody></table></div>
 <div class="grid"><label class="field">Currency<select id="currency"></select></label>
-<label class="field" id="orderField">Date format<select id="order"><option value="">Choose…</option><option value="dmy">Day first (28/12/2026)</option><option value="mdy">Month first (12/28/2026)</option></select></label></div>
+<label class="field" id="orderField">Date format<select id="order"><option value="">Choose…</option><option value="dmy">Day first (28/12/2026)</option><option value="mdy">Month first (12/28/2026)</option></select></label>
+<label class="field" id="scaleField" hidden>A probability of 1 means<select id="scale"><option value="">Choose…</option><option value="fraction">100%</option><option value="percent">1%</option></select></label></div>
 <div id="stageBox"><h2 style="margin-top:22px">Which stages are closed?</h2><p class="muted">Everything else counts as open.</p><div class="grid" id="stages"></div></div>
 </section>
 <section class="card" id="problems" role="alert" hidden><h2>Fix these first</h2><ul id="errors"></ul></section>
@@ -98,7 +99,7 @@ function setup(){
     pick.onchange=()=>{s.map[f.key]=pick.value;show([]);details();};
     return el("td",{},pick);
   }))));
-  const seen=state.flatMap(s=>C.column(s.table,s.map,"currency")||[]).map(v=>v.trim().toUpperCase()).find(v=>C.CURRENCIES.includes(v));
+  const seen=state.flatMap(s=>C.currencies(s.table,s.map)).find(v=>C.CURRENCIES.includes(v));
   if(seen)$("currency").value=seen;
   details();
 }
@@ -114,12 +115,13 @@ function details(){
   let order=null;
   try{order=C.dateOrder(state.flatMap(s=>C.column(s.table,s.map,"close")||[]));}catch(e){show([e.message]);}
   $("orderField").hidden=order!==null;$("order").value=order||"";
+  $("scaleField").hidden=!C.scales(state.map(s=>s.table),state.map(s=>s.map)).includes(null);
 }
 const status=()=>Object.fromEntries([...document.querySelectorAll("[data-stage]")].map(p=>[p.dataset.stage,p.value]));
 $("go").onclick=()=>{
   if(!$("order").value)return show(["Choose the date format. These close dates could be read either way."]);
   let r;
-  try{r=C.review(state.map(s=>s.table),{maps:state.map(s=>s.map),dates:state.map(s=>s.date.value),currency:$("currency").value,status:status(),order:$("order").value});}
+  try{r=C.review(state.map(s=>s.table),{maps:state.map(s=>s.map),dates:state.map(s=>s.date.value),currency:$("currency").value,status:status(),order:$("order").value,scale:$("scaleField").hidden?"":$("scale").value});}
   catch(e){return show(["The totals did not reconcile, so no report was produced. "+e.message]);}
   show(r.errors);
   if(!r.data)return;

@@ -9,6 +9,7 @@ Runs offline. Nothing is sent anywhere.
 import argparse
 import csv
 from datetime import date, timedelta
+import gzip
 import json
 from pathlib import Path
 import re
@@ -27,6 +28,10 @@ NAMES = {"id": ("opportunity id", "deal id", "opportunity", "record id", "id"),
          "stage": ("to stage", "stage", "deal stage", "new value", "stage name"),
          "date": ("last modified", "last modified date", "entered at", "date", "changed on", "edit date", "effective at"),
          "amount": ("amount", "deal amount", "value", "to amount")}
+OPTIONAL = {"currency": ("currency", "opportunity currency", "deal currency", "currencyisocode"),
+            "market": ("billing country", "billing country/territory", "country", "market", "region", "territory")}
+SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP", "₹": "INR"}
+MARK = r"^(?:[A-Za-z]{3}|[$€£₹])|(?:[A-Za-z]{3}|[$€£₹])$"
 
 
 class InputError(ValueError):
@@ -57,12 +62,18 @@ def parse_day(text, order):
 def parse_amount(text):
     """None when blank. Accepts 1,200,000.00 with an optional currency code."""
     s = re.sub(r"\s", "", text)
-    s = re.sub(r"^(?:[A-Za-z]{3}|[$€£₹])|(?:[A-Za-z]{3}|[$€£₹])$", "", s)
+    s = re.sub(MARK, "", s)
     if not s:
         return None
     if not re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,13}(?:\.\d+)?", s):
         raise InputError(f"Cannot read the amount {text!r}")
     return float(s.replace(",", ""))
+
+
+def currency_of(text):
+    """The currency written in or around an amount, such as USD 1,000. None when there is none."""
+    m = re.search(MARK, re.sub(r"\s", "", text))
+    return m and SYMBOLS.get(m[0], m[0].upper())
 
 
 def stage_numbers(stages, won, lost):
@@ -80,10 +91,14 @@ def stage_numbers(stages, won, lost):
     return out, [g.strip() for g in stages.split(",") if g.strip()]
 
 
-def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None, columns=None):
-    """Return events sorted by deal and date, plus counts of anything assumed or left out."""
+def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None, columns=None, markets=None):
+    """Return events sorted by deal and date, plus counts of anything assumed or left out.
+
+    Pass a dict as `markets` to have it filled with each deal's latest market, when the file has that column.
+    """
     where, labels = stage_numbers(stages, won, lost)
-    text = Path(path).read_bytes().decode("utf-8-sig")
+    raw = Path(path).read_bytes()
+    text = (gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw).decode("utf-8-sig")
     first = text.partition("\n")[0]
     reader = csv.reader(text.splitlines(), delimiter=max(",;\t", key=first.count))
     head = next(reader, None)
@@ -97,11 +112,17 @@ def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None,
         if hit is None:
             raise InputError(f"No {key} column found. Name it with --columns {key}=\"Your column\". The file has: {', '.join(head)}")
         at[key] = hit
+    for key, options in OPTIONAL.items():
+        wanted = [clean(columns[key])] if columns and key in columns else options
+        at[key] = next((seen.index(n) for n in wanted if n in seen), None)
+        if columns and key in columns and at[key] is None:
+            raise InputError(f"No column called {columns[key]!r}. The file has: {', '.join(head)}")
+    needed, money_in, place = max(at[k] for k in NAMES), set(), []
     rows, unknown, notes = [], {}, {"rows": 0, "short_rows": 0, "blank_amounts": 0, "changes_after_closing": 0}
     for line, r in enumerate(reader, 2):
         if not any(c.strip() for c in r):
             continue
-        if len(r) <= max(at.values()) or not r[at["id"]].strip():
+        if len(r) <= needed or not r[at["id"]].strip():
             notes["short_rows"] += 1  # report footers
             continue
         name = clean(r[at["stage"]])
@@ -113,10 +134,21 @@ def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None,
         except InputError as e:
             raise InputError(f"Line {line}: {e}") from None
         notes["rows"] += 1
+        money_in.add(currency_of(r[at["amount"]]))
+        if at["currency"] is not None and len(r) > at["currency"]:
+            money_in.add(r[at["currency"]].strip().upper())
+        if markets is not None and at["market"] is not None and len(r) > at["market"]:
+            place.append((rows[-1][1], line, rows[-1][0], r[at["market"]].strip() or "No market"))
     if unknown:
         raise InputError("These stages are not in --stages, --won or --lost: " + ", ".join(sorted(unknown)))
     if not rows:
         raise InputError("No usable rows")
+    money_in -= {None, ""}
+    if len(money_in) > 1:
+        raise InputError(f"The file mixes currencies ({', '.join(sorted(money_in))}). Export one currency, or a converted amount")
+    notes["currency"] = next(iter(money_in), None)
+    for _, _, deal, market in sorted(place):
+        markets[deal] = market
     rows.sort(key=lambda r: r[:3])
     events, last, closed, amount = [], None, False, 0.0
     for deal, day, _, stage, value in rows:
@@ -288,18 +320,21 @@ def main(argv=None):
     parser.add_argument("--date-order", choices=("dmy", "mdy"), help="Needed for dates such as 03/04/2026")
     parser.add_argument("--columns", nargs="+", default=[], metavar="FIELD=NAME", help="For example id=\"Deal Ref\" date=\"Changed\"")
     parser.add_argument("--as-of", type=date.fromisoformat, help="Report as of the last Friday on or before this date")
-    parser.add_argument("--currency", default="AED")
+    parser.add_argument("--currency", help="Taken from the file when it names one. Otherwise AED")
     parser.add_argument("--output", type=Path, required=True, help="New directory")
     a = parser.parse_args(argv)
     try:
         columns = dict(c.split("=", 1) for c in a.columns if "=" in c)
-        if len(columns) != len(a.columns) or set(columns) - set(NAMES):
-            raise InputError("--columns takes " + ", ".join(f"{k}=NAME" for k in NAMES))
+        if len(columns) != len(a.columns) or set(columns) - set(NAMES) - set(OPTIONAL):
+            raise InputError("--columns takes " + ", ".join(f"{k}=NAME" for k in (*NAMES, *OPTIONAL)))
         if a.history and not a.stages:
             raise InputError("List your open stages in order with --stages")
         events, labels, notes = read_history(a.history or DEMO, a.stages or DEMO_STAGES, a.won, a.lost, a.date_order, columns)
+        found, asked = notes.pop("currency"), (a.currency or "").upper()
+        if found and asked and found != asked:
+            raise InputError(f"The file is in {found} but --currency says {asked}")
         data = outlook(events, labels, a.as_of)
-        data.update(currency=a.currency, simulated=a.demo, notes=notes)
+        data.update(currency=found or asked or "AED", simulated=a.demo, notes=notes)
         page = render(data)
         a.output.mkdir(parents=True, exist_ok=False)
         (a.output / "outlook.json").write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")

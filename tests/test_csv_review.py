@@ -100,6 +100,15 @@ def test_random_portfolios_match_python_to_the_last_unit():
     (HEAD.replace("Country", "Id") + ROW, HEAD + ROW, {}, 'both called "Id"'),
     (HEAD.replace("Country", "Currency") + ROW.replace("Oman", "USD"),
      HEAD.replace("Country", "Currency") + ROW.replace("Oman", "USD"), {}, "file is in USD"),
+    # The currency can also be written inside the amount.
+    (HEAD + ROW, HEAD + ROW.replace("1000", "USD 1000"), {}, "file is in USD"),
+    (HEAD + ROW, HEAD + ROW.replace("1000", "1000 €"), {}, "file is in EUR"),
+    (HEAD + ROW, HEAD + ROW.replace("1000", "KWD 1000"), {}, "file is in KWD"),
+    (HEAD + ROW, HEAD + ROW.replace("1000", "AED 1000") + ROW.replace("D1", "D2").replace("1000", "$1000"), {}, "mixes currencies (AED, USD)"),
+    (HEAD.replace("Country", "Currency") + ROW.replace("Oman", "AED"),
+     HEAD.replace("Country", "Currency") + ROW.replace("Oman", "AED").replace("1000", "USD 1000"), {}, "mixes currencies (AED, USD)"),
+    # Every probability is 1. Is that 1% or 100%?
+    (HEAD + ROW.replace(",50,", ",1,"), HEAD + ROW.replace(",50,", ",1.0,"), {}, "whether 1 means 1% or 100%"),
 ])
 def test_unreadable_input_is_refused_with_a_reason(before, after, options, message):
     result = review(before, after, **options)
@@ -126,14 +135,50 @@ def test_fractions_and_separators_are_recognised():
     assert any("0.8 is read as 80%" in n for n in result["notes"])
 
 
+@needs_node
+def test_a_probability_of_one_is_never_guessed():
+    ones, half, whole = (HEAD + ROW.replace(",50,", f",{p},") for p in ("1", "0.5", "50"))
+    weighted = lambda r: [r["data"]["views"][0][k]["weighted"] for k in ("start", "end")]
+    assert weighted(review(ones, ones, scale="fraction")) == ["100000", "100000"]
+    assert weighted(review(ones, ones, scale="percent")) == ["1000", "1000"]
+    # The other week settles it.
+    assert weighted(review(ones, half)) == ["100000", "50000"]
+    assert weighted(review(ones, whole)) == ["1000", "50000"]
+    assert weighted(review(ones.replace(",1,", ",1%,"), ones)) == ["1000", "1000"]
+    nothing = HEAD + ROW.replace(",50,", ",0,")
+    assert weighted(review(nothing, nothing)) == ["0", "0"]
+
+
+@needs_node
+def test_a_lone_fraction_among_percentages_is_flagged():
+    mixed = HEAD + ROW + ROW.replace("D1", "D2").replace(",50,", ",0.8,")
+    assert any("under 1%: D2" in n for n in review(HEAD + ROW, mixed)["notes"])
+
+
+@needs_node
+def test_currency_in_the_amount_is_accepted_when_it_matches():
+    dollars = HEAD + ROW.replace("1000", "$1000")
+    assert review(dollars, dollars, currency="USD")["data"]["currency"] == "USD"
+    assert any("No currency is named" in n for n in review(HEAD + ROW, HEAD + ROW)["notes"])
+
+
+@needs_node
+def test_any_group_reconciles_like_the_published_views():
+    got = node("""const t=I.map(C.parse),maps=t.map(x=>C.guess(x.headers));
+      const r=C.review(t,{maps,dates:["2026-12-07","2026-12-14"],currency:"AED",status:{},order:"dmy"});
+      return r.data.views.map(v=>{const s=C.scoped(r.sides,d=>v.kind==="portfolio"||d[v.kind]===v.name,v.name);
+        const {kind,...a}=s,{kind:_,...b}=v;b.name=a.name;return JSON.stringify(a)===JSON.stringify(b);});""", [f["text"] for f in samples()])
+    assert len(got) > 5 and all(got)
+
+
 def test_published_page_and_samples_are_current():
-    assert (ROOT / "docs/index.html").read_text(encoding="utf-8") == page()
+    assert (ROOT / "docs/compare.html").read_text(encoding="utf-8") == page()
     for f in samples():
         assert (ROOT / "examples/crm-exports" / f["name"]).read_bytes() == f["text"].encode()
 
 
 def test_page_cannot_contact_a_server():
-    html = (ROOT / "docs/index.html").read_text(encoding="utf-8")
+    html = (ROOT / "docs/compare.html").read_text(encoding="utf-8")
     policy = re.search(r'Content-Security-Policy" content="([^"]+)"', html)[1]
     assert "default-src 'none'" in policy and "connect-src" not in policy and "form-action 'none'" in policy
     assert not re.search(r"\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|<script src|<link ", html)

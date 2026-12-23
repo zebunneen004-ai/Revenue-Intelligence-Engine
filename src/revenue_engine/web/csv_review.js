@@ -87,6 +87,33 @@ const CsvReview = (() => {
     return i < 0 ? [] : [...new Set(table.rows.map(r => r[i].trim()))].sort(byText);
   };
 
+  /* The currency written in or around an amount, such as "USD 1,000" or "€500". Null when there is none. */
+  const SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP", "₹": "INR"};
+  function currencyOf(raw) {
+    const m = /^([A-Za-z]{3}|[$€£₹])|([A-Za-z]{3}|[$€£₹])$/.exec(raw.replace(/[\s\u00a0]/g, ""));
+    return m ? SYMBOLS[m[0]] || m[0].toUpperCase() : null;
+  }
+
+  /* Every currency named in a file, in its currency column or inside its amounts. */
+  function currencies(table, map) {
+    const named = (column(table, map, "currency") || []).map(v => v.trim().toUpperCase());
+    return [...new Set([...named, ...(column(table, map, "amount") || []).map(currencyOf)].filter(Boolean))].sort(byText);
+  }
+
+  /* Is 0.8 in this file 80%, or 0.8%? "either" means the values alone cannot say: every one is 0 or 1. */
+  function scaleOf(values) {
+    const numbers = (values || []).map(v => v.trim()).filter(Boolean);
+    if (!numbers.some(v => /[1-9]/.test(v)) || numbers.some(v => !/^(0|1|0?\.\d+|[01]\.0+)$/.test(v))) return "percent";
+    return numbers.some(v => /^0?\.\d*[1-9]/.test(v)) ? "fraction" : "either";
+  }
+
+  /* Both files come from one report, so a clear file settles an unclear one. */
+  function scales(tables, maps, chosen) {
+    const found = tables.map((t, i) => scaleOf(column(t, maps[i], "probability")));
+    const clear = found.filter((s, i) => s !== "either" && (column(tables[i], maps[i], "probability") || []).some(v => /[1-9]/.test(v)));
+    return found.map(s => s !== "either" ? s : chosen || clear[0] || null);
+  }
+
   function money(raw) {
     const s = raw.replace(/[\s\u00a0]/g, "").replace(/^(?:[A-Za-z]{3}|[$€£₹])|(?:[A-Za-z]{3}|[$€£₹])$/g, "");
     if (!s) return null;
@@ -147,7 +174,7 @@ const CsvReview = (() => {
     if (errors.length) return {errors, notes, deals: new Map()};
     if (table.footer) notes.push("Ignored " + plural(table.footer, "footer line") + " at the end of the file.");
     const problem = {}, add = (k, id) => (problem[k] ||= []).push(id);
-    const deals = new Map(), raw = new Map(), seen = new Set();
+    const deals = new Map(), raw = new Map(), seen = currencies(table, map);
     const day = Date.parse(asOf);
     table.rows.forEach((cells, i) => {
       const id = col.id[i].trim(), at = id || "row " + (i + 2);
@@ -162,28 +189,29 @@ const CsvReview = (() => {
       let rate = col.probability ? percent(col.probability[i], options.fraction) : null;
       if (rate === undefined) { add("probability", at); rate = null; }
       if (rate === null && open && col.probability) add("blankProbability", at);
+      if (open && !options.fraction && rate > 0 && rate < 1e6 && !/%/.test(col.probability[i])) add("tiny", at);
       const close = isoDate(col.close[i], options.order);
       if (close === undefined) add("close", at);
       const owner = col.owner[i].trim() || "No owner";
       const market = col.market ? col.market[i].trim() || "No market" : "Not provided";
       const category = col.category ? col.category[i].trim() || "Not set" : "Not provided";
       const next = col.next ? col.next[i].trim() !== "" : null;
-      if (col.currency) seen.add(col.currency[i].trim().toUpperCase());
       const days = close ? (Date.parse(close) - day) / 864e5 : 0;
       deals.set(id, {market, owner, status, amount, rate, close, category,
         due_without_step: open && next === false && days >= 0 && days <= 30, next,
         high: open && (days < 0 || (next === false && /^(commit|best case)$/i.test(category)))});
       raw.set(id, same);
     });
-    seen.delete("");
     const say = (list, k, text) => { if (problem[k]) list.push(text(plural(problem[k].length, "deal"), listed(problem[k]))); };
     say(errors, "noId", (_, l) => "Some rows have no deal ID: " + l + ".");
     say(errors, "clash", (_, l) => "These deals appear more than once with different details: " + l + ". Export one row per deal.");
     say(errors, "amount", (_, l) => "Cannot read the amount for " + l + ". Use plain numbers such as 120000 or 120,000.50.");
     say(errors, "probability", (_, l) => "Cannot read the probability for " + l + ". Use 0 to 100.");
     say(errors, "close", (_, l) => "Cannot read the close date for " + l + ".");
-    if (seen.size > 1) errors.push("The file mixes currencies (" + [...seen].sort().join(", ") + "). Export one currency, or a converted amount.");
-    if (seen.size === 1 && !seen.has(options.currency)) errors.push("The file is in " + [...seen][0] + " but the review is set to " + options.currency + ".");
+    if (seen.length > 1) errors.push("The file mixes currencies (" + seen.join(", ") + "). Export one currency, or a converted amount.");
+    if (seen.length === 1 && seen[0] !== options.currency) errors.push("The file is in " + seen[0] + " but the review is set to " + options.currency + ".");
+    if (!seen.length) notes.push("No currency is named in the file. Amounts are read as " + options.currency + ".");
+    say(notes, "tiny", (n, l) => n + " with a probability under 1%: " + l + ". Check these are not fractions, such as 0.8 for 80%.");
     say(notes, "copy", (n, l) => "Ignored identical repeated rows for " + n + ": " + l + ".");
     say(notes, "blankAmount", (n, l) => n + " open with no amount, counted as zero: " + l + ".");
     say(notes, "blankProbability", (n, l) => n + " open with no probability: " + l + ". Weighted totals that include them are withheld.");
@@ -202,12 +230,12 @@ const CsvReview = (() => {
     return !a ? "first" : a.status === "open" ? "in" : "reopen";
   }
 
-  function summarise(records, key, ids) {
+  function summarise(records, within, ids, kind, name) {
     const ends = [0, 1].map(() => ({count: 0, open: 0n, covered: 0, ticks: 0n}));
     const high = {amount: 0n, count: 0}, totals = {}, counts = {}, rows = [];
     for (const k in LABELS) { totals[k] = 0n; counts[k] = 0; }
     for (const id of ids) {
-      const pair = records.get(id), inside = pair.map(d => scopes(d).includes(key)), values = [0n, 0n];
+      const pair = records.get(id), inside = pair.map(within), values = [0n, 0n];
       pair.forEach((d, i) => {
         if (!inside[i]) return;
         const e = ends[i];
@@ -249,10 +277,19 @@ const CsvReview = (() => {
       split = {won: String(won), other: String(other), rounding: String(delta - won - other)};
     }
     const show = e => ({count: e.count, open: String(e.open), covered: e.covered, weighted: e.weighted === null ? null : String(e.weighted)});
-    const [kind, name] = key.split("\u0000");
     return {ends, view: {kind, name, start: show(a), end: show(b), open_delta: String(b.open - a.open),
       weighted_delta: delta === null ? null : String(delta), rounding: adjustment, drivers, exit_split: split,
       high: {amount: String(high.amount), count: high.count}, rows}};
+  }
+
+  /* The same reconciled view for any group of open deals, such as one owner in one market. */
+  function scoped([before, after], test, name) {
+    const within = d => !!d && d.status === "open" && test(d), records = new Map();
+    for (const id of [...new Set([...before.keys(), ...after.keys()])].sort(byText)) {
+      const pair = [before.get(id) ?? null, after.get(id) ?? null];
+      if (pair.some(within)) records.set(id, pair);
+    }
+    return summarise(records, within, [...records.keys()], "scope", name).view;
   }
 
   /* Same payload that the Python report writer produces. */
@@ -266,7 +303,7 @@ const CsvReview = (() => {
       for (const k of keys) { if (!groups.has(k)) groups.set(k, []); groups.get(k).push(id); }
     }
     const [all, ...rest] = [...groups.keys()];
-    const results = [all, ...rest.sort(byText)].map(k => summarise(records, k, groups.get(k)));
+    const results = [all, ...rest.sort(byText)].map(k => summarise(records, d => scopes(d).includes(k), groups.get(k), ...k.split("\u0000")));
     for (const i of [0, 1]) for (const kind of ["market", "owner"]) {
       const parts = results.filter(r => r.view.kind === kind).map(r => r.ends[i]), whole = results[0].ends[i];
       if (parts.reduce((s, e) => s + e.open, 0n) !== whole.open) throw new Error("Segments do not reconcile");
@@ -286,20 +323,20 @@ const CsvReview = (() => {
     return notes;
   }
 
-  /* files: [{table}, {table}], options: {maps, dates, currency, status, order} */
+  /* files: [{table}, {table}], options: {maps, dates, currency, status, order, scale} */
   function review(tables, options) {
     const errors = [], notes = [], [previous, current] = options.dates;
     if (!isoDate(previous || "") || !isoDate(current || "")) errors.push("Enter the date each file was exported.");
     else if (previous >= current) errors.push("The later export must have a later date than the earlier one.");
     if (!CURRENCIES.includes(options.currency)) errors.push("Choose a supported currency.");
+    const scale = scales(tables, options.maps, options.scale);
+    if (scale.includes(null)) errors.push("Every probability is 0 or 1. Choose whether 1 means 1% or 100%.");
     const sides = tables.map((t, i) => {
-      const values = column(t, options.maps[i], "probability"), numbers = (values || []).map(v => v.trim()).filter(Boolean);
-      // 0.8 in every row means 80%. A percent sign or any value above 1 settles it the other way.
-      const fraction = numbers.some(v => /^0?\.\d*[1-9]/.test(v)) && numbers.every(v => /^(0|1|0?\.\d+|[01]\.0+)$/.test(v));
+      const fraction = scale[i] === "fraction";
       const side = normalise(t, options.maps[i], {...options, fraction}, options.dates[i]);
       const name = i ? "Later file: " : "Earlier file: ";
       errors.push(...side.errors.map(e => name + e));
-      if (fraction) side.notes.unshift("Probabilities look like fractions, so 0.8 is read as 80%.");
+      if (fraction) side.notes.unshift("Probabilities are read as fractions, so 0.8 is read as 80%.");
       notes.push(...side.notes.map(n => name + n));
       return side.deals;
     });
@@ -308,9 +345,10 @@ const CsvReview = (() => {
     }
     if (errors.length) return {errors, notes, data: null};
     notes.push(...compareFiles(...sides));
-    return {errors, notes, data: build(...sides, {previous, current, currency: options.currency, notes})};
+    return {errors, notes, sides, data: build(...sides, {previous, current, currency: options.currency, notes})};
   }
 
-  return {FIELDS, CURRENCIES, InputError, decode, parse, guess, guessStatus, stages, dateOrder, column, review, build, money, percent, isoDate};
+  return {FIELDS, CURRENCIES, InputError, decode, parse, guess, guessStatus, stages, dateOrder, column, currencies, currencyOf, scales, review, build,
+    scoped, scopes, money, percent, isoDate, rounded, LABELS, TICKS};
 })();
 if (typeof module !== "undefined") module.exports = CsvReview;

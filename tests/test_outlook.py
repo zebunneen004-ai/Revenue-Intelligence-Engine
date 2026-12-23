@@ -120,7 +120,35 @@ def test_untidy_but_usable_files(tmp_path):
     assert labels == ["Demo+Trial", "Proposal"]
     assert events == [("D1", date(2025, 12, 28), 2, 1_200_000.0), ("D1", date(2025, 12, 30), 2, 1_200_000.0),
                       ("D1", date(2026, 1, 5), WON, 900_000.0)]
-    assert notes == {"rows": 5, "short_rows": 1, "blank_amounts": 1, "changes_after_closing": 1}
+    assert notes == {"rows": 5, "short_rows": 1, "blank_amounts": 1, "changes_after_closing": 1, "currency": "AED"}
+
+
+def test_currencies_are_never_mixed_or_relabelled(tmp_path, capsys):
+    mixed = save(tmp_path, "D1,2026-01-02,Demo,USD 1000\nD2,2026-01-02,Demo,AED 1000")
+    with pytest.raises(o.InputError, match=r"mixes currencies \(AED, USD\)"):
+        o.read_history(mixed, "Demo")
+    columns = save(tmp_path, "D1,2026-01-02,Demo,1000,USD\nD2,2026-01-02,Demo,$1000,", "Deal ID,Date,Stage,Amount,Currency")
+    assert o.read_history(columns, "Demo")[2]["currency"] == "USD"
+    assert o.read_history(save(tmp_path, "D1,2026-01-02,Demo,1000"), "Demo")[2]["currency"] is None
+    demo = o.DEMO.read_text(encoding="utf-8").splitlines()
+    dollars = tmp_path / "usd.csv"
+    dollars.write_text("\n".join([demo[0], *(",".join([*r.split(",")[:3], "USD " + r.split(",")[3]]) for r in demo[1:])]), encoding="utf-8")
+    args = ["--history", str(dollars), "--stages", STAGES]
+    with pytest.raises(SystemExit):
+        o.main([*args, "--currency", "AED", "--output", str(tmp_path / "a")])
+    assert "The file is in USD but --currency says AED" in capsys.readouterr().err
+    assert o.main([*args, "--output", str(tmp_path / "b")]) == 0
+    assert "USD " in (tmp_path / "b/outlook.html").read_text(encoding="utf-8")
+
+
+def test_markets_and_compressed_files(tmp_path):
+    import gzip
+    path = save(tmp_path, "D1,2026-01-02,Demo,5,Oman\nD1,2026-01-05,Demo,6,Qatar\nD2,2026-01-05,Demo,6,", "Deal ID,Date,Stage,Amount,Country")
+    packed = tmp_path / "h.csv.gz"
+    packed.write_bytes(gzip.compress(path.read_bytes()))
+    found = {}
+    assert o.read_history(packed, "Demo", markets=found) == o.read_history(path, "Demo")
+    assert found == {"D1": "Qatar", "D2": "No market"}
 
 
 @pytest.mark.parametrize("body,options,message", [
