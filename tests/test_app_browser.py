@@ -144,7 +144,7 @@ def test_keyboard_alone_can_reach_a_deal_and_come_back(tab):
     assert tab.evaluate("document.activeElement.className") == "fig"
 
 
-@pytest.mark.parametrize("where", ["", "?market=Saudi+Arabia", "?market=Qatar", "?owner=Dana+T."])
+@pytest.mark.parametrize("where", ["", "?market=Saudi+Arabia", "?market=Qatar", "?market=United+Arab+Emirates", "?owner=Dana+T."])
 def test_briefing_is_one_printed_page_and_saves_on_its_own(tab, browser, where, tmp_path):
     visit(tab, "briefing" + where)
     pdf = tab.pdf(prefer_css_page_size=True)
@@ -158,6 +158,21 @@ def test_briefing_is_one_printed_page_and_saves_on_its_own(tab, browser, where, 
     copy.goto(path.as_uri())
     assert copy.inner_text("h1") == tab.inner_text("h1")
     copy.close()
+
+
+@pytest.mark.parametrize("where", ["", "?market=United+Arab+Emirates"])
+def test_opening_sentence_agrees_with_the_chart_below_it(tab, where):
+    """Both views once credited the wins for a fall that was mostly lost deals."""
+    visit(tab, "overview" + where)
+    lead, chart = tab.inner_text("main .lead"), tab.inner_text("main")
+    said = re.search(r"The largest cause was deals lost: −AED\s(\S+) across (\d+) deals\. Winning (\d+) deals took out another AED\s([\d,.]+[kM]?)\.", lead)
+    assert said, lead
+    lost, n_lost, n_won, won = said.groups()
+    for name, count, amount in (("Closed lost", n_lost, lost), ("Closed won", n_won, won)):
+        assert re.search(rf"{name}\s*{count} deals\s*−AED\s{re.escape(amount)}\b", chart), (name, chart)
+    assert money(lost)[0] > money(won)[0]
+    visit(tab, "briefing" + where)
+    assert tab.inner_text(".sheet .lead") == lead
 
 
 def test_deal_list_downloads_what_is_on_screen(tab):

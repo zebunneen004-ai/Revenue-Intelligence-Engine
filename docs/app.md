@@ -64,6 +64,7 @@ Files are read inside the browser tab. The page's security policy blocks every o
 ## Is the arithmetic right?
 
 - For all 140 combinations of market and owner in the demo, tests recalculate every total, cause, flag and missing-data count with separate Python code and exact fractions.
+- The opening sentence names the largest cause of the change. Tests check that in the same 140 views and on 600 random portfolios.
 - In a real browser, tests click the totals and changes on the screens under five filters and check that the deals behind each add up to it.
 - The forecast and the exports in the demo describe the same open deals, to the last dirham. If yours do not, the Data quality screen says by how much.
 - 10,000 deals open in about half a second on the machine used for testing.

@@ -5,6 +5,7 @@ from datetime import date, datetime
 from fractions import Fraction
 import json
 from pathlib import Path
+import random
 import re
 import shutil
 import statistics
@@ -74,6 +75,10 @@ def expected(before, after, inside):
             opened["size"] += b["amount"] - a["amount"]
             weighted["size"] += (b["amount"] - a["amount"]) * (a["chance"] + b["chance"]) / 2
             weighted["odds"] += (b["chance"] - a["chance"]) * (a["amount"] + b["amount"]) / 2
+            if a["amount"] != b["amount"] and a["chance"] + b["chance"]:
+                items["size"].add(oid)
+            if a["chance"] != b["chance"] and a["amount"] + b["amount"]:
+                items["odds"].add(oid)
         elif live(a):
             why = "missing" if b is None else "out" if b["status"] == "open" else b["status"]
             opened[why] -= a["amount"]
@@ -175,6 +180,153 @@ def test_the_opening_sentence_never_contradicts_the_numbers(shown):
             assert w < 0
         if "weighted value rose" in title:
             assert w > 0
+
+
+MINUS = "\u2212"
+CAUSE_WORDS = {"first": "new deals", "reopen": "reopened deals", "in": "deals moved in", "size": "changes in deal size", "odds": "changes in CRM probability",
+               "won": "deals won", "lost": "deals lost", "out": "deals moved out", "missing": "deals no longer in the export"}
+
+
+def half_up(x):
+    return (1 if x >= 0 else -1) * int(abs(x) + Fraction(1, 2))
+
+
+def in_words(cents):
+    """An amount as the app writes it: 1.49M, 465k, 12."""
+    for least, unit, places, mark in ((99_950_000_000, 100_000_000_000, 2, "bn"), (99_950_000, 100_000_000, 2, "M"), (100_000, 100_000, 0, "k"), (0, 100, 0, "")):
+        if abs(cents) >= least:
+            whole, part = divmod(half_up(Fraction(abs(cents) * 10**places, unit)), 10**places)
+            return f"AED\u00a0{whole:,}" + (f".{part:0{places}}" if places else "") + mark
+
+
+def expected_why(before, after, inside):
+    """The sentences that explain the weighted change, from exact fractions. None when the total is withheld."""
+    ends = [[d for d in side.values() if d["status"] == "open" and inside(d)] for side in (before, after)]
+    if any(d["chance"] is None for side in ends for d in side):
+        return None
+    start, end = (half_up(sum((d["amount"] * d["chance"] for d in side), Fraction(0)) * 100) for side in ends)
+    change = end - start
+    _, weighted, items = expected(before, after, inside)
+    cents = {k: half_up(x * 100) for k, x in weighted.items()}
+    same_way = {k: abs(x) for k, x in cents.items() if x * change > 0}
+    if not same_way:
+        return []
+    most = max(same_way.values())
+    leaders = [k for k in CAUSE_WORDS if same_way.get(k) == most]
+    lead = next((k for k in leaders if k != "won"), "won")
+    deals = lambda k: f"{len(items[k])} deal" + ("" if len(items[k]) == 1 else "s")
+    won = same_way.get("won", 0)
+    if lead == "won" and 2 * won >= abs(change):
+        part = "more than the whole fall" if won > abs(change) else "the whole fall" if won == abs(change) else "more than half of the fall"
+        return [f"Winning {deals('won')} took {in_words(won)} out of the pipeline. That is {part}."]
+    out = [f"The largest cause was {CAUSE_WORDS[lead]}: {'+' if change > 0 else MINUS}{in_words(most)} across {deals(lead)}."]
+    if won and 2 * won >= abs(change):
+        out.append(f"Winning {deals('won')} took out another {in_words(won)}.")
+    return out
+
+
+@needs_node
+def test_the_opening_sentence_names_the_largest_cause_in_every_view(built, shown):
+    (before, _), (after, _) = (read(f["text"]) for f in built[0])
+    for v in shown:
+        why = expected_why(before, after, lambda d: v["market"] in ("", d["market"]) and v["owner"] in ("", d["owner"]))
+        said = [s for s in v["headline"]["why"] if "of normal speed" not in s]
+        assert said == why, (v["market"], v["owner"])
+    default = next(v for v in shown if not v["market"] and not v["owner"])
+    assert default["headline"]["why"][0].startswith("The largest cause was deals lost")  # it once credited the wins
+
+
+def opening(pairs, owners=("",)):
+    """What the app says about pairs of exports. A deal is (owner, stage, amount, probability), as text."""
+    def export(deals):
+        rows = [f'{i},{owner},{stage},{amount},{chance},30/12/2026' for i, (owner, stage, amount, chance) in deals.items()]
+        return "\n".join(["Deal ID,Owner,Stage,Amount,Probability,Close Date", "anchor,Zed,Demo,0,2%,30/12/2026", *rows])
+    code = f"""
+      const C=require({json.dumps(str(WEB / 'csv_review.js'))}); globalThis.CsvReview=C;
+      const K=require({json.dumps(str(WEB / 'app/core.js'))}); const I=JSON.parse(require('fs').readFileSync(0,'utf8'));
+      console.log(JSON.stringify(I.pairs.map(p=>{{
+        const tables=p.map(C.parse), maps=tables.map(t=>C.guess(t.headers));
+        const r=K.open({{tables,maps,extras:[{{}},{{}}],dates:['2026-12-11','2026-12-18'],currency:'AED',status:{{}},order:'dmy',scale:'percent',forecast:null}});
+        if(r.errors.length) throw new Error(r.errors.join());
+        return I.owners.map(owner=>K.headline(r.model,owner?{{owner}}:{{}}));
+      }})));"""
+    done = subprocess.run([NODE, "-e", code], input=json.dumps({"pairs": [[export(a), export(b)] for a, b in pairs], "owners": owners}), capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+def deal(stage, amount, chance="50%", owner="Ana"):
+    return owner, stage, str(amount), chance
+
+
+@needs_node
+@pytest.mark.parametrize("before, after, why", [
+    pytest.param({1: deal("Demo", 200_000)}, {1: deal("Closed Won", 200_000)},
+                 ["Winning 1 deal took AED 100k out of the pipeline. That is the whole fall."], id="only a win"),
+    pytest.param({1: deal("Demo", 200_000), 2: deal("Demo", 100_000)}, {1: deal("Closed Won", 200_000), 2: deal("Closed Lost", 100_000)},
+                 ["Winning 1 deal took AED 100k out of the pipeline. That is more than half of the fall."], id="win larger than loss"),
+    pytest.param({1: deal("Demo", 100_000), 2: deal("Demo", 2_000_000)}, {1: deal("Closed Won", 100_000), 2: deal("Closed Lost", 2_000_000), 3: deal("Demo", 1_900_000)},
+                 ["The largest cause was deals lost: \u2212AED 1.00M across 1 deal.", "Winning 1 deal took out another AED 50k."], id="new deals hide a larger loss"),
+    pytest.param({1: deal("Demo", 100_000), 2: deal("Demo", 100_000)}, {1: deal("Closed Won", 100_000), 2: deal("Closed Lost", 100_000)},
+                 ["The largest cause was deals lost: \u2212AED 50k across 1 deal.", "Winning 1 deal took out another AED 50k."], id="a win never leads a tie"),
+    pytest.param({1: deal("Demo", 20_000), 2: deal("Demo", 100_000)}, {1: deal("Closed Won", 20_000), 2: deal("Closed Lost", 100_000)},
+                 ["The largest cause was deals lost: \u2212AED 50k across 1 deal."], id="a small win is left to the chart"),
+    pytest.param({1: deal("Demo", 100_000), 2: deal("Demo", 200_000, "80%")}, {1: deal("Closed Won", 100_000), 2: deal("Demo", 200_000, "50%")},
+                 ["The largest cause was changes in CRM probability: \u2212AED 60k across 1 deal."], id="probability cut"),
+    pytest.param({1: deal("Demo", 100_000), 2: deal("Demo", 120_000)}, {1: deal("Closed Won", 100_000), 3: deal("Demo", 40_000)},
+                 ["The largest cause was deals no longer in the export: \u2212AED 60k across 1 deal.", "Winning 1 deal took out another AED 50k."], id="missing deal"),
+    pytest.param({1: deal("Closed Lost", 80_000), 2: deal("Demo", 20_000)}, {1: deal("Demo", 80_000), 2: deal("Closed Won", 20_000)},
+                 ["The largest cause was reopened deals: +AED 40k across 1 deal."], id="a rise"),
+    pytest.param({1: deal("Demo", 100_000)}, {1: deal("Demo", 100_000)}, [], id="no change"),
+    pytest.param({1: deal("Demo", 100_000)}, {1: deal("Closed Won", 100_000), 2: deal("Demo", 5, "")}, [], id="weighted value withheld"),
+    pytest.param({}, {}, [], id="no deals"),
+])
+def test_the_opening_sentence_case_by_case(before, after, why):
+    [[said]] = opening([(before, after)])
+    assert [s.replace("\u00a0", " ") for s in said["why"]] == why
+
+
+@needs_node
+def test_an_owner_with_no_deals_gets_no_explanation():
+    [[said]] = opening([({}, {})], ["Nobody"])
+    assert said == {"title": "No open deals here", "why": []}
+
+
+@needs_node
+def test_random_portfolios_never_credit_a_smaller_cause():
+    rng = random.Random(11)
+
+    def one(stages=("Demo",) * 8 + ("Closed Won", "Closed Lost")):
+        odd = ["0.01", "0.5", "120000.75", "9999999999999.99"]  # up to the largest amount the importer reads
+        amount = rng.choice(odd) if rng.random() < .04 else rng.choice(["50000", "80000", str(rng.randint(1, 300_000))])
+        return [rng.choice(["Ana", "Ben"]), rng.choice(stages), amount, f"{rng.choice([0, 10, 25, 50, 50, 80, 33.333333])}%"]
+
+    def later(d):
+        d, fresh = list(d), one()
+        if rng.random() < .15: d[0] = fresh[0]
+        if rng.random() < .6: d[1] = rng.choice(["Demo", "Closed Won", "Closed Lost"])
+        if rng.random() < .3: d[2] = fresh[2]
+        if rng.random() < .3: d[3] = fresh[3]
+        return d
+
+    pairs = []
+    for _ in range(600):
+        a = {i: one() for i in range(rng.randint(0, 10))}
+        b = {i: later(d) for i, d in a.items() if rng.random() < .9} | {i: one() for i in range(10, 10 + rng.randint(0, 3))}
+        if b and rng.random() < .05:
+            rng.choice(list(b.values()))[3] = ""
+        pairs.append((a, b))
+
+    exact = lambda side: {i: dict(owner=o, status={"Closed Won": "won", "Closed Lost": "lost"}.get(s, "open"), amount=Fraction(m), chance=Fraction(c.rstrip("%")) / 100 if c else None)
+                          for i, (o, s, m, c) in side.items()}
+    leads = Counter()
+    for (a, b), views in zip(pairs, opening(pairs, ["", "Ana", "Ben"]), strict=True):
+        for owner, said in zip(("", "Ana", "Ben"), views, strict=True):
+            why = expected_why(exact(a), exact(b), lambda d: owner in ("", d["owner"]))
+            assert said["why"] == (why or []), (owner, a, b)
+            leads["withheld" if why is None else "silent" if not why else "win second" if len(why) == 2 else "win" if why[0].startswith("Winning") else why[0].split(":")[0]] += 1
+    causes = {f"The largest cause was {w}" for k, w in CAUSE_WORDS.items() if k != "won"}
+    assert causes | {"win", "win second", "withheld", "silent"} <= {k for k, n in leads.items() if n >= 5}, leads  # every branch was really tried
 
 
 def test_published_demo_is_the_current_build(built):

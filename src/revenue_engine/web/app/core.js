@@ -207,13 +207,17 @@ const Core = (() => {
       : o === 0n && w === 0n ? "The pipeline did not change" : "Open pipeline " + verb(o) + " and its weighted value " + verb(w);
     const why = [];
     if (w) {
-      const won = v.weighted.causes.find(c => c.key === "won"), n = won && won.items.length;
-      if (w < 0n && won && abs(won.amount) * 2n >= abs(w)) {
-        why.push("Winning " + plural(n, "deal") + " took " + cur + short(abs(won.amount)) + " out of the pipeline. That is "
+      /* Causes that pushed the same way as the total, largest first. On a tie a win never leads. */
+      const together = v.weighted.causes.filter(c => c.amount && c.amount > 0n === w > 0n)
+        .sort((a, b) => abs(b.amount) > abs(a.amount) ? 1 : abs(b.amount) < abs(a.amount) ? -1 : (a.key === "won") - (b.key === "won"));
+      const main = together[0], won = together.find(c => c.key === "won"), large = won && abs(won.amount) * 2n >= abs(w);
+      const winning = won && "Winning " + plural(won.items.length, "deal") + " took ";
+      if (large && main === won) {
+        why.push(winning + cur + short(abs(won.amount)) + " out of the pipeline. That is "
           + (abs(won.amount) > abs(w) ? "more than the whole fall." : abs(won.amount) === abs(w) ? "the whole fall." : "more than half of the fall."));
-      } else {
-        const main = v.weighted.causes.filter(c => c.amount > 0n === w > 0n && c.amount).sort((a, b) => abs(b.amount) > abs(a.amount) ? 1 : -1)[0];
-        if (main) why.push("The largest cause was " + CAUSE[main.key] + ": " + (main.amount > 0n ? "+" : "\u2212") + cur + short(abs(main.amount)) + " across " + plural(main.items.length, "deal") + ".");
+      } else if (main) {
+        why.push("The largest cause was " + CAUSE[main.key] + ": " + (main.amount > 0n ? "+" : "\u2212") + cur + short(abs(main.amount)) + " across " + plural(main.items.length, "deal") + ".");
+        if (large) why.push(winning + "out another " + cur + short(abs(won.amount)) + ".");
       }
     }
     const slow = slowest(model, filter);
