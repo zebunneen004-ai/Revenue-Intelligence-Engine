@@ -23,6 +23,7 @@ from .recovery import BACK_IN, scenario_range, scenarios, speed_now, usual_miss
 WARM_UP, HISTORY, WATCHED = 8, 40, 26  # weeks: pipeline fills, normal is learned, recent weeks are checked against it
 MATURE = 9                             # Fridays until a 60-day forecast can be marked
 BATCHED, FEWEST = 0.6, 5               # share of moves in the busiest quarter of weeks that means batches, and moves a week needed to judge
+LARGE, FEWEST_LARGE = 0.2, 1             # share of open deals watched as large, and moves a week needed to watch them
 DEMO = Path(__file__).resolve().parent / "web/demo-stage-history.csv"
 DEMO_STAGES = "Prospect,Develop,Propose,Contract"
 NAMES = {"id": ("opportunity id", "deal id", "opportunity", "record id", "id"),
@@ -219,7 +220,7 @@ def weekly(events, last):
     start = last - timedelta(weeks=n - 1)
     opened, value = np.zeros((n, STAGES, AGES)), np.zeros((n, STAGES, AGES))
     flows, before, final, wins = np.zeros((n, STAGES, AGES, STAGES + 2)), np.zeros(n), np.zeros(n), []
-    deals = {}
+    deals, stays = {}, []
     for deal, day, stage, amount in events:
         deals.setdefault(deal, []).append(((day - start).days, stage, amount))
     for changes in deals.values():
@@ -236,6 +237,7 @@ def weekly(events, last):
                 i += 1
             if held:
                 flows[t - 1][held[0]][stage] += 1
+                stays.append((t - 1, *held[0], stage, held[1]))
                 if stage == WON:
                     before[t] += held[1]
                     final[t] += amount
@@ -253,7 +255,27 @@ def weekly(events, last):
         for t in fridays:
             if day <= 7 * t + 60:
                 actual[t] += amount
-    return dict(start=start, open=opened, value=value, flows=flows, won_before=before, won_final=final, actual=actual)
+    return dict(start=start, open=opened, value=value, flows=flows, won_before=before, won_final=final, actual=actual,
+                stays=np.array(stays, float).reshape(-1, 5))
+
+
+def largest(f, first):
+    """The same weekly counts for large deals only, and the size that makes a deal large.
+
+    Large means the top fifth of open deals, by value, over the history before week `first`. None when values are
+    too alike to pick out a fifth, or when large deals hardly ever move.
+    """
+    past = f["stays"][f["stays"][:, 0] < first - 1]
+    if not len(past):
+        return None
+    cut = float(np.quantile(past[:, 4], 1 - LARGE))
+    if cut <= 0 or (past[:, 4] >= cut).mean() > 1.5 * LARGE:
+        return None
+    flows = np.zeros_like(f["flows"])
+    big = f["stays"][f["stays"][:, 4] >= cut, :4].astype(int)
+    np.add.at(flows, tuple(big.T), 1)
+    moved = float((flows[:first - 1] * FORWARD[None, :, None, :]).sum()) / (first - 1)
+    return None if moved < FEWEST_LARGE else (dict(open=flows.sum(3), flows=flows), cut)
 
 
 def batches(flows, weeks=52):
@@ -299,6 +321,21 @@ def signal(f, first, quarter):
                 seen_by_stage=seen_by_stage, expected_by_stage=by_stage)
 
 
+def large_deals(f, first, quarter):
+    """Watch the largest deals on their own, by the rule used for all deals. None when that is not possible."""
+    found = largest(f, first)
+    if not found:
+        return None
+    try:
+        s = signal(found[0], first, quarter)
+    except InputError:
+        return None
+    t = len(quarter) - 1
+    seen, expected = float(s["seen"][0, t - WINDOW:t].sum()), float(s["expected"][0, t - WINDOW:t].sum())
+    return {"from": round(found[1]), "caution": bool(s["state"][-1]), "moved": int(seen), "expected": round(expected, 1),
+            "speed": round(seen / expected, 4)}
+
+
 def outlook(events, labels, as_of=None):
     """Everything the report shows, as plain numbers."""
     newest = max(e[1] for e in events)
@@ -342,7 +379,7 @@ def outlook(events, labels, as_of=None):
     return {
         "as_of": last.isoformat(), "until": (last + timedelta(days=60)).isoformat(), "newest_change": newest.isoformat(),
         "open_deals": int(f["open"][t].sum()), "open_value": round(float(f["value"][t].sum())),
-        "caution": bool(state[-1]), "caution_since": since,
+        "caution": bool(state[-1]), "caution_since": since, "large_deals": large_deals(f, first, quarter),
         "speed": round(float(speeds[0]), 4), "loss_speed": round(float(speeds[1]), 4), "price": round(float(now["price"]), 4),
         "forecast": {"point": round(now["forecast"]), "low": round(max(0, now["forecast"] - radius)), "high": round(now["forecast"] + radius)},
         "scenarios": [{"weeks": b, "normal_from": None if b is None else (last + timedelta(weeks=b)).isoformat(), "forecast": round(p)}
