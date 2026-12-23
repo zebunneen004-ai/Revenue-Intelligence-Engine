@@ -1,0 +1,246 @@
+"use strict";
+/* Everything the app calculates. No screen code, no network. Money is BigInt hundredths, as in csv_review.js,
+   which does the reconciliation. tests/test_app.py checks these results against separately written Python. */
+const Core = (() => {
+  const C = typeof CsvReview !== "undefined" ? CsvReview : require("../csv_review.js");
+  const EXTRA = [
+    {key: "name", label: "Deal name", names: ["opportunity name", "deal name", "name"]},
+    {key: "days", label: "Days in stage", names: ["stage duration", "days in stage", "time in stage"]},
+    {key: "activity", label: "Last activity", names: ["last activity", "last activity date", "last contacted"]},
+  ];
+  const DAY = 864e5, MIN_SHARE = 10n;
+  const abs = n => n < 0n ? -n : n;
+  const sum = xs => xs.reduce((a, b) => a + b, 0n);
+  const byText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+  const clean = s => s.toLowerCase().replace(/[_\s]+/g, " ").trim();
+  const isOpen = d => !!d && d.status === "open";
+  const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
+  const plural = (n, one, many) => n.toLocaleString("en-US") + " " + (n === 1 ? one : many || one + "s");
+
+  /* ---- Words and numbers ---- */
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function date(iso, form) {
+    const [y, m, d] = iso.split("-").map(Number), month = MONTHS[m - 1];
+    return form === "short" ? d + " " + month.slice(0, 3) : form === "month" ? d + " " + month : d + " " + month + " " + y;
+  }
+  /* 149423400 -> 1.49M. Rounds half up on the exact amount, never through a float. */
+  function short(h) {
+    const n = abs(h), sign = h < 0n ? "\u2212" : "";
+    const scaled = (unit, places) => {
+      const k = 10n ** BigInt(places), v = (n * k * 2n + unit) / (unit * 2n);
+      return places ? (v / k).toLocaleString("en-US") + "." + String(v % k).padStart(places, "0") : v.toLocaleString("en-US");
+    };
+    if (n >= 99950000000n) return sign + scaled(100000000000n, 2) + "bn";
+    if (n >= 99950000n) return sign + scaled(100000000n, 2) + "M";
+    if (n >= 100000n) return sign + scaled(100000n, 0) + "k";
+    return sign + scaled(100n, 0);
+  }
+  const full = h => (h < 0n ? "\u2212" : "") + ((abs(h) + 50n) / 100n).toLocaleString("en-US");
+  const signed = (h, f = short) => (h > 0n ? "+" : "") + f(h);
+  const percent = x => Math.round(100 * x) + "%";
+  const rate = r => r === null ? "Not set" : (r / 1e6).toLocaleString("en-US", {maximumFractionDigits: 1}) + "%";
+  const list = xs => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
+
+  /* ---- Reading ---- */
+  function guessExtra(headers, used) {
+    const taken = new Set(Object.values(used)), out = {};
+    for (const f of EXTRA) {
+      const hit = f.names.map(n => headers.find(h => !taken.has(h) && clean(h) === n)).find(Boolean);
+      if (hit) { out[f.key] = hit; taken.add(hit); }
+    }
+    return out;
+  }
+
+  /* The columns the reconciliation does not need, by deal. */
+  function facts(table, map, extra, order) {
+    const at = k => { const h = map[k] || extra[k]; return h ? table.headers.indexOf(h) : -1; };
+    const [id, name, stage, next, days, activity] = ["id", "name", "stage", "next", "days", "activity"].map(at);
+    const out = new Map(), seen = new Set(), repeats = [];
+    for (const r of table.rows) {
+      const key = r[id].trim();
+      if (seen.has(key)) { repeats.push(key); continue; }
+      seen.add(key);
+      const n = days < 0 ? NaN : parseFloat(r[days].replace(/,/g, ""));
+      out.set(key, {name: name < 0 ? "" : r[name].trim(), stage: r[stage].trim(), next: next < 0 ? "" : r[next].trim(),
+        days: Number.isFinite(n) && n >= 0 ? Math.floor(n) : null, activity: activity < 0 ? null : C.isoDate(r[activity], order) || null});
+    }
+    return {deals: out, repeats, has: {name: name >= 0, days: days >= 0, activity: activity >= 0, next: next >= 0}};
+  }
+
+  function open(input) {
+    const result = C.review(input.tables, input);
+    const told = input.forecast && input.forecast.currency;
+    if (told && told !== input.currency) result.errors.push("The stage history is in " + told + " but the exports are in " + input.currency + ".");
+    if (result.errors.length) return {errors: result.errors, notes: result.notes, model: null};
+    const read = input.tables.map((t, i) => facts(t, input.maps[i], input.extras[i], input.order));
+    const [previous, current] = input.dates, waits = {};
+    for (const [id, d] of result.sides[1]) {
+      const f = read[1].deals.get(id);
+      if (isOpen(d) && f.days !== null) (waits[f.stage] ||= []).push(f.days);
+    }
+    const typical = Object.fromEntries(Object.entries(waits).map(([s, xs]) => [s, xs.sort((a, b) => a - b)[xs.length >> 1]]));
+    const present = new Set(input.tables.flatMap((_, i) => Object.keys(input.maps[i]).filter(k => input.maps[i][k])));
+    const model = {currency: input.currency, previous, current, sides: result.sides, facts: read, notes: result.notes, typical, present,
+      forecast: input.forecast || null, cache: new Map()};
+    const names = k => [...new Set(result.sides.flatMap(s => [...s.values()].filter(isOpen).map(d => d[k])))].sort(byText);
+    model.markets = present.has("market") ? names("market") : [];
+    model.owners = names("owner");
+    return {errors: [], notes: result.notes, model};
+  }
+
+  /* ---- Views ---- */
+  const matches = f => d => (!f.market || d.market === f.market) && (!f.owner || d.owner === f.owner);
+  const label = f => f.market && f.owner ? f.owner + " in " + f.market : f.market || f.owner || "All markets";
+
+  const CAUSES = {...C.LABELS, first: "New in the export"};
+
+  function view(model, filter = {}) {
+    const key = JSON.stringify([filter.market || "", filter.owner || ""]);
+    if (model.cache.has(key)) return model.cache.get(key);
+    const test = matches(filter), v = C.scoped(model.sides, test, label(filter));
+    const within = d => isOpen(d) && test(d), [before, after] = model.sides;
+    const start = BigInt(v.start.open), end = BigInt(v.end.open);
+    const groups = {open: {}, weighted: {}};
+    for (const r of v.rows) {
+      const a = before.get(r.id), b = after.get(r.id), was = within(a), is = within(b);
+      const change = (is ? b.amount : 0n) - (was ? a.amount : 0n);
+      const cause = was && is ? "size" : was ? (!b ? "missing" : isOpen(b) ? "out" : b.status) : !a ? "first" : isOpen(a) ? "in" : "reopen";
+      if (change || cause !== "size") (groups.open[cause] ||= []).push({id: r.id, amount: change});
+      for (const k in r.effects || {}) (groups.weighted[k] ||= []).push({id: r.id, amount: BigInt(r.effects[k])});
+    }
+    const causes = Object.keys(C.LABELS).filter(k => groups.open[k]).map(k => ({key: k, label: CAUSES[k],
+      amount: sum(groups.open[k].map(x => x.amount)), items: groups.open[k]}));
+    if (start + sum(causes.map(c => c.amount)) !== end) throw new Error("Open pipeline does not reconcile");
+    const weighted = v.drivers && v.drivers.map(d => ({key: d.key, label: CAUSES[d.key], amount: BigInt(d.amount), items: groups.weighted[d.key]}));
+    const out = {name: label(filter), rows: v.rows,
+      open: {start, end, change: end - start, causes, rounding: 0n},
+      weighted: weighted && {start: BigInt(v.start.weighted), end: BigInt(v.end.weighted), change: BigInt(v.weighted_delta), causes: weighted, rounding: BigInt(v.rounding)},
+      count: {start: v.start.count, end: v.end.count}, covered: v.end.covered};
+    model.cache.set(key, out);
+    return out;
+  }
+
+  const openIds = (model, filter) => [...model.sides[1]].filter(([, d]) => isOpen(d) && matches(filter)(d)).map(([id]) => id);
+  const worth = d => d.rate === null ? null : C.rounded(2n * d.amount * BigInt(d.rate));
+
+  /* Before and after for one deal. */
+  function deal(model, id) {
+    const pair = model.sides.map(s => s.get(id) || null), read = model.facts.map(f => f.deals.get(id) || null);
+    return {id, name: (read[1] || read[0]).name || id, pair, read, now: pair[1] || pair[0]};
+  }
+
+  /* ---- Deals to check ---- */
+  const REASONS = {late: "Close date passed", nostep: "No next step", soon: "Due soon, low odds", pushed: "Close date moved back",
+    cut: "Amount cut", odds: "Probability cut", stuck: "Stuck in stage", quiet: "No recent activity"};
+  function reasons(model, id) {
+    const {pair: [a, b], read: [, f]} = deal(model, id), out = [];
+    if (!isOpen(b)) return out;
+    const add = (key, text, serious = false) => out.push({key, text, serious});
+    const left = daysBetween(model.current, b.close), forecast = /^(commit|best case)$/i.test(b.category), due = left === 0 ? "Due today" : "Due in " + plural(left, "day");
+    if (left < 0) add("late", "Close date passed " + plural(-left, "day") + " ago", true);
+    if (b.next === false && forecast) add("nostep", "Forecast as " + b.category + " with no next step", true);
+    else if (b.due_without_step) add("nostep", due + " with no next step");
+    if (left >= 0 && left <= 14 && b.rate !== null && b.rate < 50e6) add("soon", due + " at " + rate(b.rate));
+    if (isOpen(a)) {
+      const push = daysBetween(a.close, b.close);
+      if (push > 0) add("pushed", "Close date moved back " + plural(push, "day"));
+      if (a.amount > b.amount && (a.amount - b.amount) * MIN_SHARE >= a.amount) add("cut", "Amount cut from " + short(a.amount) + " to " + short(b.amount));
+      if (a.rate !== null && b.rate !== null && a.rate - b.rate >= 10e6) add("odds", "Probability cut from " + rate(a.rate) + " to " + rate(b.rate));
+    }
+    const usual = model.typical[f.stage];
+    if (f.days !== null && f.days >= 60 && f.days >= 2 * usual) add("stuck", "In " + f.stage + " for " + plural(f.days, "day") + ". Half of deals there have waited " + usual + " or less");
+    if (f.activity) { const idle = daysBetween(f.activity, model.current); if (idle >= 30) add("quiet", "No activity for " + plural(idle, "day")); }
+    return out;
+  }
+  /* Deals with a serious reason first, then the largest. No hidden score. */
+  function toCheck(model, filter = {}) {
+    return openIds(model, filter).map(id => ({id, reasons: reasons(model, id), amount: model.sides[1].get(id).amount})).filter(x => x.reasons.length)
+      .sort((a, b) => b.reasons.some(r => r.serious) - a.reasons.some(r => r.serious) || (b.amount > a.amount ? 1 : b.amount < a.amount ? -1 : 0) || byText(a.id, b.id));
+  }
+
+  /* ---- Data quality ---- */
+  function quality(model, filter = {}) {
+    const ids = openIds(model, filter), now = model.sides[1], read = model.facts[1], at = id => now.get(id), has = k => model.present.has(k);
+    const check = (key, name, fix, bad, skipped) => ({key, name, fix, ids: skipped ? [] : ids.filter(bad), skipped: !!skipped});
+    const twins = new Map();
+    for (const id of ids) { const n = clean(read.deals.get(id).name); if (n) twins.set(n, [...(twins.get(n) || []), id]); }
+    const alike = id => (twins.get(clean(read.deals.get(id).name)) || []).some(o => o !== id
+      && abs(at(o).amount - at(id).amount) * MIN_SHARE <= (at(o).amount > at(id).amount ? at(o).amount : at(id).amount));
+    const repeated = [...new Set(read.repeats)].filter(id => ids.includes(id));
+    return [
+      check("amount", "No amount", "Counted as zero, so the pipeline is understated.", id => at(id).amount === 0n),
+      check("rate", "No probability", "Weighted totals that include these deals are withheld.", id => at(id).rate === null, !has("probability")),
+      check("late", "Close date in the past", "Ask the owner for a real date, or close the deal.", id => at(id).close < model.current),
+      check("next", "No next step", "Nobody has said what happens next.", id => at(id).next === false, !has("next")),
+      check("owner", "No owner", "Nobody is accountable for these deals.", id => at(id).owner === "No owner"),
+      check("market", "No market", "Missing from every market total.", id => at(id).market === "No market", !has("market")),
+      check("twin", "Possible duplicates", "Same name, and amounts within 10%. Check that both are real.", alike, !read.has.name),
+      {key: "repeat", name: "Repeated rows", fix: "Identical rows were counted once.", ids: repeated, skipped: false},
+    ];
+  }
+
+  /* Do the forecast and the pipeline describe the same deals? */
+  function agreement(model, filter = {}) {
+    const f = forecastFor(model, filter);
+    if (!f.data || f.data.open_deals === undefined) return null;
+    const v = view(model, {market: filter.market}), deals = f.data.open_deals - v.count.end, value = BigInt(f.data.open_value) * 100n - v.open.end;
+    return {deals, value, day: f.data.as_of, same: deals === 0 && abs(value) <= BigInt(v.count.end) * 100n};
+  }
+
+  /* ---- Forecast ---- */
+  function forecastFor(model, filter = {}) {
+    if (!model.forecast) return {state: "none"};
+    if (filter.owner) return {state: "owner", data: null};
+    const data = filter.market ? model.forecast.markets[filter.market] : model.forecast.all;
+    if (!data) return {state: "missing", data: null};
+    return {state: data.withheld ? "withheld" : data.caution ? "caution" : "ready", data};
+  }
+
+  /* ---- The opening sentence ---- */
+  function headline(model, filter = {}) {
+    const v = view(model, filter), cur = model.currency + "\u00a0", o = v.open.change, w = v.weighted && v.weighted.change;
+    const verb = n => n > 0n ? "rose " + cur + short(n) : n < 0n ? "fell " + cur + short(-n) : "did not change";
+    const flip = w !== null && ((o > 0n && w < 0n) || (o < 0n && w > 0n));
+    const title = !v.count.start && !v.count.end ? "No open deals here"
+      : w === null ? "Open pipeline " + verb(o)
+      : flip ? "Open pipeline " + verb(o) + ", but its weighted value " + verb(w)
+      : o === 0n && w === 0n ? "The pipeline did not change" : "Open pipeline " + verb(o) + " and its weighted value " + verb(w);
+    const why = [];
+    if (w) {
+      const won = v.weighted.causes.find(c => c.key === "won"), n = won && won.items.length;
+      if (w < 0n && won && abs(won.amount) * 2n >= abs(w)) {
+        why.push("Winning " + plural(n, "deal") + " took " + cur + short(abs(won.amount)) + " out of the pipeline. That is "
+          + (abs(won.amount) > abs(w) ? "more than the whole fall." : abs(won.amount) === abs(w) ? "the whole fall." : "more than half of the fall."));
+      } else {
+        const main = v.weighted.causes.filter(c => c.amount > 0n === w > 0n && c.amount).sort((a, b) => abs(b.amount) > abs(a.amount) ? 1 : -1)[0];
+        if (main) why.push("The largest cause was " + CAUSE[main.key] + ": " + (main.amount > 0n ? "+" : "\u2212") + cur + short(abs(main.amount)) + " across " + plural(main.items.length, "deal") + ".");
+      }
+    }
+    const slow = slowest(model, filter);
+    if (slow) why.push((slow.name || "The business") + " is moving at " + percent(slow.speed) + " of normal speed, so its forecast depends on when that recovers.");
+    return {title, why};
+  }
+  const CAUSE = {first: "new deals", reopen: "reopened deals", in: "deals moved in", size: "changes in deal size", rate: "changes in CRM probability",
+    won: "deals won", lost: "deals lost", out: "deals moved out", missing: "deals no longer in the export"};
+
+  function slowest(model, filter) {
+    if (!model.forecast || filter.owner) return null;
+    if (filter.market) { const f = forecastFor(model, filter); return f.state === "caution" ? {name: filter.market, speed: f.data.speed} : null; }
+    const found = Object.entries(model.forecast.markets).filter(([, d]) => !d.withheld && d.caution).map(([name, d]) => ({name, speed: d.speed})).sort((a, b) => a.speed - b.speed);
+    return found[0] || (forecastFor(model, {}).state === "caution" ? {name: "", speed: model.forecast.all.speed} : null);
+  }
+
+  /* ---- Export ---- */
+  function csv(model, ids) {
+    const safe = v => { v = String(v ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const head = ["Deal ID", "Deal name", "Owner", "Market", "Stage", "Currency", "Amount", "Probability %", "Close date", "Why check it"];
+    const amount = h => String(h / 100n) + "." + String(h % 100n).padStart(2, "0");
+    return "\ufeff" + [head, ...ids.map(id => { const d = deal(model, id), n = d.now;
+      return [id, d.name, n.owner, n.market, (d.read[1] || d.read[0]).stage, model.currency, amount(n.amount), n.rate === null ? "" : n.rate / 1e6, n.close,
+        reasons(model, id).map(r => r.text).join("; ")]; })].map(r => r.map(safe).join(",")).join("\r\n") + "\r\n";
+  }
+
+  return {EXTRA, REASONS, CAUSES, open, view, deal, reasons, toCheck, quality, agreement, forecastFor, headline, slowest, guessExtra, facts, worth, csv, openIds, label,
+    date, short, full, signed, percent, rate, plural, list, daysBetween, abs, sum, isOpen};
+})();
+if (typeof module !== "undefined") module.exports = Core;

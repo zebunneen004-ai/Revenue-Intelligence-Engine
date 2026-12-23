@@ -1,0 +1,83 @@
+# The app
+
+One page, five screens, one set of deals. It answers the questions a weekly pipeline meeting starts with: what changed, why, what to expect, and what to do about it.
+
+[Download the demo](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/docs/index.html) (right-click, **Save link as**, then open the file), or build it:
+
+```bash
+revenue-app --demo --output build/app.html
+```
+
+![The overview screen](../screenshots/app.png)
+
+| Screen | What it answers |
+|---|---|
+| **Overview** | What changed, the forecast, and the five deals to act on first |
+| **What moved** | Every cause of the change, by market, by owner and deal by deal |
+| **Forecast** | How fast deals are moving, the next 60 days, and how good past forecasts were |
+| **Deals to check** | Which deals need attention, and exactly why. There is no hidden score |
+| **Data quality** | What is missing or doubtful, what was not checked, and how the files were read |
+
+- **Pipeline numbers with a dotted underline open the deals that add up to them.**
+- The market and owner filters apply to every screen and are kept in the address, so a view can be bookmarked.
+- **Get the briefing** makes a one-page summary to print, save as PDF or save as a file.
+
+## With your own data
+
+What you see depends on what you have.
+
+| You have | You get |
+|---|---|
+| Two CRM exports, taken on different days | Everything except the forecast |
+| The same, plus at least 74 weeks of stage history | Everything |
+
+**Two exports.** Open the page and choose **Use your own exports**. Include won and lost deals, one row per deal.
+
+| Column | Needed? | Without it |
+|---|---|---|
+| Deal ID, amount, stage, close date, owner | Yes | Nothing is shown |
+| Probability | Optional | Weighted totals are withheld |
+| Market, forecast category, next step, deal name, days in stage, last activity, currency | Optional | The related checks are marked **Not checked** |
+
+**With the forecast.** The forecasting engine is the tested Python one, so this takes a command:
+
+```bash
+revenue-app --previous last-week.csv --current this-week.csv --dates 2026-12-11 2026-12-18 \
+  --history stage-history.csv --stages "Discovery,Demo,Proposal,Negotiation" \
+  --output build/app.html
+```
+
+A market column in the history adds a forecast for each market. [What the history file needs](outlook.md#what-it-needs)
+
+## When it refuses to answer
+
+- **Too few deals.** A market where fewer than 10 deals a week are expected to move forward gets no forecast. [Why 10](detection-limits.md)
+- **One owner.** There is never a forecast for a single person.
+- **Caution open.** There is a forecast for each [recovery date](recovery.md), not one number.
+- **Mixed currencies**, unreadable amounts or dates, and two different rows for one deal stop the page with a reason. If every probability is 0 or 1, or a date could be read two ways, it asks.
+- **A total that does not match its deals.** The page shows an error and no numbers.
+
+## Your data
+
+Files are read inside the browser tab. The page's security policy blocks every outgoing request, and it works offline. A page built with the command contains your deals, and so do the CSV downloads and the briefing, so treat them like the exports. Follow your employer's rules before using real CRM data.
+
+## Is the arithmetic right?
+
+- For all 140 combinations of market and owner in the demo, tests recalculate every total, cause, flag and missing-data count with separate Python code and exact fractions.
+- In a real browser, tests click the totals and changes on the screens under five filters and check that the deals behind each add up to it.
+- The forecast and the exports in the demo describe the same open deals, to the last dirham. If yours do not, the Data quality screen says by how much.
+- 10,000 deals open in about half a second on the machine used for testing.
+
+## What it does not show
+
+The demo business, its deals and its slowdown are invented. Its story is not scripted: the sentences are written from the calculated numbers. The app has not been used on real CRM exports or by a real sales team yet.
+
+## Where the parts are
+
+| Part | File |
+|---|---|
+| File reading and exact pipeline arithmetic | `src/revenue_engine/web/csv_review.js` |
+| Views, flags, checks and the opening sentence | `src/revenue_engine/web/app/core.js` |
+| Screens | `src/revenue_engine/web/app/ui.js` |
+| Forecasts and the command | `src/revenue_engine/app.py`, `outlook.py`, `flow_forecast.py` |
+| The demo business | `scripts/make_app_demo.py` |

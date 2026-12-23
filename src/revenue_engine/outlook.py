@@ -62,9 +62,9 @@ def parse_day(text, order):
 def parse_amount(text):
     """None when blank. Accepts 1,200,000.00 with an optional currency code."""
     s = re.sub(r"\s", "", text)
-    s = re.sub(MARK, "", s)
     if not s:
         return None
+    s = re.sub(MARK, "", s)
     if not re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,13}(?:\.\d+)?", s):
         raise InputError(f"Cannot read the amount {text!r}")
     return float(s.replace(",", ""))
@@ -72,7 +72,7 @@ def parse_amount(text):
 
 def currency_of(text):
     """The currency written in or around an amount, such as USD 1,000. None when there is none."""
-    m = re.search(MARK, re.sub(r"\s", "", text))
+    m = re.search(r"\d", text) and re.search(MARK, re.sub(r"\s", "", text))  # "TBC" is not a currency
     return m and SYMBOLS.get(m[0], m[0].upper())
 
 

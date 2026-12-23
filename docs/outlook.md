@@ -36,6 +36,7 @@ revenue-outlook --history stage-history.csv \
 ## What it needs
 
 - **At least 74 weeks of history.** The first 8 let the pipeline fill, at least 40 define normal, and the last 26 are checked against it.
+- **Every deal that changed in that time, whenever it was created.** Filtering the report by created date leaves out the older deals, and normal then looks faster than it is. In a quick check on 8 steady simulated businesses, that filter raised false cautions from 0.5 to 1.1 per half-year. To repeat it, run `python scripts/history_cut_check.py`.
 - **Enough deals.** With fewer than about 10 moving forward each week, only a severe slowdown shows. [Is your team big enough?](detection-limits.md)
 - **Stages updated when things happen.** If reps update the CRM once a month, that looks like a slowdown.
 

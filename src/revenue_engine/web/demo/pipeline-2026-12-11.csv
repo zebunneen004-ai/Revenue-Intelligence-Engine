@@ -1,0 +1,711 @@
+Opportunity ID,Opportunity Name,Opportunity Owner,Billing Country,Stage,Stage Duration,Amount,Currency,Probability (%),Forecast Category,Close Date,Next Step,Last Activity
+OPP000944,"Pearlrock Clinics, Risk",Dana T.,Saudi Arabia,Closed Lost,21,"56,595.00",AED,0%,Omitted,20/11/2026,,12/11/2026
+OPP000961,"Oasisbridge Clinics, Workflow",Layla A.,United Arab Emirates,Prospect,709,"13,267.00",AED,5%,Pipeline,01/01/2027,Security review call,02/12/2026
+OPP002803,"Oasisfield Advisory, Risk",Karim W.,United Arab Emirates,Prospect,731,"61,372.00",AED,10%,Pipeline,24/12/2026,Security review call,25/11/2026
+OPP002934,"Pearlgate Advisory, Workflow",Noor G.,Oman,Develop,200,"18,587.00",AED,20%,Pipeline,31/12/2026,Get signature date,27/11/2026
+OPP003084,"Marblerock Advisory, Core Platform",Layla A.,United Arab Emirates,Develop,198,"28,729.00",AED,15%,Pipeline,17/12/2026,Confirm budget holder,07/12/2026
+OPP003314,"Quartzbridge Systems, Risk",Leen N.,United Arab Emirates,Propose,17,"24,107.00",AED,40%,Pipeline,14/01/2027,Security review call,04/12/2026
+OPP003559,"Garnetpoint Systems, Risk",Leen N.,United Arab Emirates,Prospect,671,"110,057.00",AED,20%,Pipeline,20/12/2026,Get signature date,04/12/2026
+OPP003606,"Lanternway Industries, Analytics",Karim W.,United Arab Emirates,Prospect,213,"84,876.00",AED,15%,Best Case,15/12/2026,Agree contract terms,16/11/2026
+OPP003795,"Oasisgrove Clinics, Analytics",Leen N.,United Arab Emirates,Prospect,33,"16,770.00",AED,20%,Pipeline,20/12/2026,Agree contract terms,31/10/2026
+OPP003848,"Quartzcrest Industries, Risk",Maya C.,Kuwait,Prospect,440,"37,298.00",AED,15%,Best Case,18/11/2026,,06/12/2026
+OPP003942,"Quartzcrest Finance, Workflow",Yusuf D.,United Arab Emirates,Develop,49,"34,714.00",AED,15%,Best Case,20/12/2026,Book steering meeting,09/12/2026
+OPP003959,"Lanternpoint Industries, Risk",Zaid B.,Saudi Arabia,Develop,115,"242,070.00",AED,35%,Pipeline,13/01/2027,Follow up on proposal,20/11/2026
+OPP004140,"Indigowell Logistics, Risk",Huda E.,Bahrain,Develop,17,"81,942.00",AED,25%,Best Case,03/01/2027,Book steering meeting,03/12/2026
+OPP004182,"Sapphirebridge Advisory, Core Platform",Faris F.,United Arab Emirates,Prospect,601,"16,264.00",AED,5%,Pipeline,03/01/2027,Security review call,03/12/2026
+OPP004348,"Willowpoint Logistics, Core Platform",Yusuf D.,United Arab Emirates,Propose,17,"11,350.00",AED,60%,Pipeline,30/12/2026,Demo for finance team,11/12/2026
+OPP004432,"Lanternwell Logistics, Workflow",Adel M.,United Arab Emirates,Closed Lost,22,"70,531.00",AED,0%,Omitted,19/11/2026,,05/10/2026
+OPP004552,"Topazridge Clinics, Risk",Omar H.,Qatar,Prospect,309,"35,805.00",AED,5%,Pipeline,22/11/2026,,19/08/2026
+OPP004614,"Pearlline Logistics, Workflow",Yusuf D.,United Arab Emirates,Prospect,504,"33,823.00",AED,5%,Pipeline,17/12/2026,Confirm budget holder,20/10/2026
+OPP004653,"Mosaicway Systems, Risk",Sara R.,Oman,Prospect,118,"55,376.00",AED,15%,Pipeline,16/10/2026,,26/08/2026
+OPP004677,"Oasiscrest Finance, Analytics",Sami S.,Saudi Arabia,Develop,68,"69,421.00",AED,25%,Pipeline,26/12/2026,Security review call,01/11/2026
+OPP004693,"Lanternpoint Advisory, Analytics",Hana L.,United Arab Emirates,Develop,1,"115,753.00",AED,15%,Pipeline,18/12/2026,Demo for finance team,19/11/2026
+OPP004847,"Falconcrest Clinics, Core Platform",,United Arab Emirates,Develop,65,"58,766.00",AED,35%,Pipeline,31/12/2026,Confirm budget holder,10/12/2026
+OPP004872,"Copperyard Systems, Workflow",Zaid B.,Saudi Arabia,Closed Lost,19,"5,775.00",AED,0%,Omitted,22/11/2026,,18/10/2026
+OPP004921,"Juniperwharf Logistics, Analytics",Leen N.,United Arab Emirates,Propose,171,"34,386.00",AED,50%,Pipeline,24/12/2026,Get signature date,24/11/2026
+OPP004959,"Topazwharf Finance, Analytics",Layla A.,United Arab Emirates,Prospect,430,"252,405.00",AED,10%,Pipeline,13/01/2027,,30/11/2026
+OPP004994,"Tamarindwharf Industries, Analytics",Maya C.,Saudi Arabia,Prospect,422,"32,278.00",AED,20%,Pipeline,22/12/2026,Confirm budget holder,16/11/2026
+OPP005014,"Summitgrove Clinics, Workflow",Adel M.,United Arab Emirates,Develop,364,"130,459.00",AED,30%,Pipeline,15/12/2026,Follow up on proposal,09/12/2026
+OPP005045,"Mosaiccrest Systems, Workflow",Omar H.,United Arab Emirates,Prospect,414,"107,674.00",AED,10%,Pipeline,18/12/2026,Book steering meeting,21/11/2026
+OPP005049,"Garnetgate Logistics, Core Platform",Leen N.,United Arab Emirates,Prospect,252,"27,612.00",AED,10%,Pipeline,28/12/2026,Agree contract terms,10/12/2026
+OPP005062,"Topazrock Logistics, Core Platform",Maya C.,Kuwait,Prospect,64,"54,518.00",AED,15%,Pipeline,11/12/2026,Demo for finance team,17/11/2026
+OPP005186,"Juniperrock Finance, Analytics",Karim W.,Oman,Develop,227,"206,783.00",AED,20%,Pipeline,25/12/2026,Confirm budget holder,09/12/2026
+OPP005209,"Indigoridge Finance, Workflow",Noor G.,United Arab Emirates,Prospect,53,"83,648.00",AED,5%,Pipeline,06/01/2027,Agree contract terms,08/12/2026
+OPP005241,"Amberbay Clinics, Analytics",Noor G.,Saudi Arabia,Prospect,29,"4,669.00",AED,20%,Pipeline,27/12/2026,Follow up on proposal,08/12/2026
+OPP005251,"Pearlreef Industries, Core Platform",Rima J.,Saudi Arabia,Prospect,373,"213,544.00",AED,5%,Pipeline,15/01/2027,Security review call,20/11/2026
+OPP005308,"Marblewell Advisory, Analytics",Huda E.,Bahrain,Closed Lost,2,"31,637.00",AED,0%,Omitted,09/12/2026,,01/11/2026
+OPP005374,"Falcongrove Logistics, Analytics",Huda E.,Bahrain,Contract,17,"33,550.00",AED,65%,Commit,16/01/2027,Get signature date,15/11/2026
+OPP005399,"Palmgate Industries, Risk",Yusuf D.,United Arab Emirates,Closed Lost,20,"96,424.00",AED,0%,Omitted,21/11/2026,,01/10/2026
+OPP005414,"Basaltreef Advisory, Analytics",Zaid B.,Saudi Arabia,Prospect,52,"29,175.00",AED,5%,Commit,19/12/2026,Send revised quote,07/12/2026
+OPP005420,"Falconbridge Systems, Risk",Sami S.,Saudi Arabia,Prospect,40,"238,845.00",AED,5%,Pipeline,25/12/2026,Follow up on proposal,07/12/2026
+OPP005436,"Marblehill Clinics, Risk",Rima J.,Bahrain,Develop,74,"77,757.00",AED,15%,Best Case,18/12/2026,,08/12/2026
+OPP005437,"Oasishill Systems, Risk",Omar H.,Qatar,Closed Lost,12,"33,080.00",AED,0%,Omitted,29/11/2026,,29/11/2026
+OPP005465,"Quartzbridge Logistics, Analytics",Yusuf D.,United Arab Emirates,Develop,25,"30,703.00",AED,15%,Commit,16/12/2026,Book steering meeting,14/11/2026
+OPP005513,"Copperhaven Clinics, Workflow",Tariq P.,Oman,Closed Lost,4,"126,096.00",AED,0%,Omitted,07/12/2026,,22/11/2026
+OPP005518,"Garnethill Finance, Risk",Leen N.,United Arab Emirates,Propose,7,"41,101.00",AED,45%,Best Case,13/12/2026,Agree contract terms,05/12/2026
+OPP005535,"Amberfield Industries, Workflow",Hana L.,United Arab Emirates,Contract,15,"22,972.00",AED,80%,Pipeline,18/12/2026,Follow up on proposal,05/12/2026
+OPP005548,"Garnetgrove Logistics, Analytics",Huda E.,Bahrain,Propose,177,"12,630.00",AED,50%,Best Case,12/12/2026,Follow up on proposal,11/12/2026
+OPP005563,"Mosaicway Logistics, Core Platform",Faris F.,United Arab Emirates,Propose,80,"87,720.00",AED,50%,Pipeline,20/01/2027,Demo for finance team,07/12/2026
+OPP005569,"Topazwharf Advisory, Core Platform",Maya C.,Kuwait,Develop,22,"22,464.00",AED,20%,Pipeline,15/12/2026,,11/12/2026
+OPP005593,"Palmpoint Industries, Risk",Leen N.,United Arab Emirates,Contract,18,"670,784.00",AED,75%,Pipeline,27/12/2026,Agree contract terms,11/12/2026
+OPP005603,"Onyxgate Systems, Core Platform",Zaid B.,Saudi Arabia,Closed Won,21,"8,477.00",AED,100%,Closed,20/11/2026,,31/10/2026
+OPP005611,"Pearlline Clinics, Core Platform",Leen N.,United Arab Emirates,Closed Won,19,"17,781.00",AED,100%,Closed,22/11/2026,,26/09/2026
+OPP005628,"Indigoreef Finance, Workflow",Omar H.,Qatar,Closed Won,9,"20,813.00",AED,100%,Closed,02/12/2026,,28/11/2026
+OPP005648,"Pearlpoint Advisory, Core Platform",Noor G.,Saudi Arabia,Closed Lost,26,"71,089.00",AED,0%,Omitted,15/11/2026,,14/11/2026
+OPP005657,"Willowridge Advisory, Core Platform",Maya C.,Kuwait,Closed Lost,21,"4,664.00",AED,0%,Omitted,20/11/2026,,11/11/2026
+OPP005663,"Falconcrest Systems, Analytics",Sami S.,Saudi Arabia,Closed Lost,26,"29,794.00",AED,0%,Omitted,15/11/2026,,29/10/2026
+OPP005693,"Falconrock Systems, Workflow",Leen N.,United Arab Emirates,Closed Lost,19,"11,111.00",AED,0%,Omitted,22/11/2026,,08/11/2026
+OPP005703,"Lanternyard Clinics, Risk",Maya C.,Kuwait,Propose,184,"68,229.00",AED,40%,Pipeline,24/11/2026,,08/12/2026
+OPP005705,"Oasisway Systems, Core Platform",Leen N.,United Arab Emirates,Propose,53,"41,635.00",AED,45%,Pipeline,17/12/2026,Get signature date,10/12/2026
+OPP005727,"Coralway Systems, Core Platform",Maya C.,Kuwait,Develop,120,"82,566.00",AED,15%,Pipeline,12/12/2026,Get signature date,05/12/2026
+OPP005742,"Garnetstone Logistics, Core Platform",Sami S.,Saudi Arabia,Prospect,33,"956,322.00",AED,20%,Pipeline,13/12/2026,Agree contract terms,01/12/2026
+OPP005761,"Mosaicpoint Systems, Analytics",Tariq P.,Oman,Propose,41,"55,514.00",AED,40%,Best Case,23/12/2026,Security review call,03/12/2026
+OPP005780,"Tamarindgate Clinics, Core Platform",Yusuf D.,United Arab Emirates,Prospect,265,"65,581.00",AED,20%,Pipeline,24/12/2026,Follow up on proposal,25/10/2026
+OPP005781,"Summitwharf Industries, Risk",Faris F.,United Arab Emirates,Prospect,265,"189,474.00",AED,15%,Pipeline,22/12/2026,Get signature date,13/11/2026
+OPP005784,"Willowrock Systems, Analytics",Huda E.,Bahrain,Prospect,23,"187,181.00",AED,15%,Commit,16/12/2026,Follow up on proposal,25/11/2026
+OPP005788,"Indigogate Clinics, Core Platform",Rima J.,Saudi Arabia,Propose,19,"18,668.00",AED,50%,Pipeline,30/12/2026,Security review call,19/11/2026
+OPP005805,"Tamarindgate Advisory, Risk",Dana T.,Saudi Arabia,Develop,219,"105,082.00",AED,15%,Best Case,28/12/2026,,13/11/2026
+OPP005809,"Pearlpoint Industries, Workflow",Huda E.,Bahrain,Closed Lost,6,"114,107.00",AED,0%,Omitted,05/12/2026,,26/10/2026
+OPP005810,"Pearlwell Systems, Core Platform",Omar H.,Qatar,Develop,19,"72,503.00",AED,35%,Pipeline,30/12/2026,Follow up on proposal,07/12/2026
+OPP005830,"Lanternyard Clinics, Risk",Maya C.,Kuwait,Develop,32,"89,599.00",AED,20%,Commit,12/01/2027,Book steering meeting,07/12/2026
+OPP005843,"Cedarridge Logistics, Workflow",Yusuf D.,Saudi Arabia,Closed Won,25,"17,978.00",AED,100%,Closed,16/11/2026,,13/11/2026
+OPP005861,"Sapphirestone Logistics, Risk",Rima J.,Saudi Arabia,Develop,38,"17,611.00",AED,25%,Commit,27/11/2026,,30/11/2026
+OPP005869,"Copperstone Clinics, Workflow",Faris F.,United Arab Emirates,Develop,233,"40,190.00",AED,15%,Pipeline,18/01/2027,Agree contract terms,07/12/2026
+OPP005883,"Garnetwharf Advisory, Analytics",Karim W.,United Arab Emirates,Develop,178,"25,517.00",AED,30%,Pipeline,22/06/2026,,21/11/2026
+OPP005888,"Harbourgate Clinics, Workflow",Faris F.,United Arab Emirates,Develop,105,"38,068.00",AED,20%,Pipeline,01/01/2027,Get signature date,03/12/2026
+OPP005894,"Topazreef Advisory, Workflow",Karim W.,United Arab Emirates,Prospect,240,"21,151.00",AED,10%,Pipeline,13/12/2026,Confirm budget holder,12/10/2026
+OPP005924,"Coralwell Systems, Workflow",Sara R.,United Arab Emirates,Prospect,1,"38,771.00",AED,10%,Best Case,27/12/2026,Book steering meeting,21/10/2026
+OPP005925,"Oasisrock Logistics, Risk",Karim W.,United Arab Emirates,Propose,13,"70,307.00",AED,45%,Pipeline,19/01/2027,Agree contract terms,09/12/2026
+OPP005937,"Topazyard Advisory, Analytics",Adel M.,United Arab Emirates,Closed Lost,23,"29,929.00",AED,0%,Omitted,18/11/2026,,08/11/2026
+OPP005942,"Mosaicreef Finance, Core Platform",Yusuf D.,United Arab Emirates,Closed Lost,10,"63,136.00",AED,0%,Omitted,01/12/2026,,14/11/2026
+OPP005948,"Mosaicbridge Advisory, Workflow",Faris F.,United Arab Emirates,Propose,105,"58,897.00",AED,45%,Pipeline,12/01/2027,,27/11/2026
+OPP005955,"Amberline Finance, Risk",Sami S.,Saudi Arabia,Prospect,228,"211,825.00",AED,15%,Pipeline,27/12/2026,Security review call,09/12/2026
+OPP005958,"Tamarindyard Finance, Analytics",Tariq P.,Oman,Develop,149,"13,830.00",AED,35%,Pipeline,28/12/2026,Get signature date,05/09/2026
+OPP005959,"Coralway Systems, Risk",Maya C.,Kuwait,Prospect,227,"250,873.00",AED,15%,Pipeline,05/01/2027,Get signature date,10/12/2026
+OPP005960,"Garnetbridge Logistics, Risk",Noor G.,Saudi Arabia,Develop,147,"277,513.00",AED,15%,Best Case,12/12/2026,,09/11/2026
+OPP005966,"Topazbay Logistics, Risk",Maya C.,Kuwait,Propose,14,"98,299.00",AED,40%,Pipeline,27/12/2026,Security review call,27/11/2026
+OPP005969,"Sapphirerock Industries, Core Platform",Hana L.,United Arab Emirates,Develop,29,"3,385.00",AED,15%,Pipeline,17/11/2026,,07/12/2026
+OPP005973,"Willowyard Clinics, Risk",Maya C.,Kuwait,Contract,21,"61,519.00",AED,75%,Best Case,11/12/2026,Demo for finance team,21/11/2026
+OPP005975,"Palmstone Finance, Core Platform",Maya C.,Kuwait,Propose,18,"466,572.00",AED,60%,Pipeline,12/01/2027,,01/12/2026
+OPP005978,"Willowpoint Logistics, Analytics",Huda E.,Bahrain,Closed Lost,28,"170,456.00",AED,0%,Omitted,13/11/2026,,12/11/2026
+OPP006000,"Willowbridge Systems, Core Platform",Dana T.,United Arab Emirates,Closed Won,16,"164,201.00",AED,100%,Closed,25/11/2026,,19/10/2026
+OPP006017,"Marbleyard Industries, Workflow",Tariq P.,Qatar,Prospect,14,"21,314.00",AED,20%,Pipeline,24/12/2026,Book steering meeting,02/11/2026
+OPP006018,"Junipergate Logistics, Workflow",Adel M.,Saudi Arabia,Closed Lost,10,"16,786.00",AED,0%,Omitted,01/12/2026,,14/11/2026
+OPP006032,"Marblefield Logistics, Core Platform",Zaid B.,Saudi Arabia,Develop,77,"197,876.00",AED,20%,Pipeline,23/12/2026,Security review call,15/11/2026
+OPP006043,"Mosaicrock Systems, Workflow",Sami S.,Saudi Arabia,Propose,49,"256,280.00",AED,50%,Pipeline,28/12/2026,Demo for finance team,18/11/2026
+OPP006046,"Juniperwharf Logistics, Analytics",Sara R.,United Arab Emirates,Prospect,209,"33,448.00",AED,5%,Pipeline,29/12/2026,Demo for finance team,02/12/2026
+OPP006048,"Quartzgrove Advisory, Analytics",Sami S.,Saudi Arabia,Prospect,123,"152,426.00",AED,15%,Pipeline,19/12/2026,Demo for finance team,10/12/2026
+OPP006061,"Harbourrock Systems, Risk",Dana T.,Saudi Arabia,Contract,1,"22,509.00",AED,75%,Pipeline,21/12/2026,Follow up on proposal,07/12/2026
+OPP006062,"Pearlcrest Advisory, Workflow",Faris F.,United Arab Emirates,Develop,173,"65,858.00",AED,35%,Pipeline,10/01/2027,,23/11/2026
+OPP006078,"Oasisgate Logistics, Analytics",Dana T.,Saudi Arabia,Closed Lost,22,"12,334.00",AED,0%,Omitted,19/11/2026,,17/11/2026
+OPP006079,"Sandstoneridge Systems, Analytics",Zaid B.,Saudi Arabia,Closed Lost,27,"37,770.00",AED,0%,Omitted,14/11/2026,,14/11/2026
+OPP006083,"Coralcrest Industries, Analytics",Dana T.,Saudi Arabia,Closed Lost,27,"17,207.00",AED,0%,Omitted,14/11/2026,,01/10/2026
+OPP006086,"Juniperway Finance, Workflow",Leen N.,United Arab Emirates,Propose,83,"23,411.00",AED,55%,Pipeline,04/08/2026,,15/11/2026
+OPP006093,"Tamarindfield Advisory, Risk",Tariq P.,United Arab Emirates,Contract,14,"215,186.00",AED,85%,Pipeline,12/12/2026,,30/11/2026
+OPP006096,"Copperyard Systems, Analytics",Sami S.,Saudi Arabia,Closed Lost,19,"14,838.00",AED,0%,Omitted,22/11/2026,,30/10/2026
+OPP006100,"Willowwharf Industries, Risk",Rima J.,Saudi Arabia,Prospect,197,"11,977.00",AED,5%,Pipeline,06/01/2027,Confirm budget holder,11/11/2026
+OPP006101,"Indigoway Industries, Workflow",Leen N.,United Arab Emirates,Develop,77,"22,304.00",AED,20%,Pipeline,14/01/2027,,10/12/2026
+OPP006102,"Marblefield Finance, Analytics",Rima J.,Saudi Arabia,Prospect,60,"40,217.00",AED,5%,Pipeline,11/01/2027,Agree contract terms,06/12/2026
+OPP006103,"Falconpoint Finance, Workflow",Adel M.,United Arab Emirates,Prospect,196,"30,979.00",AED,15%,Pipeline,24/12/2026,Follow up on proposal,07/12/2026
+OPP006113,"Cedarridge Advisory, Core Platform",Noor G.,Oman,Closed Won,25,"103,676.00",AED,100%,Closed,16/11/2026,,31/10/2026
+OPP006124,"Sapphirerock Industries, Analytics",Hana L.,United Arab Emirates,Propose,65,"39,584.00",AED,60%,Pipeline,05/01/2027,Follow up on proposal,05/12/2026
+OPP006127,"Willowhaven Systems, Risk",Rima J.,Saudi Arabia,Propose,169,"47,799.00",AED,55%,Commit,13/12/2026,Book steering meeting,03/12/2026
+OPP006131,"Oasisreef Systems, Analytics",Dana T.,Saudi Arabia,Develop,88,"192,418.00",AED,30%,Pipeline,09/01/2027,Get signature date,08/12/2026
+OPP006134,"Ambergate Advisory, Analytics",Sami S.,Saudi Arabia,Closed Lost,27,"51,735.00",AED,0%,Omitted,14/11/2026,,09/10/2026
+OPP006145,"Indigofield Industries, Analytics",Karim W.,United Arab Emirates,Prospect,189,"23,655.00",AED,5%,Pipeline,22/12/2026,Get signature date,25/11/2026
+OPP006146,"Amberridge Clinics, Workflow",Layla A.,United Arab Emirates,Develop,31,"901,026.00",AED,15%,Commit,23/12/2026,Get signature date,10/11/2026
+OPP006149,"Summitrock Clinics, Risk",Layla A.,United Arab Emirates,Closed Lost,10,"124,558.00",AED,0%,Omitted,01/12/2026,,11/11/2026
+OPP006152,"Tamarindpoint Logistics, Workflow",Dana T.,Saudi Arabia,Prospect,42,"97,478.00",AED,10%,Pipeline,01/01/2027,Send revised quote,08/11/2026
+OPP006161,"Pearlbridge Advisory, Core Platform",Rima J.,Saudi Arabia,Prospect,185,"78,276.00",AED,5%,Pipeline,15/12/2026,Agree contract terms,10/11/2026
+OPP006164,"Saffronwell Advisory, Workflow",Sami S.,Saudi Arabia,Propose,129,"71,588.00",AED,50%,Best Case,25/12/2026,Follow up on proposal,18/11/2026
+OPP006177,"Lanterngate Advisory, Risk",Leen N.,Kuwait,Propose,59,"53,345.00",AED,55%,Pipeline,31/12/2026,Book steering meeting,24/11/2026
+OPP006181,"Harbouryard Systems, Analytics",Faris F.,United Arab Emirates,Closed Won,27,"118,449.00",AED,100%,Closed,14/11/2026,,04/11/2026
+OPP006184,"Copperreef Systems, Risk",Zaid B.,Saudi Arabia,Closed Lost,28,"76,119.00",AED,0%,Omitted,13/11/2026,,10/11/2026
+OPP006191,"Sapphirewharf Clinics, Analytics",Rima J.,Saudi Arabia,Closed Won,21,"53,136.00",AED,100%,Closed,20/11/2026,,18/11/2026
+OPP006192,"Mosaicbridge Finance, Risk",Maya C.,Kuwait,Propose,33,"16,413.00",AED,55%,Pipeline,30/01/2027,Get signature date,05/12/2026
+OPP006193,"Mosaicridge Logistics, Workflow",Dana T.,Saudi Arabia,Prospect,179,"131,192.00",AED,5%,Pipeline,25/12/2026,Send revised quote,27/11/2026
+OPP006213,"Saffronbay Systems, Core Platform",Maya C.,Bahrain,Propose,140,"1,111,967.00",AED,55%,Pipeline,18/12/2026,Agree contract terms,15/11/2026
+OPP006222,"Marblegrove Logistics, Risk",Rami K.,Qatar,Develop,156,"54,195.00",AED,25%,Pipeline,27/12/2026,Follow up on proposal,01/12/2026
+OPP006228,"Marblereef Industries, Risk",Adel M.,United Arab Emirates,Prospect,15,"12,915.00",AED,15%,Pipeline,07/08/2026,,21/10/2026
+OPP006231,"Lanterncrest Finance, Analytics",Dana T.,Saudi Arabia,Develop,158,"22,752.00",AED,35%,Pipeline,13/12/2026,,04/12/2026
+OPP006233,"Sapphirerock Industries, Workflow",Faris F.,United Arab Emirates,Contract,22,"59,587.00",AED,65%,Commit,06/10/2026,,16/11/2026
+OPP006235,"Lanternline Finance, Workflow",Leen N.,Qatar,Propose,116,"23,334.00",AED,40%,Pipeline,20/12/2026,,25/11/2026
+OPP006237,"Sandstonehill Clinics, Core Platform",Huda E.,Bahrain,Closed Lost,25,"51,698.00",AED,0%,Omitted,16/11/2026,,28/10/2026
+OPP006241,"Juniperhill Advisory, Risk",Leen N.,United Arab Emirates,Develop,0,"79,462.00",AED,35%,Best Case,14/01/2027,Security review call,07/12/2026
+OPP006242,"Sandstonegate Finance, Workflow",Tariq P.,Oman,Closed Lost,29,"32,687.00",AED,0%,Omitted,12/11/2026,,28/10/2026
+OPP006245,"Harbourfield Advisory, Core Platform",Omar H.,Qatar,Closed Lost,5,"37,170.00",AED,0%,Omitted,06/12/2026,,15/11/2026
+OPP006246,"Saffronridge Logistics, Risk",Faris F.,United Arab Emirates,Closed Lost,1,"16,501.00",AED,0%,Omitted,10/12/2026,,06/12/2026
+OPP006247,"Juniperrock Industries, Workflow",Hana L.,United Arab Emirates,Prospect,128,"103,958.00",AED,5%,Pipeline,10/01/2027,Get signature date,28/10/2026
+OPP006249,"Falcongrove Clinics, Workflow",Zaid B.,Saudi Arabia,Closed Won,13,"58,103.00",AED,100%,Closed,28/11/2026,,10/11/2026
+OPP006253,"Oasisrock Clinics, Risk",Huda E.,Bahrain,Prospect,92,"5,339.00",AED,15%,Pipeline,19/12/2026,Confirm budget holder,08/11/2026
+OPP006256,"Oasisridge Clinics, Analytics",Leen N.,United Arab Emirates,Propose,109,"12,455.00",AED,55%,Pipeline,21/12/2026,Security review call,12/11/2026
+OPP006258,"Mosaicbay Clinics, Core Platform",Maya C.,Kuwait,Develop,98,"171,863.00",AED,35%,Pipeline,04/01/2027,Get signature date,11/12/2026
+OPP006259,"Garnetfield Logistics, Workflow",Maya C.,Kuwait,Develop,11,"10,880.00",AED,30%,Pipeline,01/01/2027,Follow up on proposal,08/12/2026
+OPP006260,"Sapphirepoint Systems, Analytics",Rima J.,Saudi Arabia,Contract,25,"87,819.00",AED,70%,Best Case,18/12/2026,Agree contract terms,06/12/2026
+OPP006262,"Mosaicbay Advisory, Core Platform",Dana T.,Saudi Arabia,Closed Lost,25,"37,111.00",AED,0%,Omitted,16/11/2026,,24/10/2026
+OPP006265,"Sandstoneyard Advisory, Workflow",Leen N.,United Arab Emirates,Contract,10,"84,220.00",AED,65%,Pipeline,02/01/2027,Security review call,07/11/2026
+OPP006269,"Marblebay Systems, Workflow",Noor G.,United Arab Emirates,Closed Lost,24,"78,565.00",AED,0%,Omitted,17/11/2026,,10/11/2026
+OPP006275,"Harbourwharf Systems, Core Platform",Layla A.,United Arab Emirates,Propose,96,"65,731.00",AED,40%,Pipeline,15/12/2026,Get signature date,11/12/2026
+OPP006279,"Onyxyard Systems, Analytics",Huda E.,United Arab Emirates,Develop,61,"294,521.00",AED,20%,Pipeline,19/12/2026,Send revised quote,11/12/2026
+OPP006281,"Sandstoneway Clinics, Core Platform",Maya C.,Kuwait,Closed Lost,1,"24,750.00",AED,0%,Omitted,10/12/2026,,23/11/2026
+OPP006286,"Copperpoint Clinics, Risk",Tariq P.,Oman,Develop,54,"239,732.00",AED,35%,Pipeline,12/02/2027,Follow up on proposal,23/11/2026
+OPP006288,"Harbourbridge Industries, Workflow",Rima J.,United Arab Emirates,Contract,7,"130,434.00",AED,70%,Commit,27/12/2026,Send revised quote,07/12/2026
+OPP006292,"Onyxhaven Logistics, Analytics",Adel M.,United Arab Emirates,Develop,17,"33,008.00",AED,35%,Pipeline,27/12/2026,Send revised quote,20/07/2026
+OPP006296,"Palmhaven Industries, Analytics",Leen N.,United Arab Emirates,Closed Lost,29,"5,000.00",AED,0%,Omitted,12/11/2026,,06/10/2026
+OPP006297,"Harbourreef Logistics, Analytics",,United Arab Emirates,Contract,14,"52,369.00",AED,65%,Pipeline,01/01/2027,Get signature date,30/11/2026
+OPP006301,"Basaltrock Systems, Workflow",Huda E.,Bahrain,Closed Lost,17,"25,848.00",AED,0%,Omitted,24/11/2026,,07/10/2026
+OPP006302,"Cedarridge Clinics, Analytics",Sara R.,United Arab Emirates,Closed Lost,30,"178,143.00",AED,0%,Omitted,11/11/2026,,28/10/2026
+OPP006304,"Willowreef Industries, Workflow",Rami K.,Qatar,Prospect,5,"36,712.00",AED,5%,Pipeline,23/12/2026,Demo for finance team,25/11/2026
+OPP006309,"Junipergrove Finance, Workflow",Faris F.,United Arab Emirates,Propose,8,"30,930.00",AED,60%,Best Case,19/12/2026,,29/10/2026
+OPP006310,"Garnetbridge Advisory, Workflow",Huda E.,Bahrain,Propose,91,"70,710.00",AED,55%,Pipeline,20/12/2026,Agree contract terms,11/12/2026
+OPP006311,"Pearlgate Advisory, Workflow",Tariq P.,Oman,Closed Lost,18,"15,338.00",AED,0%,Omitted,23/11/2026,,12/11/2026
+OPP006320,"Cedarwell Advisory, Core Platform",Rima J.,United Arab Emirates,Prospect,80,"59,114.00",AED,15%,Pipeline,03/01/2027,,09/11/2026
+OPP006322,"Garnetwharf Advisory, Analytics",Layla A.,United Arab Emirates,Prospect,15,"49,838.00",AED,5%,Commit,22/12/2026,Book steering meeting,14/11/2026
+OPP006327,"Topazridge Clinics, Analytics",Faris F.,United Arab Emirates,Prospect,35,"39,645.00",AED,5%,Best Case,19/12/2026,Demo for finance team,04/12/2026
+OPP006333,"Falconwharf Finance, Core Platform",Layla A.,United Arab Emirates,Closed Lost,12,"109,714.00",AED,0%,Omitted,29/11/2026,,21/11/2026
+OPP006337,"Willowridge Advisory, Workflow",Yusuf D.,Kuwait,Develop,46,"237,836.00",AED,20%,Best Case,08/12/2026,,
+OPP006339,"Willowhill Clinics, Workflow",Zaid B.,Saudi Arabia,Develop,64,"194,636.00",AED,30%,Pipeline,22/12/2026,Security review call,09/12/2026
+OPP006340,"Juniperline Finance, Core Platform",Sami S.,Saudi Arabia,Propose,92,"16,804.00",AED,55%,Pipeline,31/12/2026,Confirm budget holder,06/12/2026
+OPP006349,"Willowreef Clinics, Core Platform",Yusuf D.,Oman,Develop,45,"18,097.00",AED,15%,Best Case,31/12/2026,Agree contract terms,02/11/2026
+OPP006350,"Copperyard Logistics, Core Platform",Karim W.,United Arab Emirates,Prospect,13,"11,665.00",AED,10%,Pipeline,17/12/2026,Demo for finance team,28/11/2026
+OPP006351,"Sandstonegrove Industries, Workflow",Zaid B.,Saudi Arabia,Closed Lost,25,"70,889.00",AED,0%,Omitted,16/11/2026,,08/11/2026
+OPP006353,"Pearlgate Finance, Core Platform",Faris F.,United Arab Emirates,Prospect,139,"58,631.00",AED,10%,Pipeline,09/01/2027,Security review call,01/12/2026
+OPP006356,"Summithill Finance, Analytics",Rima J.,Saudi Arabia,Contract,27,"175,963.00",AED,65%,Commit,27/12/2026,Agree contract terms,03/12/2026
+OPP006358,"Willowbridge Finance, Workflow",Layla A.,United Arab Emirates,Develop,15,"61,795.00",AED,25%,Best Case,20/12/2026,Confirm budget holder,30/11/2026
+OPP006360,"Willowcrest Systems, Risk",Noor G.,Oman,Develop,129,"34,799.00",AED,15%,Pipeline,21/12/2026,Book steering meeting,05/12/2026
+OPP006362,"Marblestone Systems, Risk",Faris F.,United Arab Emirates,Closed Lost,2,"16,016.00",AED,0%,Omitted,09/12/2026,,26/11/2026
+OPP006363,"Coppergate Systems, Analytics",Faris F.,United Arab Emirates,Closed Lost,25,"38,976.00",AED,0%,Omitted,16/11/2026,,13/10/2026
+OPP006364,"Basaltbay Industries, Workflow",Hana L.,United Arab Emirates,Closed Won,23,"46,815.00",AED,100%,Closed,18/11/2026,,03/11/2026
+OPP006365,"Juniperway Finance, Analytics",Karim W.,Saudi Arabia,Develop,25,"12,410.00",AED,20%,Pipeline,01/01/2027,Demo for finance team,08/12/2026
+OPP006366,"Basaltyard Finance, Analytics",Faris F.,United Arab Emirates,Contract,21,"250,308.00",AED,70%,Commit,06/01/2027,Demo for finance team,28/11/2026
+OPP006367,"Indigobridge Systems, Core Platform",Maya C.,Kuwait,Closed Lost,23,"24,475.00",AED,0%,Omitted,18/11/2026,,10/11/2026
+OPP006368,"Oasispoint Clinics, Risk",Rima J.,Saudi Arabia,Prospect,136,"182,806.00",AED,5%,Pipeline,28/12/2026,Book steering meeting,03/12/2026
+OPP006375,"Quartzcrest Industries, Analytics",Karim W.,United Arab Emirates,Prospect,134,"58,882.00",AED,5%,Pipeline,25/12/2026,Get signature date,07/12/2026
+OPP006376,"Oasisline Advisory, Risk",Layla A.,United Arab Emirates,Closed Won,1,"92,873.00",AED,100%,Closed,10/12/2026,,24/11/2026
+OPP006377,"Willowbay Logistics, Workflow",Noor G.,Oman,Prospect,134,"43,537.00",AED,20%,Pipeline,15/01/2027,Send revised quote,19/11/2026
+OPP006383,"Willowgrove Clinics, Analytics",Noor G.,Oman,Closed Lost,15,"26,662.00",AED,0%,Omitted,26/11/2026,,26/11/2026
+OPP006384,"Sapphireway Industries, Workflow",Yusuf D.,United Arab Emirates,Closed Lost,14,"359,692.00",AED,0%,Omitted,27/11/2026,,18/11/2026
+OPP006385,"Palmgrove Clinics, Core Platform",Noor G.,Saudi Arabia,Prospect,54,"190,537.00",AED,10%,Pipeline,12/01/2027,Book steering meeting,10/11/2026
+OPP006388,"Basaltbay Industries, Risk",Tariq P.,Oman,Develop,77,"81,629.00",AED,15%,Pipeline,28/12/2026,Security review call,18/11/2026
+OPP006392,"Harbourreef Logistics, Analytics",Sara R.,Saudi Arabia,Prospect,39,"79,566.00",AED,10%,Pipeline,16/12/2026,,28/10/2026
+OPP006394,"Tamarindwell Finance, Risk",Tariq P.,United Arab Emirates,Propose,42,"44,761.00",AED,45%,Pipeline,21/12/2026,Confirm budget holder,09/12/2026
+OPP006395,"Topazyard Systems, Analytics",Noor G.,Oman,Contract,15,"116,820.00",AED,65%,Pipeline,12/01/2027,Send revised quote,10/12/2026
+OPP006396,"Saffronfield Industries, Core Platform",Huda E.,Bahrain,Closed Lost,15,"113,470.00",AED,0%,Omitted,26/11/2026,,26/11/2026
+OPP006398,"Sandstonegate Finance, Workflow",Tariq P.,Oman,Closed Won,26,"110,341.00",AED,100%,Closed,15/11/2026,,18/10/2026
+OPP006399,"Tamarindhill Industries, Risk",Tariq P.,Oman,Develop,21,"20,996.00",AED,30%,Pipeline,18/01/2027,,26/11/2026
+OPP006402,"Saffronbay Clinics, Analytics",Leen N.,United Arab Emirates,Propose,23,"21,094.00",AED,45%,Commit,28/12/2026,Book steering meeting,09/12/2026
+OPP006404,"Copperrock Systems, Core Platform",Yusuf D.,United Arab Emirates,Propose,8,"161,472.00",AED,45%,Pipeline,09/01/2027,Confirm budget holder,19/11/2026
+OPP006409,"Saffronpoint Logistics, Core Platform",Sara R.,United Arab Emirates,Propose,37,"18,140.00",AED,40%,Pipeline,17/12/2026,Agree contract terms,29/11/2026
+OPP006418,"Topazline Finance, Risk",Sami S.,Saudi Arabia,Closed Won,26,"325,889.00",AED,100%,Closed,15/11/2026,,12/11/2026
+OPP006422,"Juniperridge Clinics, Workflow",Dana T.,Saudi Arabia,Develop,84,"78,923.00",AED,25%,Best Case,05/01/2027,Get signature date,11/11/2026
+OPP006423,"Topazbridge Logistics, Workflow",Rima J.,Saudi Arabia,Develop,99,"204,919.00",AED,25%,Best Case,25/12/2026,Agree contract terms,01/12/2026
+OPP006424,"Quartzwharf Industries, Workflow",Yusuf D.,United Arab Emirates,Propose,81,"104,329.00",AED,55%,Best Case,14/12/2026,Demo for finance team,11/11/2026
+OPP006428,"Sandstonebridge Systems, Workflow",Omar H.,Qatar,Closed Lost,21,"102,260.00",AED,0%,Omitted,20/11/2026,,16/11/2026
+OPP006430,"Oasisway Systems, Workflow",Faris F.,United Arab Emirates,Closed Won,14,"87,107.00",AED,100%,Closed,27/11/2026,,23/11/2026
+OPP006434,"Marblestone Systems, Workflow",Dana T.,Saudi Arabia,Develop,30,"50,262.00",AED,25%,Pipeline,20/01/2027,Send revised quote,03/12/2026
+OPP006435,"Garnetreef Logistics, Analytics",Hana L.,United Arab Emirates,Closed Lost,15,"107,822.00",AED,0%,Omitted,26/11/2026,,21/11/2026
+OPP006438,"Garnetcrest Finance, Analytics",Huda E.,Bahrain,Propose,60,"29,780.00",AED,55%,Commit,02/01/2027,Book steering meeting,02/12/2026
+OPP006439,"Juniperreef Finance, Workflow",Faris F.,Bahrain,Propose,17,"99,808.00",AED,60%,Best Case,07/01/2027,Confirm budget holder,28/11/2026
+OPP006440,"Oasisgrove Advisory, Analytics",Rami K.,Qatar,Propose,40,"58,875.00",AED,45%,Commit,15/12/2026,Security review call,28/11/2026
+OPP006442,"Summitreef Systems, Workflow",Leen N.,United Arab Emirates,Propose,15,"67,071.00",AED,50%,Pipeline,31/12/2026,Agree contract terms,10/12/2026
+OPP006445,"Indigorock Finance, Core Platform",Dana T.,Saudi Arabia,Propose,35,"491,043.00",AED,60%,Best Case,22/12/2026,Follow up on proposal,18/11/2026
+OPP006448,"Basaltbay Industries, Risk",Faris F.,United Arab Emirates,Closed Lost,3,"73,322.00",AED,0%,Omitted,08/12/2026,,01/12/2026
+OPP006451,"Mosaicgrove Clinics, Analytics",Dana T.,Saudi Arabia,Develop,39,"17,406.00",AED,20%,Pipeline,02/01/2027,Book steering meeting,05/12/2026
+OPP006452,"Saffronbridge Systems, Workflow",Omar H.,United Arab Emirates,Prospect,114,"73,266.00",AED,5%,Pipeline,25/11/2026,,06/10/2026
+OPP006456,"Falconline Finance, Core Platform",Layla A.,United Arab Emirates,Prospect,112,"23,762.00",AED,20%,Pipeline,30/12/2026,,18/11/2026
+OPP006457,"Marblegate Clinics, Risk",Leen N.,United Arab Emirates,Closed Lost,8,"42,803.00",AED,0%,Omitted,03/12/2026,,21/11/2026
+OPP006458,"Pearlridge Logistics, Analytics",Noor G.,Oman,Develop,19,"34,938.00",AED,25%,Commit,28/12/2026,Confirm budget holder,10/12/2026
+OPP006459,"Amberbridge Logistics, Core Platform",Dana T.,United Arab Emirates,Develop,97,"21,889.00",AED,35%,Pipeline,31/12/2026,Send revised quote,08/12/2026
+OPP006462,"Sapphirepoint Systems, Analytics",Karim W.,Saudi Arabia,Develop,72,"19,891.00",AED,35%,Pipeline,01/01/2027,Get signature date,25/11/2026
+OPP006464,"Willowhaven Systems, Core Platform",Adel M.,United Arab Emirates,Propose,18,"69,349.00",AED,45%,Pipeline,31/12/2026,Get signature date,05/12/2026
+OPP006466,"Saffrongrove Industries, Analytics",Zaid B.,Saudi Arabia,Propose,7,"29,275.00",AED,50%,Commit,17/12/2026,Agree contract terms,02/12/2026
+OPP006470,"Cedarbay Industries, Core Platform",Sara R.,United Arab Emirates,Closed Lost,8,"16,992.00",AED,0%,Omitted,03/12/2026,,29/11/2026
+OPP006472,"Topazbay Clinics, Risk",Sami S.,Saudi Arabia,Develop,34,"33,127.00",AED,30%,Pipeline,12/01/2027,Get signature date,16/11/2026
+OPP006476,"Sapphirebridge Systems, Analytics",Maya C.,Kuwait,Propose,3,"92,121.00",AED,60%,Pipeline,27/01/2027,Follow up on proposal,11/12/2026
+OPP006477,"Amberwell Systems, Core Platform",Noor G.,Oman,Develop,81,"73,750.00",AED,15%,Pipeline,16/12/2026,Book steering meeting,10/12/2026
+OPP006478,"Summitway Systems, Core Platform",Sami S.,Bahrain,Closed Won,13,"112,249.00",AED,100%,Closed,28/11/2026,,25/11/2026
+OPP006479,"Onyxgate Systems, Analytics",Zaid B.,Saudi Arabia,Propose,36,"43,003.00",AED,40%,Best Case,14/01/2027,Agree contract terms,03/12/2026
+OPP006480,"Topazridge Clinics, Workflow",Sara R.,United Arab Emirates,Closed Lost,14,"22,974.00",AED,0%,Omitted,27/11/2026,,19/11/2026
+OPP006481,"Juniperway Finance, Risk",Sami S.,Saudi Arabia,Closed Lost,10,"130,864.00",AED,0%,Omitted,01/12/2026,,22/11/2026
+OPP006482,"Saffronfield Industries, Analytics",Leen N.,United Arab Emirates,Develop,34,"29,055.00",AED,30%,Pipeline,11/12/2026,Get signature date,19/11/2026
+OPP006483,"Willowridge Advisory, Core Platform",Omar H.,Qatar,Develop,75,"22,555.00",AED,15%,Pipeline,17/12/2026,,04/12/2026
+OPP006485,"Topazgrove Clinics, Workflow",Rima J.,Saudi Arabia,Propose,28,"46,972.00",AED,55%,Best Case,23/12/2026,,08/12/2026
+OPP006486,"Oasisyard Industries, Workflow",Zaid B.,Saudi Arabia,Propose,28,"8,702.00",AED,40%,Pipeline,29/12/2026,Follow up on proposal,15/11/2026
+OPP006487,"Saffroncrest Clinics, Analytics",Adel M.,United Arab Emirates,Prospect,105,"207,473.00",AED,15%,Pipeline,19/01/2027,Follow up on proposal,21/11/2026
+OPP006488,"Topazwell Systems, Risk",Faris F.,United Arab Emirates,Closed Won,2,"87,633.00",AED,100%,Closed,09/12/2026,,24/11/2026
+OPP006489,"Tamarindfield Systems, Workflow",Dana T.,Oman,Prospect,105,"13,693.00",AED,20%,Pipeline,04/01/2027,Security review call,17/11/2026
+OPP006491,"Quartzyard Logistics, Risk",Maya C.,Kuwait,Closed Won,23,"209,878.00",AED,100%,Closed,18/11/2026,,11/11/2026
+OPP006493,"Sandstoneline Advisory, Analytics",Huda E.,Kuwait,Closed Lost,29,"24,161.00",AED,0%,Omitted,12/11/2026,,21/10/2026
+OPP006494,"Amberreef Finance, Workflow",Rami K.,Kuwait,Contract,4,"18,841.00",AED,75%,Pipeline,23/12/2026,Get signature date,24/11/2026
+OPP006498,"Pearlcrest Systems, Workflow",Noor G.,Saudi Arabia,Propose,34,"182,094.00",AED,40%,Best Case,30/01/2027,Follow up on proposal,10/12/2026
+OPP006500,"Coralrock Industries, Analytics",Rima J.,Oman,Propose,10,"12,740.00",AED,45%,Pipeline,18/12/2026,Demo for finance team,01/12/2026
+OPP006501,"Cedarbridge Industries, Core Platform",Adel M.,United Arab Emirates,Propose,47,"44,454.00",AED,60%,Pipeline,31/12/2026,Confirm budget holder,10/12/2026
+OPP006503,"Cedargrove Advisory, Core Platform",Rima J.,Saudi Arabia,Closed Won,25,"27,840.00",AED,100%,Closed,16/11/2026,,09/11/2026
+OPP006504,"Quartzbridge Logistics, Workflow",Leen N.,United Arab Emirates,Closed Lost,16,"340,162.00",AED,0%,Omitted,25/11/2026,,27/10/2026
+OPP006505,"Amberrock Logistics, Workflow",Noor G.,Saudi Arabia,Prospect,100,"30,883.00",AED,15%,Pipeline,02/01/2027,Agree contract terms,04/12/2026
+OPP006507,"Basaltfield Clinics, Core Platform",Huda E.,Oman,Propose,15,"59,113.00",AED,40%,Best Case,03/01/2027,Book steering meeting,11/12/2026
+OPP006508,"Sapphiregrove Logistics, Risk",Sara R.,United Arab Emirates,Prospect,100,"22,701.00",AED,15%,Pipeline,17/12/2026,Security review call,09/10/2026
+OPP006510,"Onyxreef Finance, Workflow",Dana T.,United Arab Emirates,Closed Lost,9,"18,904.00",AED,0%,Omitted,02/12/2026,,25/11/2026
+OPP006516,"Topazway Clinics, Core Platform",Sara R.,United Arab Emirates,Closed Lost,2,"16,764.00",AED,0%,Omitted,09/12/2026,,09/12/2026
+OPP006517,"Basaltbridge Finance, Workflow",Adel M.,United Arab Emirates,Prospect,98,"30,142.00",AED,10%,Pipeline,11/01/2027,Demo for finance team,24/11/2026
+OPP006518,"Mosaicstone Clinics, Core Platform",Yusuf D.,United Arab Emirates,Develop,69,"22,830.00",AED,25%,Pipeline,03/01/2027,,
+OPP006519,"Onyxgate Finance, Analytics",Dana T.,Saudi Arabia,Prospect,97,"25,422.00",AED,20%,Pipeline,17/12/2026,Get signature date,08/12/2026
+OPP006520,"Onyxgrove Clinics, Analytics",Leen N.,United Arab Emirates,Closed Won,1,"5,000.00",AED,100%,Closed,10/12/2026,,08/12/2026
+OPP006521,"Juniperbridge Industries, Core Platform",Sami S.,United Arab Emirates,Prospect,97,"18,942.00",AED,20%,Best Case,22/12/2026,,13/10/2026
+OPP006522,"Topazridge Clinics, Risk",Faris F.,United Arab Emirates,Develop,3,"40,216.00",AED,15%,Best Case,23/01/2027,Demo for finance team,29/11/2026
+OPP006523,"Sandstonehaven Advisory, Analytics",Layla A.,United Arab Emirates,Prospect,5,"9,596.00",AED,5%,Pipeline,12/01/2027,Book steering meeting,06/12/2026
+OPP006524,"Quartzpoint Advisory, Analytics",Zaid B.,Saudi Arabia,Propose,45,"24,718.00",AED,55%,Commit,14/01/2027,Demo for finance team,11/12/2026
+OPP006525,"Topazgrove Clinics, Core Platform",Dana T.,Saudi Arabia,Prospect,96,"211,133.00",AED,20%,Pipeline,17/01/2027,Demo for finance team,11/12/2026
+OPP006526,"Tamarindway Logistics, Analytics",Maya C.,Kuwait,Develop,16,"58,140.00",AED,30%,Pipeline,06/12/2026,,04/12/2026
+OPP006528,"Tamarindgate Advisory, Risk",Maya C.,Saudi Arabia,Closed Lost,25,"42,175.00",AED,0%,Omitted,16/11/2026,,01/11/2026
+OPP006530,"Sandstoneridge Advisory, Workflow",Faris F.,Bahrain,Prospect,96,"85,376.00",AED,20%,Pipeline,11/01/2027,Follow up on proposal,17/11/2026
+OPP006531,"Copperwharf Systems, Core Platform",Adel M.,United Arab Emirates,Propose,13,"64,238.00",AED,50%,Pipeline,23/12/2026,,20/11/2026
+OPP006533,"Saffrongate Systems, Core Platform",Layla A.,United Arab Emirates,Closed Lost,0,"139,118.00",AED,0%,Omitted,11/12/2026,,03/12/2026
+OPP006534,"Tamarindrock Logistics, Core Platform",Leen N.,United Arab Emirates,Closed Lost,1,"32,960.00",AED,0%,Omitted,10/12/2026,,05/12/2026
+OPP006535,"Basaltline Logistics, Workflow",Noor G.,Oman,Prospect,95,"21,443.00",AED,15%,Pipeline,27/01/2027,,16/11/2026
+OPP006536,"Garnetbridge Advisory, Analytics",Huda E.,Bahrain,Contract,11,"46,814.00",AED,80%,Best Case,18/12/2026,Agree contract terms,09/12/2026
+OPP006539,"Saffronreef Finance, Workflow",Dana T.,Saudi Arabia,Develop,25,"9,359.00",AED,15%,Pipeline,28/12/2026,Security review call,14/11/2026
+OPP006542,"Garnetreef Logistics, Analytics",Faris F.,Saudi Arabia,Prospect,51,"75,611.00",AED,10%,Pipeline,22/12/2026,Demo for finance team,06/12/2026
+OPP006543,"Palmway Finance, Core Platform",Sara R.,United Arab Emirates,Develop,47,"56,015.00",AED,35%,Commit,20/12/2026,Send revised quote,22/11/2026
+OPP006544,"Sandstonegate Finance, Core Platform",Noor G.,Oman,Closed Won,18,"70,815.00",AED,100%,Closed,23/11/2026,,21/11/2026
+OPP006545,"Sandstonereef Logistics, Workflow",Faris F.,United Arab Emirates,Closed Lost,9,"28,587.00",AED,0%,Omitted,02/12/2026,,22/11/2026
+OPP006546,"Willowgrove Finance, Workflow",Noor G.,Oman,Develop,50,"30,290.00",AED,35%,Pipeline,04/01/2027,Follow up on proposal,11/12/2026
+OPP006550,"Copperwharf Industries, Core Platform",Dana T.,United Arab Emirates,Prospect,42,"12,739.00",AED,20%,Pipeline,08/01/2027,,24/11/2026
+OPP006551,"Lanternpoint Logistics, Analytics",Dana T.,Saudi Arabia,Develop,54,"52,745.00",AED,25%,Pipeline,21/12/2026,Book steering meeting,10/12/2026
+OPP006553,"Basaltbridge Systems, Risk",Tariq P.,Oman,Closed Won,25,"610,361.00",AED,100%,Closed,16/11/2026,,11/10/2026
+OPP006555,"Cedaryard Systems, Core Platform",Sara R.,United Arab Emirates,Prospect,90,"12,156.00",AED,5%,Pipeline,25/12/2026,Follow up on proposal,
+OPP006556,"Willowbridge Finance, Workflow",Karim W.,United Arab Emirates,Closed Lost,22,"335,747.00",AED,0%,Omitted,19/11/2026,,09/11/2026
+OPP006557,"Pearlfield Advisory, Risk",Sami S.,United Arab Emirates,Develop,42,"59,801.00",AED,35%,Pipeline,24/01/2027,Demo for finance team,07/12/2026
+OPP006558,"Willowbridge Systems, Analytics",Adel M.,United Arab Emirates,Develop,35,"48,973.00",AED,20%,Pipeline,24/12/2026,Confirm budget holder,19/10/2026
+OPP006559,"Marblebay Systems, Analytics",Hana L.,United Arab Emirates,Propose,4,"7,392.00",AED,40%,Pipeline,29/12/2026,Demo for finance team,08/12/2026
+OPP006560,"Topazreef Industries, Analytics",Karim W.,Kuwait,Develop,10,"131,761.00",AED,25%,Pipeline,17/01/2027,,08/12/2026
+OPP006561,"Summitline Clinics, Core Platform",Zaid B.,Saudi Arabia,Contract,19,"73,443.00",AED,65%,Commit,19/01/2027,Book steering meeting,03/12/2026
+OPP006566,"Quartzrock Logistics, Core Platform",Karim W.,Qatar,Prospect,88,"6,153.00",AED,10%,Pipeline,29/12/2026,Agree contract terms,24/11/2026
+OPP006567,"Sapphirereef Logistics, Analytics",Sara R.,United Arab Emirates,Closed Lost,5,"42,343.00",AED,0%,Omitted,06/12/2026,,26/10/2026
+OPP006569,"Harbourwharf Finance, Workflow",Rami K.,Qatar,Closed Lost,15,"35,335.00",AED,0%,Omitted,26/11/2026,,05/11/2026
+OPP006571,"Sandstonefield Finance, Analytics",Rima J.,Saudi Arabia,Prospect,87,"61,966.00",AED,15%,Pipeline,09/01/2027,Get signature date,26/10/2026
+OPP006572,"Basaltbay Industries, Workflow",Noor G.,Oman,Develop,34,"54,918.00",AED,30%,Best Case,01/01/2027,Follow up on proposal,11/12/2026
+OPP006573,"Cedarhill Industries, Workflow",Rima J.,Saudi Arabia,Contract,35,"699,356.00",AED,70%,Commit,29/12/2026,Confirm budget holder,05/12/2026
+OPP006574,"Lanternreef Finance, Core Platform",Layla A.,United Arab Emirates,Develop,4,"72,689.00",AED,20%,Pipeline,04/01/2027,Follow up on proposal,24/11/2026
+OPP006576,"Oasisrock Logistics, Core Platform",Yusuf D.,United Arab Emirates,Develop,39,"34,266.00",AED,30%,Pipeline,31/12/2026,Follow up on proposal,
+OPP006577,"Saffronhill Clinics, Workflow",Sami S.,Kuwait,Propose,42,"36,835.00",AED,60%,Pipeline,02/11/2026,,11/12/2026
+OPP006578,"Indigorock Industries, Analytics",Noor G.,Qatar,Develop,23,"131,246.00",AED,25%,Best Case,03/01/2027,Demo for finance team,07/12/2026
+OPP006579,"Garnetridge Finance, Risk",Dana T.,Saudi Arabia,Contract,10,"40,524.00",AED,75%,Best Case,17/12/2026,Get signature date,21/11/2026
+OPP006580,"Juniperway Finance, Core Platform",Leen N.,United Arab Emirates,Closed Lost,27,"18,376.00",AED,0%,Omitted,14/11/2026,,24/10/2026
+OPP006581,"Garnetcrest Systems, Core Platform",Karim W.,United Arab Emirates,Develop,14,"130,178.00",AED,35%,Pipeline,08/02/2027,Get signature date,03/12/2026
+OPP006583,"Palmway Clinics, Workflow",Layla A.,United Arab Emirates,Closed Lost,27,"26,926.00",AED,0%,Omitted,14/11/2026,,06/11/2026
+OPP006584,"Harbouryard Systems, Risk",Sara R.,United Arab Emirates,Closed Won,0,"44,979.00",AED,100%,Closed,11/12/2026,,07/12/2026
+OPP006585,"Pearlyard Advisory, Core Platform",Leen N.,United Arab Emirates,Closed Lost,10,"76,847.00",AED,0%,Omitted,01/12/2026,,16/11/2026
+OPP006586,"Oasisyard Industries, Core Platform",Dana T.,Saudi Arabia,Develop,74,"112,164.00",AED,30%,Pipeline,15/01/2027,Get signature date,08/12/2026
+OPP006587,"Pearlbay Clinics, Workflow",Tariq P.,Oman,Propose,25,"232,171.00",AED,60%,Pipeline,10/02/2027,Send revised quote,04/11/2026
+OPP006589,"Topazbridge Systems, Risk",Sami S.,Saudi Arabia,Develop,31,"14,826.00",AED,25%,Pipeline,28/01/2027,Send revised quote,07/11/2026
+OPP006590,"Copperbridge Advisory, Analytics",Hana L.,United Arab Emirates,Develop,65,"18,127.00",AED,35%,Best Case,09/01/2027,Book steering meeting,23/11/2026
+OPP006591,"Saffronline Advisory, Workflow",Rami K.,Qatar,Closed Lost,21,"75,660.00",AED,0%,Omitted,20/11/2026,,17/11/2026
+OPP006592,"Harbourridge Finance, Risk",Rima J.,Saudi Arabia,Prospect,84,"25,656.00",AED,20%,Pipeline,15/12/2026,Confirm budget holder,28/11/2026
+OPP006596,"Lanternhaven Logistics, Core Platform",Huda E.,United Arab Emirates,Closed Lost,3,"59,962.00",AED,0%,Omitted,08/12/2026,,06/12/2026
+OPP006598,"Oasisrock Logistics, Analytics",Hana L.,United Arab Emirates,Prospect,83,"112,296.00",AED,15%,Pipeline,16/12/2026,Get signature date,10/12/2026
+OPP006599,"Sapphirerock Clinics, Analytics",Maya C.,Kuwait,Develop,27,"33,119.00",AED,35%,Pipeline,15/01/2027,Security review call,08/12/2026
+OPP006600,"Sandstonehaven Advisory, Analytics",Adel M.,United Arab Emirates,Propose,1,"18,856.00",AED,50%,Pipeline,16/12/2026,Send revised quote,03/11/2026
+OPP006602,"Quartzgate Advisory, Core Platform",Tariq P.,Oman,Develop,2,"69,579.00",AED,25%,Pipeline,14/04/2027,Agree contract terms,19/11/2026
+OPP006603,"Indigohaven Advisory, Core Platform",Sara R.,United Arab Emirates,Closed Lost,17,"51,762.00",AED,0%,Omitted,24/11/2026,,15/11/2026
+OPP006604,"Saffronpoint Clinics, Analytics",Layla A.,United Arab Emirates,Develop,13,"163,726.00",AED,15%,Best Case,28/12/2026,Book steering meeting,27/11/2026
+OPP006605,"Quartzgrove Industries, Core Platform",Omar H.,Qatar,Propose,21,"49,501.00",AED,40%,Pipeline,04/01/2027,Confirm budget holder,11/12/2026
+OPP006606,"Mosaicyard Advisory, Workflow",Maya C.,Kuwait,Closed Lost,26,"48,060.00",AED,0%,Omitted,15/11/2026,,13/11/2026
+OPP006607,"Summitbay Systems, Workflow",Karim W.,United Arab Emirates,Develop,66,"16,754.00",AED,20%,Pipeline,13/12/2026,Get signature date,08/11/2026
+OPP006608,"Quartzbay Systems, Core Platform",Karim W.,United Arab Emirates,Develop,46,"112,701.00",AED,25%,Pipeline,04/02/2027,,
+OPP006609,"Copperhaven Finance, Core Platform",Sami S.,Saudi Arabia,Propose,35,"14,598.00",AED,60%,Best Case,16/12/2026,Book steering meeting,07/12/2026
+OPP006610,"Garnetgate Logistics, Analytics",Omar H.,United Arab Emirates,Closed Lost,2,"28,197.00",AED,0%,Omitted,09/12/2026,,26/11/2026
+OPP006612,"Tamarindbridge Clinics, Analytics",Sami S.,Saudi Arabia,Prospect,80,"55,173.00",AED,5%,Pipeline,17/01/2027,Demo for finance team,16/10/2026
+OPP006613,"Summithill Clinics, Risk",Hana L.,United Arab Emirates,Develop,55,"10,122.00",AED,15%,Pipeline,17/12/2026,Send revised quote,07/12/2026
+OPP006615,"Coralway Systems, Workflow",Yusuf D.,United Arab Emirates,Develop,39,"133,897.00",AED,20%,Pipeline,07/01/2027,Security review call,28/11/2026
+OPP006616,"Sapphirewharf Finance, Core Platform",Maya C.,Kuwait,Closed Won,28,"30,374.00",AED,100%,Closed,13/11/2026,,02/11/2026
+OPP006617,"Pearlfield Industries, Core Platform",Dana T.,Saudi Arabia,Prospect,80,"48,019.00",AED,5%,Pipeline,19/02/2027,Get signature date,09/12/2026
+OPP006620,"Garnetfield Advisory, Workflow",Rami K.,Qatar,Contract,6,"46,256.00",AED,80%,Pipeline,18/01/2027,Confirm budget holder,20/11/2026
+OPP006621,"Onyxway Advisory, Analytics",Faris F.,United Arab Emirates,Prospect,79,"124,254.00",AED,5%,Best Case,10/05/2027,Confirm budget holder,01/10/2026
+OPP006623,"Basaltway Systems, Risk",Rami K.,Qatar,Closed Won,21,"162,637.00",AED,100%,Closed,20/11/2026,,18/11/2026
+OPP006624,"Amberreef Logistics, Risk",Yusuf D.,United Arab Emirates,Closed Lost,11,"65,398.00",AED,0%,Omitted,30/11/2026,,
+OPP006627,"Topazhaven Clinics, Workflow",Karim W.,United Arab Emirates,Propose,23,"86,040.00",AED,45%,Pipeline,11/04/2027,Book steering meeting,29/10/2026
+OPP006628,"Coppercrest Clinics, Analytics",Rima J.,Saudi Arabia,Prospect,78,"37,992.00",AED,5%,Pipeline,10/01/2027,Security review call,21/11/2026
+OPP006630,"Pearlpoint Finance, Risk",Faris F.,Saudi Arabia,Propose,19,"23,798.00",AED,50%,Best Case,20/12/2026,Get signature date,10/12/2026
+OPP006631,"Sapphirereef Logistics, Risk",Yusuf D.,United Arab Emirates,Prospect,78,"201,670.00",AED,10%,Pipeline,15/02/2027,,02/11/2026
+OPP006632,"Onyxway Industries, Risk",Karim W.,Qatar,Prospect,78,"82,062.00",AED,10%,Pipeline,15/12/2026,Follow up on proposal,11/12/2026
+OPP006633,"Oasisgrove Advisory, Core Platform",Faris F.,Qatar,Propose,40,"75,040.00",AED,45%,Commit,23/02/2027,Follow up on proposal,03/12/2026
+OPP006635,"Sapphiregrove Finance, Analytics",Faris F.,United Arab Emirates,Closed Lost,22,"40,749.00",AED,0%,Omitted,19/11/2026,,
+OPP006636,"Willowhaven Logistics, Core Platform",Zaid B.,Saudi Arabia,Propose,35,"161,862.00",AED,50%,Commit,13/02/2027,Agree contract terms,10/12/2026
+OPP006637,"Indigowell Industries, Core Platform",Huda E.,Bahrain,Propose,31,"12,902.00",AED,55%,Pipeline,25/12/2026,Demo for finance team,08/12/2026
+OPP006639,"Garnethill Finance, Workflow",Faris F.,United Arab Emirates,Closed Lost,27,"29,682.00",AED,0%,Omitted,14/11/2026,,12/11/2026
+OPP006640,"Basaltpoint Finance, Analytics",Leen N.,United Arab Emirates,Prospect,77,"14,193.00",AED,5%,Pipeline,29/12/2026,Get signature date,21/11/2026
+OPP006641,"Mosaicgate Industries, Risk",Faris F.,United Arab Emirates,Develop,18,"151,765.00",AED,20%,Best Case,26/12/2026,Follow up on proposal,10/12/2026
+OPP006642,"Quartzgrove Industries, Risk",Omar H.,Qatar,Closed Won,6,"11,961.00",AED,100%,Closed,05/12/2026,,18/11/2026
+OPP006644,"Amberhaven Logistics, Risk",Dana T.,Saudi Arabia,Prospect,76,"130,055.00",AED,10%,Pipeline,02/01/2027,Security review call,20/11/2026
+OPP006646,"Pearlhaven Logistics, Risk",Faris F.,United Arab Emirates,Prospect,76,"70,902.00",AED,5%,Pipeline,13/12/2026,Send revised quote,10/12/2026
+OPP006647,"Sandstoneridge Advisory, Workflow",Huda E.,Bahrain,Closed Won,4,"55,330.00",AED,100%,Closed,07/12/2026,,04/12/2026
+OPP006648,"Juniperhill Advisory, Analytics",Karim W.,United Arab Emirates,Closed Won,11,"102,629.00",AED,100%,Closed,30/11/2026,,05/11/2026
+OPP006649,"Falconcrest Clinics, Workflow",Adel M.,United Arab Emirates,Develop,29,"355,649.00",AED,35%,Pipeline,22/12/2026,Book steering meeting,23/11/2026
+OPP006650,"Quartzreef Finance, Risk",Omar H.,Qatar,Prospect,76,"34,408.00",AED,15%,Pipeline,21/12/2026,Send revised quote,14/10/2026
+OPP006651,"Mosaicwharf Logistics, Risk",Layla A.,United Arab Emirates,Closed Lost,7,"364,403.00",AED,0%,Omitted,04/12/2026,,29/10/2026
+OPP006652,"Quartzyard Logistics, Analytics",Maya C.,Saudi Arabia,Propose,4,"14,254.00",AED,45%,Pipeline,27/12/2026,Send revised quote,02/12/2026
+OPP006653,"Saffronwell Finance, Risk",Tariq P.,Oman,Closed Lost,4,"21,764.00",AED,0%,Omitted,07/12/2026,,14/11/2026
+OPP006654,"Onyxyard Clinics, Core Platform",Sami S.,Saudi Arabia,Develop,34,"175,979.00",AED,35%,Pipeline,17/03/2027,Demo for finance team,27/11/2026
+OPP006655,"Harbourhill Logistics, Risk",Omar H.,Qatar,Propose,30,"49,177.00",AED,50%,Pipeline,02/01/2027,Follow up on proposal,02/12/2026
+OPP006656,"Oasisyard Industries, Workflow",Zaid B.,Saudi Arabia,Prospect,75,"134,332.00",AED,20%,Pipeline,13/03/2027,Security review call,
+OPP006657,"Harbourcrest Logistics, Core Platform",Adel M.,United Arab Emirates,Prospect,75,"76,093.00",AED,5%,Pipeline,08/01/2027,Security review call,08/12/2026
+OPP006659,"Copperstone Industries, Risk",Rima J.,Saudi Arabia,Contract,4,"263,267.00",AED,70%,Commit,16/01/2027,Follow up on proposal,18/11/2026
+OPP006660,"Juniperridge Clinics, Analytics",Rima J.,Saudi Arabia,Propose,25,"61,370.00",AED,60%,Best Case,26/12/2026,,13/11/2026
+OPP006661,"Topazbay Industries, Risk",Omar H.,Saudi Arabia,Prospect,75,"54,603.00",AED,10%,Pipeline,10/01/2027,Agree contract terms,01/12/2026
+OPP006662,"Topazgate Systems, Risk",Zaid B.,Saudi Arabia,Contract,4,"65,108.00",AED,85%,Commit,07/01/2027,Security review call,03/12/2026
+OPP006664,"Lanternbridge Systems, Core Platform",Tariq P.,Saudi Arabia,Contract,23,"101,442.00",AED,65%,Commit,01/02/2027,Follow up on proposal,04/12/2026
+OPP006665,"Palmwharf Finance, Workflow",Zaid B.,United Arab Emirates,Closed Lost,19,"26,767.00",AED,0%,Omitted,22/11/2026,,22/11/2026
+OPP006666,"Pearlpoint Industries, Risk",Huda E.,Bahrain,Prospect,74,"110,515.00",AED,5%,Pipeline,01/02/2027,Send revised quote,24/10/2026
+OPP006667,"Saffronhill Clinics, Analytics",Maya C.,Kuwait,Prospect,74,"27,107.00",AED,5%,Pipeline,27/12/2026,Confirm budget holder,11/12/2026
+OPP006669,"Indigowharf Finance, Core Platform",Noor G.,Oman,Develop,51,"33,058.00",AED,15%,Best Case,16/12/2026,,21/11/2026
+OPP006670,"Tamarindway Logistics, Core Platform",Maya C.,Kuwait,Closed Lost,28,"62,023.00",AED,0%,Omitted,13/11/2026,,09/11/2026
+OPP006672,"Palmreef Clinics, Core Platform",,United Arab Emirates,Develop,29,"16,804.00",AED,30%,Pipeline,19/12/2026,Agree contract terms,01/12/2026
+OPP006674,"Topazline Finance, Risk",Zaid B.,Saudi Arabia,Prospect,73,"79,759.00",AED,20%,Pipeline,02/02/2027,Book steering meeting,25/10/2026
+OPP006675,"Onyxridge Industries, Core Platform",Rima J.,Saudi Arabia,Develop,61,"53,994.00",AED,25%,Best Case,15/12/2026,Book steering meeting,11/12/2026
+OPP006676,"Basaltgrove Logistics, Analytics",Hana L.,United Arab Emirates,Develop,26,"66,655.00",AED,30%,Pipeline,21/03/2027,Follow up on proposal,26/11/2026
+OPP006677,"Willowgrove Logistics, Core Platform",Adel M.,United Arab Emirates,Propose,53,"25,560.00",AED,40%,Pipeline,21/04/2027,,19/11/2026
+OPP006680,"Lanternline Logistics, Workflow",Karim W.,United Arab Emirates,Contract,2,"163,988.00",AED,70%,Pipeline,21/02/2027,Security review call,22/10/2026
+OPP006681,"Cedargrove Advisory, Analytics",Rima J.,Saudi Arabia,Prospect,71,"17,373.00",AED,5%,Pipeline,29/12/2026,Agree contract terms,17/11/2026
+OPP006682,"Topazway Clinics, Core Platform",Karim W.,United Arab Emirates,Develop,6,"17,759.00",AED,25%,Pipeline,23/12/2026,Confirm budget holder,06/12/2026
+OPP006683,"Tamarindway Logistics, Core Platform",Maya C.,Kuwait,Prospect,19,"14,179.00",AED,5%,Pipeline,31/12/2026,Follow up on proposal,05/12/2026
+OPP006684,"Mosaicreef Finance, Core Platform",Leen N.,United Arab Emirates,Develop,36,"91,940.00",AED,15%,Pipeline,15/01/2027,Get signature date,03/12/2026
+OPP006685,"Oasiswharf Systems, Risk",Hana L.,United Arab Emirates,Develop,50,"102,332.00",AED,30%,Pipeline,28/12/2026,Demo for finance team,03/12/2026
+OPP006686,"Willowbridge Systems, Core Platform",Karim W.,United Arab Emirates,Closed Lost,3,"326,916.00",AED,0%,Omitted,08/12/2026,,17/11/2026
+OPP006687,"Oasisway Systems, Core Platform",Sara R.,United Arab Emirates,Closed Won,24,"13,231.00",AED,100%,Closed,17/11/2026,,16/11/2026
+OPP006690,"Harbourbridge Industries, Core Platform",Hana L.,United Arab Emirates,Propose,41,"12,234.00",AED,50%,Best Case,11/12/2026,,10/12/2026
+OPP006691,"Falconwharf Advisory, Risk",Omar H.,Qatar,Propose,24,"33,948.00",AED,45%,Best Case,27/12/2026,Follow up on proposal,23/11/2026
+OPP006692,"Onyxline Advisory, Core Platform",Sami S.,Qatar,Propose,22,"99,215.00",AED,45%,Pipeline,01/01/2027,Get signature date,24/11/2026
+OPP006693,"Sandstonepoint Clinics, Core Platform",Adel M.,United Arab Emirates,Contract,17,"183,162.00",AED,70%,Pipeline,28/01/2027,Agree contract terms,14/11/2026
+OPP006694,"Lanternrock Finance, Risk",Omar H.,Kuwait,Closed Lost,21,"65,980.00",AED,0%,Omitted,20/11/2026,,20/11/2026
+OPP006695,"Mosaicbay Systems, Core Platform",Maya C.,Kuwait,Closed Lost,30,"31,449.00",AED,0%,Omitted,11/11/2026,,11/10/2026
+OPP006696,"Tamarindstone Finance, Workflow",Karim W.,United Arab Emirates,Propose,3,"266,820.00",AED,50%,Pipeline,23/01/2027,Get signature date,04/12/2026
+OPP006697,"Garnetwharf Industries, Analytics",Rima J.,Saudi Arabia,Propose,4,"52,046.00",AED,55%,Commit,11/02/2027,Security review call,08/12/2026
+OPP006699,"Coralpoint Finance, Core Platform",Huda E.,Saudi Arabia,Prospect,68,"90,967.00",AED,15%,Pipeline,08/03/2027,,09/12/2026
+OPP006700,"Lanterngate Advisory, Analytics",Adel M.,Oman,Develop,24,"166,705.00",AED,20%,Pipeline,28/02/2027,Get signature date,28/11/2026
+OPP006702,"Willowway Advisory, Analytics",Rami K.,Kuwait,Closed Lost,20,"18,917.00",AED,0%,Omitted,21/11/2026,,18/11/2026
+OPP006703,"Amberline Industries, Risk",Yusuf D.,United Arab Emirates,Closed Lost,27,"64,717.00",AED,0%,Omitted,14/11/2026,,05/11/2026
+OPP006704,"Topazfield Clinics, Risk",Noor G.,Oman,Closed Lost,6,"43,405.00",AED,0%,Omitted,05/12/2026,,30/11/2026
+OPP006705,"Coppergate Logistics, Risk",Hana L.,United Arab Emirates,Develop,54,"356,598.00",AED,25%,Best Case,22/01/2027,Demo for finance team,03/12/2026
+OPP006706,"Pearlridge Logistics, Analytics",Huda E.,Bahrain,Prospect,67,"236,448.00",AED,15%,Pipeline,26/12/2026,Get signature date,01/12/2026
+OPP006707,"Quartzgrove Advisory, Core Platform",Zaid B.,Saudi Arabia,Prospect,67,"171,996.00",AED,20%,Pipeline,28/03/2027,,04/12/2026
+OPP006708,"Palmgate Logistics, Risk",Leen N.,Kuwait,Develop,39,"134,043.00",AED,20%,Commit,08/05/2027,Confirm budget holder,03/12/2026
+OPP006709,"Garnetstone Logistics, Core Platform",Zaid B.,Saudi Arabia,Develop,21,"258,074.00",AED,35%,Pipeline,09/04/2027,Confirm budget holder,01/12/2026
+OPP006710,"Indigogrove Industries, Risk",Hana L.,Qatar,Propose,7,"44,794.00",AED,45%,Best Case,16/12/2026,Agree contract terms,05/12/2026
+OPP006711,"Mosaicbay Systems, Analytics",Maya C.,Kuwait,Prospect,66,"11,951.00",AED,5%,Pipeline,21/01/2027,Follow up on proposal,07/11/2026
+OPP006712,"Topazbay Logistics, Risk",Maya C.,Kuwait,Develop,38,"81,924.00",AED,15%,Pipeline,20/01/2027,Send revised quote,09/12/2026
+OPP006713,"Juniperline Clinics, Core Platform",Maya C.,Kuwait,Develop,13,"36,286.00",AED,25%,Pipeline,16/12/2026,Confirm budget holder,09/11/2026
+OPP006714,"Onyxline Clinics, Workflow",Rima J.,Saudi Arabia,Closed Lost,13,"19,059.00",AED,0%,Omitted,28/11/2026,,30/10/2026
+OPP006715,"Summithill Clinics, Core Platform",Adel M.,United Arab Emirates,Propose,24,"14,980.00",AED,60%,Best Case,30/12/2026,Security review call,28/11/2026
+OPP006716,"Cedarhaven Clinics, Core Platform",Huda E.,Bahrain,Closed Won,28,"115,759.00",AED,100%,Closed,13/11/2026,,04/11/2026
+OPP006717,"Saffronpoint Systems, Workflow",Faris F.,United Arab Emirates,Propose,1,"21,422.00",AED,55%,Best Case,18/01/2027,Security review call,24/11/2026
+OPP006719,"Sapphirehill Industries, Risk",Adel M.,United Arab Emirates,Closed Won,21,"208,572.00",AED,100%,Closed,20/11/2026,,09/11/2026
+OPP006722,"Sapphirepoint Advisory, Workflow",Zaid B.,Saudi Arabia,Prospect,63,"531,302.00",AED,5%,Pipeline,02/05/2027,Demo for finance team,
+OPP006723,"Tamarindreef Logistics, Risk",Tariq P.,Oman,Prospect,63,"62,730.00",AED,5%,Pipeline,07/03/2027,Agree contract terms,25/11/2026
+OPP006724,"Palmline Industries, Analytics",Tariq P.,Oman,Closed Won,3,"12,235.00",AED,100%,Closed,08/12/2026,,15/11/2026
+OPP006725,"Falcongate Systems, Risk",Karim W.,United Arab Emirates,Prospect,63,"18,709.00",AED,10%,Pipeline,12/01/2027,Demo for finance team,24/11/2026
+OPP006726,"Cedarline Logistics, Workflow",Huda E.,Bahrain,Closed Lost,5,"58,527.00",AED,0%,Omitted,06/12/2026,,03/11/2026
+OPP006727,"Lanternpoint Logistics, Analytics",Zaid B.,Saudi Arabia,Develop,48,"13,886.00",AED,25%,Pipeline,01/01/2027,Book steering meeting,09/12/2026
+OPP006728,"Copperstone Industries, Risk",Rima J.,Saudi Arabia,Develop,45,"165,542.00",AED,15%,Pipeline,06/02/2027,,26/11/2026
+OPP006729,"Amberhaven Advisory, Workflow",Huda E.,United Arab Emirates,Develop,32,"27,511.00",AED,35%,Pipeline,03/01/2027,Send revised quote,03/11/2026
+OPP006730,"Sapphireline Logistics, Workflow",Adel M.,United Arab Emirates,Develop,35,"20,062.00",AED,15%,Pipeline,19/01/2027,Get signature date,22/11/2026
+OPP006731,"Pearlway Advisory, Workflow",Zaid B.,Qatar,Propose,4,"61,731.00",AED,60%,Commit,14/12/2026,Book steering meeting,18/11/2026
+OPP006732,"Saffronstone Finance, Core Platform",Omar H.,Qatar,Closed Lost,21,"170,202.00",AED,0%,Omitted,20/11/2026,,
+OPP006733,"Oasishill Industries, Analytics",Adel M.,United Arab Emirates,Propose,0,"10,700.00",AED,40%,Pipeline,04/02/2027,Book steering meeting,22/11/2026
+OPP006734,"Indigohaven Clinics, Risk",Noor G.,Oman,Prospect,61,"65,779.00",AED,5%,Pipeline,04/03/2027,,08/12/2026
+OPP006735,"Topazgate Finance, Core Platform",Rami K.,Saudi Arabia,Prospect,61,"27,551.00",AED,15%,Pipeline,11/12/2026,Get signature date,14/10/2026
+OPP006736,"Falconhaven Finance, Workflow",Noor G.,Saudi Arabia,Prospect,60,"42,487.00",AED,20%,Pipeline,19/12/2026,,14/11/2026
+OPP006737,"Onyxhaven Logistics, Workflow",Zaid B.,Saudi Arabia,Contract,4,"7,557.00",AED,70%,Commit,30/12/2026,Agree contract terms,03/12/2026
+OPP006738,"Basaltfield Clinics, Core Platform",Dana T.,Saudi Arabia,Prospect,60,"63,543.00",AED,5%,Pipeline,07/01/2027,Agree contract terms,06/12/2026
+OPP006739,"Copperstone Clinics, Analytics",Rami K.,United Arab Emirates,Develop,19,"20,082.00",AED,25%,Pipeline,19/12/2026,,09/12/2026
+OPP006740,"Amberfield Industries, Risk",Tariq P.,Oman,Closed Lost,21,"223,825.00",AED,0%,Omitted,20/11/2026,,02/11/2026
+OPP006741,"Mosaicridge Logistics, Core Platform",Layla A.,United Arab Emirates,Propose,11,"15,158.00",AED,50%,Best Case,31/12/2026,Agree contract terms,30/11/2026
+OPP006742,"Junipergrove Finance, Risk",Yusuf D.,United Arab Emirates,Propose,5,"64,201.00",AED,60%,Pipeline,22/01/2027,Confirm budget holder,06/11/2026
+OPP006743,"Coralridge Advisory, Risk",Adel M.,United Arab Emirates,Develop,39,"6,693.00",AED,25%,Pipeline,23/12/2026,Follow up on proposal,10/11/2026
+OPP006744,"Lanternwell Industries, Risk",Karim W.,United Arab Emirates,Develop,6,"28,492.00",AED,30%,Pipeline,13/12/2026,Follow up on proposal,28/11/2026
+OPP006745,"Quartzway Advisory, Core Platform",Faris F.,United Arab Emirates,Develop,12,"70,443.00",AED,25%,Commit,03/02/2027,Get signature date,16/11/2026
+OPP006746,"Cedarhill Finance, Risk",Adel M.,United Arab Emirates,Closed Lost,20,"42,015.00",AED,0%,Omitted,21/11/2026,,12/11/2026
+OPP006748,"Falconbay Advisory, Risk",Adel M.,United Arab Emirates,Closed Lost,6,"105,725.00",AED,0%,Omitted,05/12/2026,,
+OPP006749,"Onyxcrest Systems, Core Platform",Rami K.,Qatar,Prospect,57,"44,469.00",AED,15%,Pipeline,05/01/2027,Agree contract terms,16/11/2026
+OPP006750,"Indigofield Industries, Risk",Layla A.,United Arab Emirates,Prospect,57,"80,435.00",AED,5%,Pipeline,18/03/2027,,06/12/2026
+OPP006751,"Harbourwell Industries, Risk",Dana T.,Saudi Arabia,Develop,40,"56,110.00",AED,30%,Best Case,12/02/2027,Book steering meeting,29/11/2026
+OPP006752,"Sandstonewell Finance, Workflow",Sami S.,Saudi Arabia,Closed Lost,25,"244,837.00",AED,0%,Omitted,16/11/2026,,
+OPP006753,"Juniperbay Industries, Workflow",Sami S.,Bahrain,Closed Lost,1,"9,500.00",AED,0%,Omitted,10/12/2026,,10/12/2026
+OPP006754,"Willowpoint Systems, Core Platform",Tariq P.,Oman,Propose,14,"21,352.00",AED,55%,Pipeline,18/12/2026,Follow up on proposal,09/12/2026
+OPP006755,"Juniperline Advisory, Core Platform",Omar H.,Saudi Arabia,Develop,44,"10,861.00",AED,35%,Commit,09/01/2027,Get signature date,08/12/2026
+OPP006756,"Garnetstone Clinics, Core Platform",Sami S.,Saudi Arabia,Propose,22,"140,063.00",AED,60%,Best Case,13/01/2027,Agree contract terms,05/12/2026
+OPP006757,"Ambercrest Logistics, Analytics",Faris F.,United Arab Emirates,Propose,21,"148,738.00",AED,40%,Best Case,25/02/2027,Confirm budget holder,01/12/2026
+OPP006758,"Indigofield Industries, Core Platform",Sara R.,United Arab Emirates,Prospect,55,"81,971.00",AED,20%,Pipeline,05/02/2027,Agree contract terms,08/12/2026
+OPP006759,"Topazline Finance, Workflow",Omar H.,Qatar,Develop,19,"272,737.00",AED,35%,Pipeline,30/01/2027,,29/11/2026
+OPP006760,"Palmway Finance, Workflow",Rima J.,Saudi Arabia,Closed Lost,29,"78,571.00",AED,0%,Omitted,12/11/2026,,
+OPP006761,"Oasiscrest Finance, Analytics",Karim W.,United Arab Emirates,Prospect,55,"43,907.00",AED,5%,Pipeline,13/01/2027,Confirm budget holder,27/11/2026
+OPP006762,"Quartzpoint Clinics, Risk",Sara R.,United Arab Emirates,Prospect,54,"10,752.00",AED,10%,Pipeline,20/01/2027,Book steering meeting,27/11/2026
+OPP006763,"Indigoreef Finance, Analytics",Sara R.,Qatar,Contract,15,"104,843.00",AED,80%,Commit,21/12/2026,Book steering meeting,05/12/2026
+OPP006764,"Saffronbridge Clinics, Analytics",Hana L.,United Arab Emirates,Closed Lost,30,"15,802.00",AED,0%,Omitted,11/11/2026,,
+OPP006765,"Quartzreef Clinics, Risk",Hana L.,United Arab Emirates,Closed Lost,4,"28,444.00",AED,0%,Omitted,07/12/2026,,14/11/2026
+OPP006766,"Palmline Clinics, Risk",Karim W.,Saudi Arabia,Prospect,54,"603,544.00",AED,5%,Pipeline,16/03/2027,Agree contract terms,03/12/2026
+OPP006767,"Pearlcrest Systems, Workflow",Maya C.,Saudi Arabia,Develop,23,"10,424.00",AED,25%,Commit,14/12/2026,Confirm budget holder,08/12/2026
+OPP006768,"Palmway Advisory, Core Platform",Zaid B.,Saudi Arabia,Develop,28,"46,109.00",AED,25%,Pipeline,06/01/2027,Follow up on proposal,22/11/2026
+OPP006771,"Sandstonefield Systems, Risk",Faris F.,United Arab Emirates,Closed Lost,16,"69,616.00",AED,0%,Omitted,25/11/2026,,09/11/2026
+OPP006772,"Falconwell Advisory, Analytics",Leen N.,United Arab Emirates,Propose,0,"30,139.00",AED,60%,Best Case,23/02/2027,Demo for finance team,18/11/2026
+OPP006773,"Juniperbridge Advisory, Analytics",Noor G.,Saudi Arabia,Develop,31,"13,803.00",AED,25%,Pipeline,30/01/2027,Security review call,11/12/2026
+OPP006775,"Quartzgrove Industries, Core Platform",Rami K.,Qatar,Closed Won,0,"33,614.00",AED,100%,Closed,11/12/2026,,28/11/2026
+OPP006776,"Sandstonerock Industries, Workflow",Noor G.,Oman,Propose,14,"55,369.00",AED,55%,Best Case,05/12/2026,,03/12/2026
+OPP006778,"Sandstonewharf Clinics, Workflow",Karim W.,United Arab Emirates,Contract,6,"164,541.00",AED,65%,Best Case,15/01/2027,,11/12/2026
+OPP006779,"Willowline Advisory, Workflow",Rima J.,Saudi Arabia,Closed Lost,19,"71,510.00",AED,0%,Omitted,22/11/2026,,21/11/2026
+OPP006780,"Mosaicbay Systems, Risk",Rima J.,Kuwait,Develop,2,"52,897.00",AED,35%,Pipeline,04/02/2027,Follow up on proposal,19/11/2026
+OPP006781,"Sandstonebay Logistics, Analytics",Layla A.,Qatar,Develop,35,"18,929.00",AED,25%,Pipeline,13/01/2027,Security review call,06/11/2026
+OPP006782,"Marblebay Logistics, Analytics",Sara R.,United Arab Emirates,Prospect,52,"111,294.00",AED,5%,Pipeline,19/01/2027,Agree contract terms,02/12/2026
+OPP006783,"Sapphirereef Logistics, Risk",Layla A.,United Arab Emirates,Prospect,52,"351,439.00",AED,20%,Pipeline,01/03/2027,Security review call,
+OPP006784,"Onyxgrove Logistics, Risk",Hana L.,United Arab Emirates,Develop,26,"43,991.00",AED,20%,Best Case,28/12/2026,Get signature date,10/12/2026
+OPP006785,"Summitfield Industries, Workflow",Leen N.,United Arab Emirates,Develop,25,"28,865.00",AED,25%,Pipeline,17/01/2027,,11/12/2026
+OPP006787,"Garnetyard Industries, Workflow",Tariq P.,Oman,Closed Lost,8,"8,847.00",AED,0%,Omitted,03/12/2026,,
+OPP006788,"Onyxwharf Advisory, Core Platform",Hana L.,Saudi Arabia,Prospect,50,"77,571.00",AED,10%,Pipeline,02/03/2027,,31/10/2026
+OPP006789,"Saffronridge Logistics, Core Platform",Leen N.,United Arab Emirates,Closed Lost,24,"41,240.00",AED,0%,Omitted,17/11/2026,,
+OPP006790,"Cedarhill Clinics, Core Platform",Dana T.,Qatar,Prospect,50,"10,527.00",AED,15%,Pipeline,29/01/2027,Security review call,07/11/2026
+OPP006791,"Oasisreef Systems, Analytics",Sami S.,Saudi Arabia,Prospect,50,"100,480.00",AED,20%,Pipeline,09/02/2027,Follow up on proposal,08/12/2026
+OPP006792,"Lanternway Advisory, Risk",Dana T.,Saudi Arabia,Develop,10,"60,400.00",AED,35%,Best Case,22/02/2027,Security review call,04/12/2026
+OPP006793,"Tamarindfield Finance, Workflow",Maya C.,Kuwait,Develop,41,"75,038.00",AED,35%,Pipeline,01/12/2026,,08/12/2026
+OPP006794,"Saffrongate Logistics, Risk",Karim W.,United Arab Emirates,Prospect,50,"100,611.00",AED,10%,Pipeline,15/01/2027,,
+OPP006795,"Coralline Finance, Core Platform",Sara R.,United Arab Emirates,Prospect,49,"26,775.00",AED,20%,Pipeline,07/01/2027,Confirm budget holder,26/11/2026
+OPP006797,"Quartzridge Systems, Workflow",Omar H.,Qatar,Prospect,49,"107,923.00",AED,5%,Pipeline,10/04/2027,Confirm budget holder,10/12/2026
+OPP006798,"Palmbay Systems, Risk",Rami K.,Qatar,Develop,16,"197,321.00",AED,35%,Best Case,17/03/2027,,11/12/2026
+OPP006799,"Topazline Industries, Core Platform",Layla A.,United Arab Emirates,Propose,1,"53,524.00",AED,60%,Best Case,09/01/2027,Send revised quote,
+OPP006800,"Pearlstone Advisory, Core Platform",Tariq P.,Oman,Prospect,7,"19,697.00",AED,5%,Pipeline,18/12/2026,Security review call,11/12/2026
+OPP006801,"Harbourrock Finance, Core Platform",Rima J.,Saudi Arabia,Develop,34,"24,193.00",AED,20%,Best Case,12/12/2026,Book steering meeting,04/12/2026
+OPP006802,"Copperwharf Industries, Core Platform",Yusuf D.,United Arab Emirates,Closed Lost,1,"132,661.00",AED,0%,Omitted,10/12/2026,,
+OPP006803,"Indigoline Advisory, Analytics",Maya C.,Kuwait,Develop,18,"70,638.00",AED,35%,Pipeline,22/02/2027,Get signature date,28/11/2026
+OPP006804,"Willowhill Finance, Workflow",Tariq P.,Oman,Closed Lost,2,"7,821.00",AED,0%,Omitted,09/12/2026,,03/11/2026
+OPP006805,"Onyxbay Clinics, Analytics",Dana T.,Saudi Arabia,Develop,25,"152,714.00",AED,30%,Pipeline,29/12/2026,Confirm budget holder,22/11/2026
+OPP006806,"Summitreef Systems, Analytics",Leen N.,United Arab Emirates,Develop,39,"248,690.00",AED,15%,Pipeline,12/01/2027,Confirm budget holder,28/11/2026
+OPP006808,"Harbourgrove Logistics, Workflow",Adel M.,United Arab Emirates,Develop,29,"89,630.00",AED,35%,Pipeline,26/12/2026,Book steering meeting,09/12/2026
+OPP006809,"Oasisbay Industries, Core Platform",Huda E.,Bahrain,Develop,36,"76,852.00",AED,30%,Pipeline,26/01/2027,Confirm budget holder,27/11/2026
+OPP006810,"Topazridge Finance, Risk",Adel M.,United Arab Emirates,Prospect,47,"67,335.00",AED,5%,Pipeline,27/12/2026,Send revised quote,04/11/2026
+OPP006811,"Sandstoneline Advisory, Risk",Maya C.,Kuwait,Closed Lost,10,"8,280.00",AED,0%,Omitted,01/12/2026,,20/11/2026
+OPP006812,"Falconpoint Advisory, Analytics",Adel M.,United Arab Emirates,Prospect,47,"22,059.00",AED,5%,Pipeline,07/02/2027,,30/10/2026
+OPP006813,"Saffronbridge Finance, Workflow",Dana T.,Saudi Arabia,Develop,24,"153,536.00",AED,30%,Pipeline,05/03/2027,Confirm budget holder,04/12/2026
+OPP006814,"Marblerock Advisory, Workflow",Layla A.,United Arab Emirates,Develop,16,"119,539.00",AED,20%,Best Case,06/01/2027,Confirm budget holder,23/11/2026
+OPP006815,"Marblehaven Industries, Core Platform",Zaid B.,Saudi Arabia,Develop,26,"29,319.00",AED,30%,Pipeline,04/01/2027,,04/12/2026
+OPP006816,"Onyxline Logistics, Analytics",Rima J.,Saudi Arabia,Closed Lost,25,"66,584.00",AED,0%,Omitted,16/11/2026,,31/10/2026
+OPP006817,"Palmrock Advisory, Analytics",Adel M.,United Arab Emirates,Develop,27,"129,270.00",AED,35%,Best Case,20/01/2027,Send revised quote,
+OPP006818,"Copperway Logistics, Workflow",Faris F.,United Arab Emirates,Prospect,46,"38,860.00",AED,15%,Pipeline,02/01/2027,Confirm budget holder,
+OPP006819,"Topazcrest Advisory, Core Platform",Noor G.,Oman,Closed Lost,2,"210,600.00",AED,0%,Omitted,09/12/2026,,30/11/2026
+OPP006820,"Marbleridge Finance, Core Platform",Karim W.,United Arab Emirates,Propose,13,"35,815.00",AED,60%,Best Case,20/02/2027,Agree contract terms,
+OPP006821,"Sapphireyard Clinics, Core Platform",Sara R.,United Arab Emirates,Prospect,46,"41,324.00",AED,5%,Pipeline,15/01/2027,Book steering meeting,27/10/2026
+OPP006822,"Onyxhill Systems, Risk",Dana T.,Saudi Arabia,Prospect,45,"111,193.00",AED,5%,Pipeline,29/12/2026,Confirm budget holder,28/11/2026
+OPP006823,"Onyxbay Finance, Workflow",Noor G.,Oman,Closed Lost,26,"157,764.00",AED,0%,Omitted,15/11/2026,,
+OPP006824,"Garnetfield Finance, Risk",Karim W.,Saudi Arabia,Prospect,45,"25,141.00",AED,15%,Pipeline,07/01/2027,,09/11/2026
+OPP006825,"Garnetstone Finance, Analytics",Layla A.,United Arab Emirates,Develop,35,"66,145.00",AED,25%,Best Case,28/01/2027,Follow up on proposal,03/12/2026
+OPP006826,"Tamarindbay Finance, Risk",Zaid B.,Saudi Arabia,Develop,30,"17,953.00",AED,15%,Best Case,20/12/2026,Demo for finance team,27/11/2026
+OPP006827,"Lanternhaven Clinics, Risk",Tariq P.,United Arab Emirates,Develop,12,"97,634.00",AED,15%,Pipeline,13/12/2026,Security review call,26/11/2026
+OPP006828,"Sandstonegrove Industries, Analytics",Dana T.,Saudi Arabia,Develop,19,"136,153.00",AED,25%,Pipeline,08/03/2027,Demo for finance team,
+OPP006829,"Harbourbay Clinics, Risk",Noor G.,Oman,Develop,9,"70,674.00",AED,30%,Commit,06/02/2027,Book steering meeting,30/10/2026
+OPP006830,"Basaltridge Industries, Workflow",Sara R.,United Arab Emirates,Prospect,44,"65,605.00",AED,20%,Pipeline,17/02/2027,Confirm budget holder,27/11/2026
+OPP006831,"Quartzcrest Industries, Core Platform",Yusuf D.,United Arab Emirates,Prospect,4,"50,855.00",AED,5%,Pipeline,06/01/2027,Get signature date,08/12/2026
+OPP006832,"Oasisgate Clinics, Workflow",Omar H.,Qatar,Develop,4,"17,878.00",AED,30%,Pipeline,12/12/2026,Demo for finance team,30/11/2026
+OPP006833,"Palmwharf Clinics, Analytics",Zaid B.,Saudi Arabia,Develop,22,"542,651.00",AED,30%,Pipeline,26/02/2027,Security review call,20/11/2026
+OPP006834,"Willowhaven Systems, Workflow",Layla A.,United Arab Emirates,Develop,24,"165,817.00",AED,25%,Pipeline,19/02/2027,Send revised quote,11/12/2026
+OPP006835,"Copperstone Industries, Workflow",Zaid B.,Saudi Arabia,Develop,24,"93,748.00",AED,25%,Best Case,04/03/2027,Demo for finance team,08/12/2026
+OPP006837,"Oasisline Advisory, Workflow",Dana T.,United Arab Emirates,Develop,4,"216,565.00",AED,20%,Pipeline,03/02/2027,Confirm budget holder,
+OPP006838,"Falconstone Logistics, Analytics",Sara R.,United Arab Emirates,Prospect,43,"66,705.00",AED,15%,Pipeline,30/12/2026,Demo for finance team,09/12/2026
+OPP006840,"Topazbridge Logistics, Risk",Zaid B.,Saudi Arabia,Develop,25,"63,663.00",AED,20%,Pipeline,15/12/2026,Send revised quote,07/12/2026
+OPP006841,"Sapphirecrest Advisory, Core Platform",Dana T.,Saudi Arabia,Prospect,43,"171,236.00",AED,20%,Pipeline,16/03/2027,Security review call,20/11/2026
+OPP006842,"Tamarindline Logistics, Core Platform",Layla A.,United Arab Emirates,Develop,10,"25,196.00",AED,35%,Best Case,09/01/2027,Confirm budget holder,07/11/2026
+OPP006843,"Mosaicwharf Clinics, Analytics",Leen N.,United Arab Emirates,Develop,22,"22,840.00",AED,25%,Pipeline,27/12/2026,Book steering meeting,20/11/2026
+OPP006844,"Willowfield Finance, Analytics",Sami S.,Saudi Arabia,Prospect,42,"35,992.00",AED,10%,Pipeline,28/12/2026,Demo for finance team,08/11/2026
+OPP006845,"Sapphirebridge Clinics, Core Platform",Sami S.,Saudi Arabia,Propose,16,"302,373.00",AED,50%,Best Case,30/01/2027,,15/11/2026
+OPP006846,"Oasisbay Logistics, Risk",Karim W.,United Arab Emirates,Closed Lost,16,"42,903.00",AED,0%,Omitted,25/11/2026,,
+OPP006847,"Falconline Finance, Analytics",Layla A.,United Arab Emirates,Prospect,41,"29,356.00",AED,5%,Pipeline,23/02/2027,Agree contract terms,11/12/2026
+OPP006848,"Palmbridge Clinics, Core Platform",Sami S.,Saudi Arabia,Closed Lost,26,"29,337.00",AED,0%,Omitted,15/11/2026,,
+OPP006849,"Mosaicwell Advisory, Core Platform",Noor G.,Saudi Arabia,Prospect,41,"95,356.00",AED,20%,Pipeline,06/02/2027,Get signature date,29/11/2026
+OPP006851,"Topazyard Systems, Risk",Hana L.,United Arab Emirates,Propose,6,"18,752.00",AED,40%,Pipeline,05/01/2027,Security review call,07/12/2026
+OPP006853,"Cedaryard Systems, Core Platform",Sara R.,United Arab Emirates,Propose,11,"62,031.00",AED,45%,Best Case,04/12/2026,,07/12/2026
+OPP006854,"Oasisridge Systems, Risk",Maya C.,Kuwait,Prospect,41,"137,186.00",AED,15%,Pipeline,01/02/2027,,22/11/2026
+OPP006855,"Saffrongate Systems, Risk",Rima J.,Saudi Arabia,Prospect,40,"58,159.00",AED,20%,Pipeline,20/02/2027,Confirm budget holder,28/11/2026
+OPP006856,"Sandstonewharf Clinics, Workflow",Yusuf D.,Saudi Arabia,Develop,19,"18,732.00",AED,30%,Best Case,13/12/2026,Confirm budget holder,03/11/2026
+OPP006857,"Saffronwharf Finance, Risk",Faris F.,United Arab Emirates,Closed Lost,1,"21,872.00",AED,0%,Omitted,10/12/2026,,04/12/2026
+OPP006858,"Quartzgate Advisory, Workflow",Karim W.,United Arab Emirates,Prospect,40,"68,112.00",AED,5%,Pipeline,21/02/2027,Demo for finance team,07/11/2026
+OPP006859,"Palmyard Systems, Analytics",Dana T.,Saudi Arabia,Prospect,40,"45,806.00",AED,15%,Pipeline,10/02/2027,,11/12/2026
+OPP006860,"Coralreef Systems, Analytics",Rima J.,Saudi Arabia,Develop,23,"16,454.00",AED,30%,Pipeline,21/01/2027,Send revised quote,06/12/2026
+OPP006861,"Copperway Finance, Workflow",Dana T.,Saudi Arabia,Prospect,39,"32,855.00",AED,20%,Pipeline,18/02/2027,Send revised quote,
+OPP006862,"Onyxhaven Systems, Workflow",Karim W.,United Arab Emirates,Develop,26,"20,355.00",AED,30%,Pipeline,25/12/2026,Get signature date,08/12/2026
+OPP006863,"Mosaicwell Industries, Analytics",Sara R.,United Arab Emirates,Closed Lost,26,"10,401.00",AED,0%,Omitted,15/11/2026,,
+OPP006864,"Topazyard Advisory, Core Platform",Hana L.,United Arab Emirates,Develop,22,"35,687.00",AED,35%,Pipeline,25/12/2026,Book steering meeting,08/12/2026
+OPP006865,"Indigogrove Advisory, Workflow",Dana T.,Saudi Arabia,Closed Lost,22,"28,325.00",AED,0%,Omitted,19/11/2026,,
+OPP006866,"Willowway Finance, Core Platform",Adel M.,United Arab Emirates,Closed Lost,21,"87,514.00",AED,0%,Omitted,20/11/2026,,
+OPP006867,"Tamarindcrest Clinics, Risk",Dana T.,Saudi Arabia,Prospect,38,"170,574.00",AED,5%,Pipeline,16/03/2027,Send revised quote,10/12/2026
+OPP006868,"Marblewharf Logistics, Risk",Huda E.,Bahrain,Closed Lost,25,"30,313.00",AED,0%,Omitted,16/11/2026,,04/11/2026
+OPP006869,"Summitreef Systems, Analytics",Sara R.,United Arab Emirates,Develop,0,"33,683.00",AED,35%,Best Case,22/01/2027,,11/12/2026
+OPP006870,"Marblecrest Systems, Workflow",Huda E.,Bahrain,Develop,24,"30,371.00",AED,15%,Pipeline,24/01/2027,Confirm budget holder,
+OPP006871,"Summitgrove Systems, Core Platform",Layla A.,United Arab Emirates,Develop,19,"72,059.00",AED,25%,Best Case,17/12/2026,Security review call,26/11/2026
+OPP006872,"Saffronyard Logistics, Risk",Sami S.,Kuwait,Prospect,38,"79,992.00",AED,5%,Pipeline,24/01/2027,Send revised quote,25/11/2026
+OPP006873,"Summitgrove Clinics, Analytics",Yusuf D.,United Arab Emirates,Closed Lost,24,"58,206.00",AED,0%,Omitted,17/11/2026,,10/11/2026
+OPP006874,"Juniperwell Finance, Analytics",Karim W.,United Arab Emirates,Develop,11,"98,659.00",AED,25%,Pipeline,11/05/2027,Security review call,24/11/2026
+OPP006875,"Oasisline Finance, Risk",Dana T.,Saudi Arabia,Develop,16,"316,996.00",AED,25%,Best Case,04/01/2027,,06/12/2026
+OPP006876,"Willowridge Advisory, Workflow",Maya C.,Kuwait,Closed Lost,16,"337,833.00",AED,0%,Omitted,25/11/2026,,
+OPP006877,"Amberbridge Clinics, Analytics",Leen N.,United Arab Emirates,Closed Lost,21,"121,926.00",AED,0%,Omitted,20/11/2026,,19/11/2026
+OPP006878,"Topazcrest Advisory, Risk",Dana T.,Oman,Develop,20,"32,469.00",AED,25%,Commit,31/12/2026,Book steering meeting,06/12/2026
+OPP006879,"Basaltrock Systems, Core Platform",Dana T.,Saudi Arabia,Prospect,37,"30,102.00",AED,20%,Pipeline,09/02/2027,Get signature date,09/12/2026
+OPP006880,"Tamarindline Logistics, Core Platform",Leen N.,United Arab Emirates,Develop,17,"168,335.00",AED,25%,Best Case,10/02/2027,,09/11/2026
+OPP006881,"Marblegate Advisory, Risk",Karim W.,United Arab Emirates,Develop,23,"16,805.00",AED,25%,Pipeline,15/03/2027,,19/11/2026
+OPP006882,"Amberbridge Logistics, Workflow",Karim W.,United Arab Emirates,Contract,2,"124,710.00",AED,80%,Best Case,28/12/2026,Book steering meeting,15/11/2026
+OPP006883,"Basaltgrove Clinics, Core Platform",Sami S.,Saudi Arabia,Develop,21,"30,844.00",AED,20%,Best Case,04/02/2027,Send revised quote,05/12/2026
+OPP006884,"Indigostone Systems, Core Platform",Faris F.,United Arab Emirates,Prospect,36,"26,427.00",AED,20%,Pipeline,25/02/2027,,09/12/2026
+OPP006885,"Basaltridge Systems, Analytics",Zaid B.,Saudi Arabia,Closed Lost,16,"14,050.00",AED,0%,Omitted,25/11/2026,,14/11/2026
+OPP006886,"Amberyard Advisory, Analytics",Rami K.,Qatar,Prospect,36,"6,864.00",AED,10%,Pipeline,13/01/2027,Confirm budget holder,09/12/2026
+OPP006887,"Summitwell Logistics, Core Platform",Huda E.,Bahrain,Develop,22,"73,755.00",AED,15%,Best Case,29/12/2026,,
+OPP006888,"Marblegrove Logistics, Analytics",Layla A.,United Arab Emirates,Prospect,36,"38,135.00",AED,15%,Pipeline,11/01/2027,,30/11/2026
+OPP006889,"Basaltbay Industries, Analytics",Faris F.,United Arab Emirates,Propose,4,"16,368.00",AED,50%,Commit,17/01/2027,Book steering meeting,25/11/2026
+OPP006890,"Saffronreef Systems, Analytics",Rima J.,Saudi Arabia,Prospect,35,"56,229.00",AED,10%,Pipeline,31/01/2027,,
+OPP006891,"Pearlgate Systems, Workflow",Rima J.,Saudi Arabia,Prospect,34,"34,859.00",AED,20%,Pipeline,30/12/2026,Confirm budget holder,08/12/2026
+OPP006892,"Lanternstone Logistics, Analytics",Hana L.,United Arab Emirates,Develop,3,"77,736.00",AED,35%,Best Case,01/01/2027,Get signature date,11/12/2026
+OPP006893,"Amberhill Finance, Risk",Yusuf D.,United Arab Emirates,Develop,13,"133,483.00",AED,15%,Pipeline,25/01/2027,Confirm budget holder,01/12/2026
+OPP006894,"Marblerock Advisory, Analytics",Rima J.,United Arab Emirates,Prospect,34,"112,469.00",AED,5%,Pipeline,20/02/2027,Send revised quote,
+OPP006895,"Harbourrock Finance, Workflow",Sami S.,Saudi Arabia,Develop,22,"318,640.00",AED,15%,Pipeline,04/05/2027,Get signature date,22/11/2026
+OPP006896,"Marblegrove Systems, Workflow",Zaid B.,Saudi Arabia,Prospect,33,"216,598.00",AED,5%,Pipeline,13/02/2027,Demo for finance team,
+OPP006897,"Mosaicway Logistics, Analytics",Tariq P.,United Arab Emirates,Prospect,33,"44,941.00",AED,10%,Pipeline,19/01/2027,Agree contract terms,10/12/2026
+OPP006898,"Oasisgrove Advisory, Workflow",Rima J.,Saudi Arabia,Prospect,33,"47,760.00",AED,20%,Pipeline,15/02/2027,,
+OPP006899,"Onyxrock Finance, Workflow",Zaid B.,Saudi Arabia,Prospect,33,"39,551.00",AED,5%,Best Case,22/02/2027,,08/12/2026
+OPP006900,"Amberridge Industries, Core Platform",Rami K.,Bahrain,Closed Lost,15,"9,075.00",AED,0%,Omitted,26/11/2026,,
+OPP006901,"Summitreef Systems, Workflow",Faris F.,United Arab Emirates,Prospect,33,"190,566.00",AED,10%,Pipeline,06/01/2027,,11/12/2026
+OPP006902,"Junipergrove Logistics, Core Platform",Tariq P.,United Arab Emirates,Prospect,33,"78,709.00",AED,10%,Pipeline,27/03/2027,,15/11/2026
+OPP006903,"Sapphirebay Systems, Risk",Rima J.,Saudi Arabia,Prospect,32,"166,086.00",AED,15%,Pipeline,01/01/2027,Follow up on proposal,29/11/2026
+OPP006904,"Saffrongate Logistics, Core Platform",Karim W.,United Arab Emirates,Prospect,32,"126,275.00",AED,20%,Pipeline,02/01/2027,Get signature date,
+OPP006905,"Topazreef Systems, Risk",Zaid B.,Saudi Arabia,Develop,21,"96,960.00",AED,35%,Best Case,22/12/2026,Confirm budget holder,05/12/2026
+OPP006906,"Summitgrove Clinics, Workflow",Sami S.,United Arab Emirates,Develop,14,"102,576.00",AED,30%,Pipeline,13/06/2027,Follow up on proposal,05/12/2026
+OPP006907,"Falconway Finance, Workflow",Rami K.,Qatar,Prospect,32,"73,726.00",AED,10%,Pipeline,29/12/2026,Security review call,06/12/2026
+OPP006908,"Saffronbay Systems, Workflow",Huda E.,Bahrain,Develop,20,"93,060.00",AED,30%,Best Case,24/01/2027,,09/12/2026
+OPP006909,"Willowreef Clinics, Workflow",Faris F.,United Arab Emirates,Propose,11,"24,665.00",AED,55%,Best Case,24/12/2026,Follow up on proposal,08/12/2026
+OPP006910,"Falconway Finance, Risk",Omar H.,Qatar,Closed Lost,22,"18,074.00",AED,0%,Omitted,19/11/2026,,
+OPP006911,"Mosaicbridge Industries, Risk",Rima J.,Saudi Arabia,Prospect,31,"102,091.00",AED,10%,Best Case,01/02/2027,Demo for finance team,10/12/2026
+OPP006912,"Sapphirereef Logistics, Analytics",Sara R.,United Arab Emirates,Develop,13,"9,905.00",AED,30%,Pipeline,15/02/2027,Send revised quote,
+OPP006913,"Amberstone Clinics, Workflow",Layla A.,United Arab Emirates,Contract,2,"38,751.00",AED,85%,Commit,22/01/2027,Demo for finance team,28/11/2026
+OPP006914,"Junipercrest Clinics, Risk",Rami K.,Qatar,Prospect,29,"27,832.00",AED,15%,Pipeline,13/02/2027,Security review call,
+OPP006915,"Saffronbay Systems, Core Platform",Layla A.,United Arab Emirates,Closed Lost,17,"43,564.00",AED,0%,Omitted,24/11/2026,,20/11/2026
+OPP006916,"Topazline Logistics, Analytics",Tariq P.,Oman,Prospect,28,"5,000.00",AED,15%,Pipeline,21/02/2027,Get signature date,
+OPP006917,"Mosaicgate Industries, Core Platform",Hana L.,United Arab Emirates,Closed Lost,5,"57,244.00",AED,0%,Omitted,06/12/2026,,
+OPP006918,"Tamarindwell Finance, Workflow",Faris F.,United Arab Emirates,Develop,13,"62,553.00",AED,20%,Pipeline,19/03/2027,Book steering meeting,
+OPP006919,"Tamarindwharf Logistics, Analytics",Yusuf D.,United Arab Emirates,Prospect,28,"23,827.00",AED,20%,Pipeline,17/01/2027,Get signature date,08/12/2026
+OPP006920,"Harbourridge Advisory, Risk",Dana T.,Saudi Arabia,Prospect,28,"399,195.00",AED,5%,Pipeline,06/03/2027,Confirm budget holder,05/12/2026
+OPP006921,"Sapphirefield Systems, Workflow",Huda E.,Bahrain,Prospect,27,"35,563.00",AED,5%,Pipeline,15/02/2027,Security review call,
+OPP006922,"Mosaicgate Advisory, Core Platform",Maya C.,Kuwait,Prospect,26,"26,331.00",AED,20%,Pipeline,14/02/2027,,01/12/2026
+OPP006923,"Garnetwell Systems, Core Platform",Dana T.,Saudi Arabia,Prospect,26,"262,861.00",AED,10%,Best Case,30/01/2027,Send revised quote,07/12/2026
+OPP006924,"Mosaicpoint Clinics, Workflow",Hana L.,United Arab Emirates,Prospect,26,"12,145.00",AED,15%,Pipeline,07/02/2027,Send revised quote,03/12/2026
+OPP006925,"Palmcrest Systems, Analytics",Rami K.,Qatar,Closed Lost,7,"20,293.00",AED,0%,Omitted,04/12/2026,,19/11/2026
+OPP006926,"Oasispoint Industries, Core Platform",Hana L.,United Arab Emirates,Prospect,25,"236,291.00",AED,5%,Pipeline,06/02/2027,Get signature date,11/12/2026
+OPP006927,"Juniperfield Logistics, Analytics",Noor G.,Oman,Develop,16,"9,422.00",AED,35%,Best Case,27/01/2027,Book steering meeting,
+OPP006928,"Pearlyard Systems, Workflow",Layla A.,United Arab Emirates,Develop,3,"45,547.00",AED,20%,Pipeline,06/01/2027,Send revised quote,06/12/2026
+OPP006929,"Summitcrest Finance, Core Platform",Tariq P.,Oman,Develop,1,"39,153.00",AED,25%,Pipeline,26/01/2027,Send revised quote,
+OPP006930,"Marblestone Systems, Core Platform",Karim W.,United Arab Emirates,Develop,0,"196,055.00",AED,15%,Best Case,12/01/2027,Follow up on proposal,
+OPP006931,"Onyxridge Systems, Risk",Adel M.,United Arab Emirates,Propose,11,"140,737.00",AED,55%,Commit,13/01/2027,Book steering meeting,09/12/2026
+OPP006932,"Falconrock Systems, Risk",Dana T.,Saudi Arabia,Prospect,24,"36,901.00",AED,20%,Pipeline,14/01/2027,Get signature date,29/11/2026
+OPP006933,"Garnethill Finance, Analytics",Adel M.,United Arab Emirates,Closed Lost,12,"14,305.00",AED,0%,Omitted,29/11/2026,,
+OPP006934,"Topazreef Advisory, Risk",Hana L.,United Arab Emirates,Closed Lost,14,"13,038.00",AED,0%,Omitted,27/11/2026,,25/11/2026
+OPP006935,"Palmgrove Industries, Workflow",Maya C.,Kuwait,Develop,6,"101,411.00",AED,35%,Best Case,02/03/2027,Agree contract terms,10/12/2026
+OPP006936,"Garnetrock Advisory, Analytics",Sami S.,Saudi Arabia,Prospect,24,"68,887.00",AED,15%,Pipeline,17/02/2027,,
+OPP006937,"Cedargate Clinics, Core Platform",Sara R.,United Arab Emirates,Prospect,23,"30,238.00",AED,5%,Pipeline,12/12/2026,Security review call,
+OPP006938,"Copperline Systems, Analytics",Dana T.,Saudi Arabia,Prospect,23,"20,288.00",AED,5%,Pipeline,02/01/2027,Get signature date,22/11/2026
+OPP006939,"Juniperwharf Logistics, Core Platform",Leen N.,United Arab Emirates,Prospect,22,"46,330.00",AED,5%,Pipeline,26/12/2026,Security review call,10/12/2026
+OPP006940,"Harbourhill Logistics, Workflow",Hana L.,United Arab Emirates,Prospect,22,"44,816.00",AED,5%,Pipeline,01/04/2027,Send revised quote,
+OPP006941,"Quartzgrove Clinics, Analytics",Rami K.,Qatar,Prospect,21,"5,569.00",AED,15%,Pipeline,11/01/2027,Book steering meeting,
+OPP006942,"Juniperpoint Advisory, Core Platform",Layla A.,United Arab Emirates,Prospect,21,"27,599.00",AED,5%,Pipeline,28/02/2027,,07/12/2026
+OPP006943,"Juniperhaven Advisory, Analytics",Omar H.,Qatar,Prospect,21,"23,112.00",AED,15%,Best Case,16/01/2027,,25/11/2026
+OPP006944,"Topazcrest Finance, Core Platform",Layla A.,United Arab Emirates,Prospect,21,"11,177.00",AED,5%,Pipeline,20/03/2027,Get signature date,
+OPP006945,"Marblegate Clinics, Workflow",Sara R.,United Arab Emirates,Prospect,21,"19,814.00",AED,10%,Pipeline,19/03/2027,Security review call,
+OPP006946,"Indigogrove Industries, Core Platform",Omar H.,Qatar,Closed Lost,2,"45,686.00",AED,0%,Omitted,09/12/2026,,
+OPP006947,"Cedarwharf Industries, Core Platform",Hana L.,United Arab Emirates,Develop,1,"12,062.00",AED,15%,Pipeline,01/02/2027,Confirm budget holder,08/12/2026
+OPP006948,"Sapphiregrove Systems, Risk",Tariq P.,Oman,Prospect,20,"22,324.00",AED,10%,Pipeline,11/02/2027,Demo for finance team,30/11/2026
+OPP006949,"Oasisbay Logistics, Core Platform",Hana L.,United Arab Emirates,Prospect,20,"13,861.00",AED,15%,Pipeline,27/02/2027,,02/12/2026
+OPP006950,"Sandstonestone Logistics, Analytics",Dana T.,Saudi Arabia,Prospect,20,"14,404.00",AED,5%,Pipeline,29/01/2027,Demo for finance team,
+OPP006951,"Mosaiccrest Systems, Workflow",Sara R.,United Arab Emirates,Prospect,20,"68,930.00",AED,5%,Pipeline,17/02/2027,,
+OPP006952,"Lanterngate Finance, Analytics",Faris F.,United Arab Emirates,Prospect,20,"53,879.00",AED,5%,Pipeline,24/02/2027,Security review call,
+OPP006953,"Amberrock Logistics, Analytics",Rima J.,Saudi Arabia,Prospect,19,"12,470.00",AED,5%,Pipeline,09/02/2027,Follow up on proposal,
+OPP006954,"Tamarindfield Systems, Risk",Tariq P.,Oman,Develop,2,"23,376.00",AED,20%,Pipeline,28/01/2027,Follow up on proposal,
+OPP006955,"Marblestone Systems, Risk",Yusuf D.,United Arab Emirates,Closed Lost,12,"100,098.00",AED,0%,Omitted,29/11/2026,,
+OPP006956,"Sapphirereef Finance, Analytics",Rami K.,United Arab Emirates,Propose,4,"23,140.00",AED,45%,Commit,29/12/2026,Confirm budget holder,06/12/2026
+OPP006957,"Marbleridge Finance, Workflow",Yusuf D.,United Arab Emirates,Prospect,19,"9,049.00",AED,10%,Pipeline,02/03/2027,Demo for finance team,
+OPP006958,"Willowwell Industries, Risk",Hana L.,United Arab Emirates,Prospect,18,"12,349.00",AED,15%,Best Case,17/02/2027,Security review call,27/11/2026
+OPP006959,"Quartzyard Logistics, Analytics",Zaid B.,Saudi Arabia,Prospect,18,"9,488.00",AED,15%,Pipeline,15/02/2027,Get signature date,06/12/2026
+OPP006960,"Basaltpoint Logistics, Core Platform",Maya C.,Kuwait,Develop,8,"73,390.00",AED,15%,Best Case,30/12/2026,Demo for finance team,09/12/2026
+OPP006961,"Oasiscrest Finance, Core Platform",Dana T.,Saudi Arabia,Prospect,17,"252,155.00",AED,20%,Pipeline,19/03/2027,Demo for finance team,01/12/2026
+OPP006962,"Coralreef Clinics, Risk",Hana L.,United Arab Emirates,Prospect,17,"167,878.00",AED,15%,Pipeline,11/06/2027,Demo for finance team,25/11/2026
+OPP006963,"Sapphirefield Finance, Analytics",Hana L.,Bahrain,Develop,1,"39,317.00",AED,15%,Commit,16/02/2027,Book steering meeting,
+OPP006964,"Basaltpoint Logistics, Core Platform",Maya C.,Kuwait,Prospect,16,"66,592.00",AED,20%,Pipeline,08/03/2027,,
+OPP006965,"Pearlwell Systems, Analytics",Omar H.,Qatar,Prospect,16,"47,544.00",AED,20%,Pipeline,12/02/2027,Follow up on proposal,05/12/2026
+OPP006966,"Willowstone Systems, Core Platform",Zaid B.,Saudi Arabia,Prospect,16,"34,358.00",AED,5%,Pipeline,15/12/2026,Confirm budget holder,
+OPP006967,"Garnetreef Industries, Workflow",,United Arab Emirates,Prospect,16,"21,785.00",AED,5%,Pipeline,21/01/2027,Demo for finance team,07/12/2026
+OPP006968,"Oasisridge Systems, Workflow",,Kuwait,Prospect,16,"69,607.00",AED,10%,Best Case,19/02/2027,Get signature date,
+OPP006969,"Falconcrest Industries, Risk",Sami S.,Saudi Arabia,Prospect,16,"25,825.00",AED,10%,Pipeline,16/02/2027,,
+OPP006970,"Palmbridge Finance, Risk",Faris F.,United Arab Emirates,Prospect,15,"21,527.00",AED,20%,Best Case,28/02/2027,Follow up on proposal,
+OPP006971,"Harbourgate Clinics, Risk",Tariq P.,Saudi Arabia,Prospect,15,"385,078.00",AED,5%,Pipeline,23/04/2027,Send revised quote,
+OPP006972,"Summitpoint Clinics, Risk",Zaid B.,Saudi Arabia,Prospect,15,"25,608.00",AED,20%,Pipeline,21/01/2027,Get signature date,09/12/2026
+OPP006973,"Saffrongate Logistics, Risk",Sara R.,United Arab Emirates,Prospect,15,"117,345.00",AED,5%,Pipeline,18/02/2027,Get signature date,30/11/2026
+OPP006974,"Basaltpoint Logistics, Core Platform",Maya C.,Kuwait,Prospect,15,"18,915.00",AED,15%,Pipeline,15/02/2027,,
+OPP006975,"Copperfield Finance, Core Platform",Omar H.,Qatar,Develop,6,"32,003.00",AED,15%,Pipeline,31/12/2026,Confirm budget holder,08/12/2026
+OPP006976,"Tamarindrock Advisory, Workflow",Dana T.,Saudi Arabia,Prospect,15,"52,298.00",AED,5%,Pipeline,04/01/2027,Security review call,04/12/2026
+OPP006977,"Marblerock Advisory, Risk",Noor G.,United Arab Emirates,Prospect,14,"54,014.00",AED,10%,Commit,29/01/2027,Get signature date,30/11/2026
+OPP006978,"Saffroncrest Clinics, Workflow",Leen N.,United Arab Emirates,Prospect,14,"46,174.00",AED,5%,Pipeline,26/01/2027,,
+OPP006979,"Tamarindfield Clinics, Analytics",Noor G.,Oman,Develop,3,"166,534.00",AED,15%,Best Case,11/05/2027,Get signature date,05/12/2026
+OPP006980,"Summitline Clinics, Analytics",Sami S.,Saudi Arabia,Prospect,14,"115,379.00",AED,5%,Pipeline,02/04/2027,Get signature date,
+OPP006981,"Oasispoint Industries, Analytics",Hana L.,United Arab Emirates,Develop,1,"97,007.00",AED,30%,Pipeline,18/03/2027,Demo for finance team,09/12/2026
+OPP006982,"Coralgate Industries, Workflow",Yusuf D.,United Arab Emirates,Prospect,14,"108,814.00",AED,5%,Pipeline,05/02/2027,Get signature date,
+OPP006983,"Saffronway Systems, Analytics",Rima J.,Saudi Arabia,Prospect,14,"170,672.00",AED,5%,Pipeline,16/03/2027,,08/12/2026
+OPP006984,"Willowhill Finance, Analytics",Noor G.,Oman,Prospect,13,"14,648.00",AED,5%,Pipeline,06/03/2027,Send revised quote,07/12/2026
+OPP006985,"Pearlwharf Logistics, Core Platform",Rima J.,Saudi Arabia,Prospect,13,"99,799.00",AED,5%,Pipeline,21/03/2027,,
+OPP006986,"Juniperrock Advisory, Core Platform",Dana T.,Saudi Arabia,Prospect,13,"194,198.00",AED,5%,Pipeline,06/04/2027,Confirm budget holder,08/12/2026
+OPP006987,"Indigogate Finance, Workflow",Leen N.,United Arab Emirates,Prospect,13,"132,654.00",AED,10%,Pipeline,27/05/2027,Confirm budget holder,
+OPP006988,"Oasiscrest Finance, Analytics",Omar H.,United Arab Emirates,Prospect,13,"35,619.00",AED,10%,Pipeline,17/01/2027,Security review call,06/12/2026
+OPP006989,"Lanternreef Clinics, Analytics",Rima J.,Saudi Arabia,Prospect,13,"150,268.00",AED,15%,Best Case,01/05/2027,Get signature date,
+OPP006990,"Garnetpoint Systems, Core Platform",Layla A.,United Arab Emirates,Prospect,13,"40,236.00",AED,5%,Pipeline,18/12/2026,Follow up on proposal,
+OPP006991,"Garnetgate Finance, Core Platform",Leen N.,United Arab Emirates,Prospect,13,"414,359.00",AED,10%,Pipeline,15/04/2027,Book steering meeting,
+OPP006992,"Willowridge Advisory, Core Platform",Omar H.,Qatar,Prospect,12,"76,552.00",AED,5%,Pipeline,02/02/2027,Follow up on proposal,
+OPP006993,"Junipercrest Systems, Core Platform",Rima J.,Saudi Arabia,Prospect,12,"37,078.00",AED,5%,Pipeline,24/02/2027,Security review call,03/12/2026
+OPP006994,"Juniperhaven Advisory, Analytics",Omar H.,Qatar,Prospect,12,"18,020.00",AED,15%,Pipeline,16/02/2027,Follow up on proposal,
+OPP006995,"Mosaicbridge Finance, Analytics",Maya C.,Kuwait,Prospect,12,"8,442.00",AED,10%,Pipeline,25/01/2027,Confirm budget holder,06/12/2026
+OPP006996,"Basaltridge Logistics, Risk",Zaid B.,Saudi Arabia,Prospect,11,"14,350.00",AED,15%,Pipeline,25/01/2027,Demo for finance team,
+OPP006997,"Willowhill Clinics, Core Platform",Zaid B.,Saudi Arabia,Prospect,11,"277,416.00",AED,15%,Pipeline,01/03/2027,,
+OPP006998,"Sapphirestone Logistics, Workflow",Yusuf D.,United Arab Emirates,Prospect,11,"9,699.00",AED,5%,Pipeline,24/02/2027,Confirm budget holder,09/12/2026
+OPP006999,"Tamarindhill Finance, Workflow",Karim W.,United Arab Emirates,Prospect,11,"73,573.00",AED,5%,Pipeline,07/03/2027,Security review call,
+OPP007000,"Saffronhaven Industries, Analytics",Zaid B.,Saudi Arabia,Prospect,11,"49,695.00",AED,20%,Pipeline,15/03/2027,Follow up on proposal,
+OPP007001,"Quartzbay Advisory, Workflow",Sami S.,Saudi Arabia,Prospect,11,"680,723.00",AED,5%,Pipeline,23/03/2027,Confirm budget holder,07/12/2026
+OPP007002,"Sandstonehill Clinics, Analytics",Huda E.,Bahrain,Prospect,11,"5,925.00",AED,10%,Best Case,08/04/2027,Agree contract terms,
+OPP007003,"Sapphirereef Advisory, Core Platform",Rima J.,Saudi Arabia,Prospect,11,"95,473.00",AED,10%,Commit,02/04/2027,Book steering meeting,04/12/2026
+OPP007004,"Summitbridge Finance, Workflow",Maya C.,Kuwait,Prospect,10,"130,090.00",AED,10%,Pipeline,09/04/2027,Follow up on proposal,05/12/2026
+OPP007005,"Indigoway Industries, Analytics",Zaid B.,Saudi Arabia,Prospect,10,"37,939.00",AED,20%,Pipeline,21/02/2027,Demo for finance team,
+OPP007006,"Willowrock Finance, Workflow",Adel M.,Kuwait,Prospect,9,"5,000.00",AED,15%,Pipeline,20/01/2027,Security review call,
+OPP007007,"Willowline Industries, Analytics",Dana T.,Saudi Arabia,Prospect,9,"54,778.00",AED,5%,Pipeline,07/04/2027,Follow up on proposal,
+OPP007008,"Willowyard Advisory, Analytics",Karim W.,United Arab Emirates,Prospect,9,"25,401.00",AED,5%,Pipeline,22/01/2027,,
+OPP007009,"Copperwell Finance, Analytics",Adel M.,Oman,Prospect,8,"86,531.00",AED,20%,Pipeline,16/03/2027,Security review call,
+OPP007010,"Palmwell Systems, Risk",Sara R.,United Arab Emirates,Prospect,8,"204,789.00",AED,5%,Pipeline,18/05/2027,Confirm budget holder,
+OPP007011,"Topazridge Clinics, Core Platform",Sara R.,Qatar,Prospect,8,"24,795.00",AED,5%,Pipeline,28/02/2027,,03/12/2026
+OPP007012,"Summitline Clinics, Risk",Zaid B.,Saudi Arabia,Prospect,8,"101,533.00",AED,5%,Pipeline,28/03/2027,Get signature date,09/12/2026
+OPP007013,"Marblerock Systems, Risk",Sara R.,United Arab Emirates,Prospect,7,"73,678.00",AED,5%,Pipeline,01/05/2027,Agree contract terms,
+OPP007014,"Onyxway Finance, Core Platform",Yusuf D.,United Arab Emirates,Prospect,7,"90,301.00",AED,10%,Best Case,02/02/2027,Book steering meeting,
+OPP007015,"Pearlbay Clinics, Analytics",Noor G.,Oman,Prospect,7,"39,496.00",AED,5%,Pipeline,19/03/2027,Follow up on proposal,
+OPP007016,"Onyxyard Industries, Workflow",Rima J.,Saudi Arabia,Prospect,7,"22,769.00",AED,15%,Pipeline,09/03/2027,Confirm budget holder,
+OPP007017,"Onyxreef Finance, Core Platform",Rami K.,Saudi Arabia,Prospect,6,"28,894.00",AED,20%,Pipeline,10/03/2027,,
+OPP007018,"Falconline Industries, Workflow",Zaid B.,Saudi Arabia,Prospect,6,"5,000.00",AED,15%,Pipeline,19/03/2027,Agree contract terms,
+OPP007019,"Harbourway Advisory, Workflow",Sami S.,Qatar,Prospect,6,"274,739.00",AED,5%,Pipeline,27/03/2027,Security review call,08/12/2026
+OPP007020,"Willowbridge Finance, Analytics",Maya C.,United Arab Emirates,Prospect,6,"54,539.00",AED,10%,Best Case,25/02/2027,Follow up on proposal,09/12/2026
+OPP007021,"Indigobay Industries, Analytics",Dana T.,Saudi Arabia,Prospect,6,"58,742.00",AED,5%,Pipeline,20/01/2027,Follow up on proposal,08/12/2026
+OPP007022,"Saffronwell Clinics, Analytics",Yusuf D.,Oman,Prospect,6,"349,292.00",AED,5%,Pipeline,24/03/2027,,
+OPP007023,"Pearlgrove Industries, Core Platform",Rima J.,Saudi Arabia,Prospect,5,"23,781.00",AED,15%,Best Case,31/01/2027,Follow up on proposal,
+OPP007024,"Amberrock Logistics, Risk",Rima J.,Saudi Arabia,Prospect,5,"43,954.00",AED,15%,Pipeline,18/02/2027,Security review call,
+OPP007025,"Garnetline Logistics, Risk",Dana T.,Saudi Arabia,Prospect,5,"203,755.00",AED,5%,Pipeline,30/03/2027,Follow up on proposal,08/12/2026
+OPP007026,"Saffronpoint Systems, Workflow",Sara R.,United Arab Emirates,Prospect,5,"5,000.00",AED,15%,Pipeline,26/01/2027,Confirm budget holder,
+OPP007027,"Mosaicyard Finance, Core Platform",Rami K.,Qatar,Prospect,4,"88,591.00",AED,15%,Pipeline,23/02/2027,,
+OPP007028,"Falconpoint Finance, Core Platform",Yusuf D.,United Arab Emirates,Prospect,4,"25,621.00",AED,5%,Pipeline,25/01/2027,Get signature date,
+OPP007029,"Cedargate Industries, Analytics",Zaid B.,Saudi Arabia,Prospect,4,"52,049.00",AED,20%,Pipeline,18/01/2027,Follow up on proposal,
+OPP007030,"Indigoyard Advisory, Risk",Dana T.,Saudi Arabia,Prospect,3,"52,513.00",AED,10%,Pipeline,11/02/2027,Demo for finance team,
+OPP007031,"Cedarhill Clinics, Risk",Omar H.,Qatar,Prospect,2,"28,393.00",AED,20%,Pipeline,17/02/2027,Demo for finance team,
+OPP007032,"Mosaicpoint Advisory, Analytics",Karim W.,United Arab Emirates,Prospect,2,"29,184.00",AED,5%,Pipeline,29/03/2027,Confirm budget holder,
+OPP007033,"Oasisyard Systems, Core Platform",Maya C.,Kuwait,Prospect,2,"224,903.00",AED,5%,Best Case,01/03/2027,Book steering meeting,
+OPP007034,"Harbourwharf Advisory, Core Platform",Rima J.,United Arab Emirates,Prospect,1,"10,174.00",AED,5%,Best Case,28/01/2027,Get signature date,11/12/2026
+OPP007035,"Sapphirefield Systems, Core Platform",Dana T.,Saudi Arabia,Prospect,1,"37,948.00",AED,5%,Pipeline,10/02/2027,Follow up on proposal,
+OPP007036,"Quartzcrest Finance, Workflow",Layla A.,United Arab Emirates,Prospect,1,"49,169.00",AED,10%,Best Case,18/03/2027,Send revised quote,
+OPP007037,"Junipergrove Industries, Analytics",Zaid B.,Saudi Arabia,Prospect,1,"110,745.00",AED,15%,Pipeline,13/03/2027,Book steering meeting,
+OPP007038,"Garnetrock Advisory, Risk",Zaid B.,Saudi Arabia,Prospect,0,"174,334.00",AED,15%,Best Case,08/03/2027,Demo for finance team,
+OPP007039,"Pearlbridge Systems, Workflow",Hana L.,United Arab Emirates,Prospect,0,"20,291.00",AED,5%,Pipeline,11/02/2027,,11/12/2026
+OPP007040,"Cedargrove Systems, Risk",Adel M.,Qatar,Prospect,0,"42,081.00",AED,5%,Pipeline,11/04/2027,Agree contract terms,
+
+Confidential Information - Do Not Distribute

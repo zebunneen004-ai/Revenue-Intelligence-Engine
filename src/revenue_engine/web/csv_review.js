@@ -90,6 +90,7 @@ const CsvReview = (() => {
   /* The currency written in or around an amount, such as "USD 1,000" or "€500". Null when there is none. */
   const SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP", "₹": "INR"};
   function currencyOf(raw) {
+    if (!/\d/.test(raw)) return null;  // "TBC" is not a currency
     const m = /^([A-Za-z]{3}|[$€£₹])|([A-Za-z]{3}|[$€£₹])$/.exec(raw.replace(/[\s\u00a0]/g, ""));
     return m ? SYMBOLS[m[0]] || m[0].toUpperCase() : null;
   }
@@ -115,8 +116,8 @@ const CsvReview = (() => {
   }
 
   function money(raw) {
+    if (!raw.trim()) return null;
     const s = raw.replace(/[\s\u00a0]/g, "").replace(/^(?:[A-Za-z]{3}|[$€£₹])|(?:[A-Za-z]{3}|[$€£₹])$/g, "");
-    if (!s) return null;
     const m = /^(\d{1,3}(?:,\d{3})+|\d{1,13})(?:\.(\d+))?$/.exec(s);
     if (!m) return undefined;
     const digits = (m[2] || "").padEnd(3, "0");
@@ -184,14 +185,14 @@ const CsvReview = (() => {
       const status = options.status[col.stage[i].trim()] ?? guessStatus(col.stage[i]);
       const open = status === "open";
       let amount = money(col.amount[i]);
-      if (amount === undefined) { add("amount", at); amount = 0n; }
+      if (amount === undefined) { add("amount", at + " (" + col.amount[i].trim().slice(0, 20) + ")"); amount = 0n; }
       if (amount === null) { if (open) add("blankAmount", at); amount = 0n; }
       let rate = col.probability ? percent(col.probability[i], options.fraction) : null;
-      if (rate === undefined) { add("probability", at); rate = null; }
+      if (rate === undefined) { add("probability", at + " (" + col.probability[i].trim().slice(0, 20) + ")"); rate = null; }
       if (rate === null && open && col.probability) add("blankProbability", at);
       if (open && !options.fraction && rate > 0 && rate < 1e6 && !/%/.test(col.probability[i])) add("tiny", at);
       const close = isoDate(col.close[i], options.order);
-      if (close === undefined) add("close", at);
+      if (close === undefined) add("close", at + " (" + (col.close[i].trim().slice(0, 20) || "blank") + ")");
       const owner = col.owner[i].trim() || "No owner";
       const market = col.market ? col.market[i].trim() || "No market" : "Not provided";
       const category = col.category ? col.category[i].trim() || "Not set" : "Not provided";

@@ -156,6 +156,7 @@ def test_markets_and_compressed_files(tmp_path):
     ("D1,31/04/2026,Demo,5", {"order": "dmy"}, "not a real date"),
     ("D1,soon,Demo,5", {}, "Line 2: Cannot read the date"),
     ("D1,2026-01-02,Demo,five", {}, "Cannot read the amount"),
+    ("D1,2026-01-02,Demo,TBC", {}, "Cannot read the amount"),
     ("D1,2026-01-02,Legal,5", {}, "Legal"),
     ("", {}, "No usable rows"),
 ])

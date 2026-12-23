@@ -2,23 +2,28 @@
 
 [![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml)
 
-**Why did the pipeline move, how uncertain is the forecast, and when should you stop trusting it?**
+**What changed in the pipeline, what should we expect, and when should we stop trusting the forecast?**
 
-A Python toolkit for sales operations. It explains week-to-week pipeline changes deal by deal, puts tested ranges around a 60-day revenue forecast, warns when that forecast is going wrong before the results arrive, and shows what to use instead.
+An app for sales operations. It traces every pipeline change to a deal, forecasts the next 60 days with a tested range, and warns when that forecast is breaking, before the results arrive.
 
-[**Try it on your own CRM exports**](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/docs/index.html) · [Example review](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/pipeline-review.html) · [Example outlook](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/outlook.html) · [Forecast replay](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/forecast-ranges.html)
+![The app's overview screen](screenshots/app.png)
 
-Each is one HTML file. Right-click a link, choose **Save link as**, then open the saved file in a browser. The first one compares two CSV exports without uploading them anywhere, and has sample files built in. [What it accepts](docs/browser-tool.md)
+[**Open the demo**](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/docs/index.html): right-click, choose **Save link as**, and open the saved file in a browser. It is one HTML file that works offline.
+
+- **Every pipeline total opens the deals that add up to it.**
+- **It compares two of your own CRM exports in the browser.** Nothing is uploaded.
+- **It says when it does not know.** Small teams get no forecast, and a sudden slowdown gets a forecast for each recovery date.
+- **It makes a one-page briefing** to print or send.
+
+The demo business is simulated. [Guide to the app, and what your files need](docs/app.md)
+
+The rest of this page is the evidence behind it: what was tested, what held up and what failed.
 
 ## 1. Why did the pipeline move?
 
-> Open pipeline rose AED 1.15M, but weighted pipeline fell AED 552k. Is that bad news?
+Weighted pipeline can fall because deals were won, so a drop is not always bad news. The app splits each change into new, won, lost, resized and re-rated deals, and the parts add up exactly.
 
-Mostly not. AED 357k of the drop is a deal that was **won** and left the open pipeline. The other changes net to −AED 195k, and every dirham traces to a named deal.
-
-![Weekly pipeline review with reconciled movements and a manager review list](screenshots/v2-pipeline-review.png)
-
-When a deal's size and probability change together, the review splits the effect so the answer does not depend on which change is applied first. [Walkthrough and formulas](docs/pipeline-review.md)
+When a deal's size and probability change together, the effect is split so the answer does not depend on which change is applied first. [Walkthrough and formulas](docs/pipeline-review.md)
 
 ## 2. How uncertain is the forecast, and when does it break?
 
@@ -88,19 +93,17 @@ Python 3.11 or later.
 git clone https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine.git
 cd Revenue-Intelligence-Engine
 python -m pip install -e .
-revenue-review --demo --output build/review
-revenue-ranges --output build/ranges
-revenue-outlook --demo --output build/outlook
+revenue-app --demo --output build/app.html
 ```
 
-Then open the HTML file in each folder. Use a new output folder each time.
+Then open `build/app.html`. To use your own files, see the [guide](docs/app.md#with-your-own-data).
 
-No report makes network calls. The first two need only the Python standard library. On a machine where you cannot install packages, set `PYTHONPATH=src` and run `python -m revenue_engine.pipeline_review` with the same options.
+Three smaller reports came before the app and still work: `revenue-review` ([example](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/pipeline-review.html)), `revenue-ranges` ([example](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/forecast-ranges.html)) and `revenue-outlook` ([example](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/outlook.html)). Nothing here makes network calls.
 
 To run the checks:
 
 ```bash
-python -m pip install -c constraints.txt -e ".[test,dashboard]"
+python -m pip install -c constraints.txt -e ".[test,browser,dashboard]"
 python -m pytest -q
 python scripts/audit_release.py
 ```
@@ -111,7 +114,7 @@ python scripts/audit_release.py
 - **The simulated slowdowns are tidy.** They start once and stay, and movement and revenue fall together. The [real shutdown](docs/permit-test.md) was deeper, partly reversed within months, and the flow model struggled with it.
 - **The simulator is simplified.** Segment, industry and deal size have little effect on who wins, which limits what a richer model can learn.
 - **No real B2B sales data has been tested.** The real datasets cover building permits, loan applications and [lead conversion](results/real_validation/olist_real_data_findings.md).
-- **The browser tool and the outlook command have only been run on fictional or simulated exports.**
+- **The app has only been run on simulated and made-up exports.** No sales team has used it yet.
 
 ## Next
 
@@ -119,13 +122,13 @@ The planned work is finished. Three things would add the most, and all of them n
 
 1. **A sales team's own history**, with a known slowdown in it.
 2. **A second real shock**, to test the recovery scenarios blind.
-3. **Feedback from sales operations teams** on the browser tool and the outlook report.
+3. **Feedback from sales operations teams** on the app.
 
 ## Find your way around
 
 | Path | Contents |
 |---|---|
-| `src/revenue_engine/` | Pipeline review, forecast ranges, simulator, models, read-only Salesforce capture |
+| `src/revenue_engine/` | The app, pipeline review, forecast ranges, simulator, models, read-only Salesforce capture |
 | `src/revenue_engine/assistant/` | Experimental question-and-answer workspace. Optional, and no report depends on it |
 | `tests/` | Automated checks, including published figures, documentation links and package boundaries |
 | `results/` | Archived outputs behind the published numbers |

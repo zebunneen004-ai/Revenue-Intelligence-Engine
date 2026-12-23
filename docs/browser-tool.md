@@ -1,6 +1,8 @@
-# Review your own CRM exports
+# The older comparison tool
 
-[`docs/index.html`](index.html) is a single page that compares two exports of the same CRM report and shows which deals moved the weighted pipeline. Right-click [this link](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/docs/index.html) and choose **Save link as**. Open the saved file in a browser and choose **Try it with sample exports**.
+The [app](app.md) now does this and more, with the same file reader. This page stays because the published example review was made with it.
+
+[`docs/compare.html`](compare.html) is a single page that compares two exports of the same CRM report and shows which deals moved the weighted pipeline. Right-click [this link](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/docs/compare.html) and choose **Save link as**. Open the saved file in a browser and choose **Try it with sample exports**.
 
 ## What you need
 

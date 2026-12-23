@@ -15,7 +15,8 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install --upgrade pip
-      - run: python -m pip install -c constraints.txt -e '.[test,dashboard]'
+      - run: python -m pip install -c constraints.txt -e '.[test,browser,dashboard]'
+      - run: google-chrome --version  # the browser tests skip themselves without it
       - run: pytest -q
       - run: python scripts/audit_release.py
       - name: Build the offline reports
@@ -23,3 +24,5 @@ jobs:
           revenue-review --demo --output build/review
           revenue-ranges --output build/ranges
           revenue-outlook --demo --output build/outlook
+          revenue-app --demo --output build/app.html
+          cmp build/app.html docs/index.html
