@@ -31,6 +31,16 @@ def headline(d):
     return "Deals are moving at a normal pace"
 
 
+def large_deals(d):
+    """The largest deals have their own caution, because a slowdown among a few of them barely moves the count of all deals."""
+    big = d["large_deals"]
+    if not big or not big["caution"]:
+        return ""
+    return (f'<p class="lead"><b class="bad">Large deals have slowed.</b> Deals of {money(big["from"], d["currency"])} or more made {big["moved"]} of the '
+            f'{big["expected"]:.0f} moves expected in the last four weeks.'
+            f'{"" if d["caution"] else " Deals as a whole look normal, so the forecast may be too high."}</p>')
+
+
 def scenario_rows(d):
     top = max(s["forecast"] for s in d["scenarios"]) or 1
     out = []
@@ -144,7 +154,7 @@ ul{{margin:8px 0 0;padding-left:20px;color:{SUB}}}footer{{color:{SUB};font-size:
 <main class="wrap">
 <p class="when">Friday {day(d["as_of"])}</p>
 <h1>{headline(d)}</h1>
-<p class="lead">{lead}</p>
+<p class="lead">{lead}</p>{large_deals(d)}
 <div class="cards">
 <div><small>Revenue by {day(d["until"])}, from deals open now</small><b>{big}</b><small>{small}</small></div>
 <div><small>Speed, last two weeks</small><b>{percent(d["speed"])}</b><small>{moved} deals moved forward, {expected:.0f} expected. Small counts are pulled toward 100%.</small></div>

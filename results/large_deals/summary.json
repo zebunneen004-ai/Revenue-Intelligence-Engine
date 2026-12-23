@@ -1,0 +1,57 @@
+{
+  "businesses": 200,
+  "large_deals_could_be_watched": 0.99,
+  "checks": {
+    "extra_share_flagged_within_8_weeks": {
+      "value": 0.31,
+      "interval_95": [
+        0.25,
+        0.375
+      ],
+      "passed": true
+    },
+    "false_cautions_per_year_large_deals": {
+      "value": 0.247,
+      "interval_95": [
+        0.182,
+        0.3163
+      ],
+      "passed": true
+    },
+    "false_cautions_per_year_either": {
+      "value": 0.8407,
+      "interval_95": [
+        0.702,
+        0.9837
+      ],
+      "passed": true
+    }
+  },
+  "false_cautions_per_year_all_deals": 0.663,
+  "flagged": {
+    "stable": {
+      "all_within_8_weeks": 0.135,
+      "all_within_26_weeks": 0.295,
+      "large_within_8_weeks": 0.045,
+      "large_within_26_weeks": 0.11,
+      "either_within_8_weeks": 0.155,
+      "either_within_26_weeks": 0.345
+    },
+    "large_at_60": {
+      "all_within_8_weeks": 0.36,
+      "all_within_26_weeks": 0.725,
+      "large_within_8_weeks": 0.565,
+      "large_within_26_weeks": 0.845,
+      "either_within_8_weeks": 0.67,
+      "either_within_26_weeks": 0.9
+    },
+    "large_at_30": {
+      "all_within_8_weeks": 0.67,
+      "all_within_26_weeks": 0.93,
+      "large_within_8_weeks": 0.935,
+      "large_within_26_weeks": 0.98,
+      "either_within_8_weeks": 0.955,
+      "either_within_26_weeks": 0.995
+    }
+  }
+}

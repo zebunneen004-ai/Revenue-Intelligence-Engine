@@ -6,6 +6,8 @@ All data is simulated. The rule, settings and pass marks were [published](early-
 
 ![Forecast error before and after pace adjustment in seven scenarios](../screenshots/early-warning.png)
 
+On [200 differing businesses](large-deals.md) this caution was false 0.66 times a year, more often than the 0.40 below.
+
 A later [method contest](method-contest.md) tested pace against established methods and produced a stronger model, which also handles discounting.
 
 ## The idea

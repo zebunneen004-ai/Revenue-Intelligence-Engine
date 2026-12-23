@@ -25,7 +25,6 @@ from recovery_study import slow_clock  # noqa: E402
 from revenue_engine import outlook as app  # noqa: E402
 
 SETS = {"practice": (148001, 120), "test": (151001, 200)}
-varied.SETS.update({f"large_{name}": seeds for name, seeds in SETS.items()})
 SPEEDS = {"stable": 1.0, "large_at_60": 0.6, "large_at_30": 0.3}  # speed of the largest fifth of deals after the change
 FIELDS = ("seed", "condition", "change", "watched", "all_deals", "large_deals")
 START, WEEKS, SOON = date(2023, 6, 2), 60, 8
@@ -35,7 +34,7 @@ STAGE = {**{name: i for i, name in enumerate(app.DEMO_STAGES.split(","))}, "Clos
 def generate(seed):
     import yaml
     from revenue_engine import simulate
-    settings = varied.business(seed)
+    settings = varied.business(seed, SETS)
     cfg = yaml.safe_load(Path("config/scale20k.yaml").read_text(encoding="utf-8"))
     cfg["seed"] = seed
     cfg["simulation"].update(n_opportunities=settings.pop("n_opportunities"), shape={**settings, "post_loss_shift": 0.0}, regime_shift_enabled=False)

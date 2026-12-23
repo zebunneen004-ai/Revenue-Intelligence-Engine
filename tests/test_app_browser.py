@@ -146,6 +146,29 @@ def test_the_first_screen_says_how_far_to_trust_it(tab):
     assert "15 of them by 16% or less" in text and "37% to 46%" not in text
 
 
+@pytest.mark.parametrize("caution", [True, False])
+def test_large_deals_have_their_own_warning(browser, tmp_path, caution):
+    """It must reach the first screen and the briefing when the main caution is quiet, and still print on one page."""
+    text = Path(app.__file__).resolve().parents[2].joinpath("docs/index.html").read_text(encoding="utf-8")
+    start = text.index(">", text.index('id="data"')) + 1
+    data = json.loads(text[start:text.index("</script>", start)])
+    whole = data["forecast"]["all"]
+    assert whole["large_deals"]["caution"]
+    whole["caution"] = caution
+    copy = tmp_path / "page.html"
+    copy.write_text(text[:start] + json.dumps(data).replace("<", "\\u003c") + text[text.index("</script>", start):], encoding="utf-8")
+    for screen, shown in (("overview", not caution), ("briefing", not caution), ("forecast", True)):
+        page = browser.new_page()
+        page.goto(copy.as_uri() + "#" + screen)
+        page.locator("main h1").first.wait_for()
+        said = page.locator("main").inner_text().replace("\xa0", " ")
+        assert ("Large deals have slowed. Deals of AED 127k or more made 38 of the 56 moves" in said) == shown, screen
+        assert ("so the forecast may be too high" in said) == (shown and not caution), screen
+        if screen == "briefing":
+            assert len(re.findall(rb"/Type\s*/Page\b", page.pdf(prefer_css_page_size=True))) == 1
+        page.close()
+
+
 @pytest.mark.parametrize("scale, said", [(1.0, ""), (1.4, "too high in total"), (0.6, "too low in total")])
 def test_forecasts_that_lean_one_way_say_so_on_the_first_screen(browser, tmp_path, scale, said):
     """Past forecasts are rescaled in a copy of the page, and the lean is worked out here from the same numbers."""

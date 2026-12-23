@@ -39,9 +39,9 @@ VARIED = {
 }
 
 
-def business(seed):
+def business(seed, sets=SETS):
     """The settings of one business. A Latin hypercube spreads every setting evenly over its range."""
-    for first, count in SETS.values():
+    for first, count in sets.values():
         if first <= seed < first + count:
             break
     else:

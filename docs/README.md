@@ -14,6 +14,7 @@
 - [When a revenue range stops covering outcomes](range-stress-test.md)
 - [Forecasting study and Power BI report](forecasting-study.md)
 - [Catching a failing forecast early](early-warning.md)
+- [Watching large deals on their own](large-deals.md)
 - [Which forecasting method holds up best?](method-contest.md)
 - [What happened on real loan data](real-data-test.md)
 - [A real shutdown: what the flow model could and could not do](permit-test.md)
@@ -28,6 +29,7 @@
 ## Plans published before each test
 
 - [Early warning](early-warning-protocol.md)
+- [Large deals](large-deals-protocol.md)
 - [Loan data](real-data-protocol.md)
 - [Method contest](method-contest-protocol.md)
 - [Real shutdown](permit-protocol.md)

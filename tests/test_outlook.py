@@ -77,6 +77,53 @@ def test_a_small_history_by_hand(monkeypatch):
     assert f["actual"].tolist() == [90, 90, 90, 0]
 
 
+def test_large_deals_are_counted_by_hand(monkeypatch):
+    monkeypatch.setattr(o, "WARM_UP", 0)
+    monkeypatch.setattr(o, "HISTORY", 1)
+    monkeypatch.setattr(o, "WATCHED", 1)
+    monkeypatch.setattr(o, "FEWEST_LARGE", 0)
+    d = lambda n: FRIDAY + timedelta(days=n)
+    events = [e for i in range(7) for e in ((f"s{i}", d(0), 2, 10.0 + i), (f"s{i}", d(20), LOST, 10.0 + i))]
+    events += [("big", d(0), 2, 500.0), ("big", d(8), 3, 500.0), ("next", d(0), 2, 400.0), ("next", d(20), WON, 400.0)]
+    f = o.weekly(events, d(28))
+    assert f["stays"][:, 0].max() == 3 and len(f["stays"]) == f["flows"].sum()  # the last Friday has no next move yet
+    big, cut = o.largest(f, 3)
+    assert 16 < cut <= 400
+    assert big["flows"].sum((1, 2, 3)).tolist()[:4] == [2, 2, 2, 1]
+    assert big["flows"][1, 2, 1, 3] == 1 and big["flows"][2, 2, 2, WON] == 1
+    # When every deal is the same size there is no largest fifth.
+    assert o.largest(o.weekly([(a, b, c, 5.0) for a, b, c, _ in events], d(28)), 3) is None
+    # Values nobody filled in are not large either.
+    assert o.largest(o.weekly([(a, b, c, 0.0) for a, b, c, _ in events], d(28)), 3) is None
+
+
+def test_large_deals_that_stall_raise_their_own_caution(demo):
+    """Freeze the largest deals from September. The count of all deals stays normal, and the new caution opens."""
+    events, labels, base = demo
+    friday, stop = date(2026, 10, 30), date(2026, 9, 18)
+    before = o.outlook(events, labels, friday)
+    assert not before["caution"] and not before["large_deals"]["caution"]
+    big = {e[0] for e in events if e[3] >= before["large_deals"]["from"]}
+    after = o.outlook([e for e in events if e[0] not in big or e[1] <= stop], labels, friday)
+    assert after["large_deals"]["caution"] and after["large_deals"]["speed"] < 0.5
+    assert "Large deals have slowed" in render({**base, **after}) and "Large deals have slowed" not in render({**base, **before})
+
+
+def test_the_large_deal_study_runs_the_app_and_matches_its_archive():
+    import importlib.util
+    import json
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    spec = importlib.util.spec_from_file_location("large_deals_study", ROOT / "scripts/large_deals_study.py")
+    study = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(study)
+    folder = ROOT / "results/large_deals"
+    summary = study.evaluate(folder / "weekly.csv")
+    assert summary == json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+    archived = (folder / "weekly.csv").read_text(encoding="utf-8").splitlines()[1:4]
+    assert [",".join(map(str, r)) for r in study.rows_for(study.SETS["test"][0])] == archived
+
+
 def test_later_changes_never_alter_an_earlier_outlook(demo):
     events, labels, _ = demo
     friday = date(2026, 8, 14)

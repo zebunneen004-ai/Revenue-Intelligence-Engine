@@ -538,7 +538,7 @@
           weeks +
           " of these " +
           K.plural(d.weekly_speed.length, "week") +
-          ". In simulated tests it also opened about once every two and a half years with nothing wrong."
+          ". In simulated tests it also opened about once every year and a half with nothing wrong."
       : "";
   }
   /* A scenario is the middle of a range, never a promise: give or take the usual miss of past forecasts. */
@@ -565,6 +565,28 @@
       words: "ran " + K.percent(Math.abs(share)) + (share > 0 ? " too high" : " too low"),
       large: Math.abs(share) >= 0.1,
     };
+  }
+  /* The largest deals have their own caution, because a slowdown among a few of them barely moves the count of all deals.
+     Once the main caution is open, only the forecast screen repeats it. */
+  function largeDeals(d, everywhere) {
+    const big = d && (everywhere || !d.caution) && d.large_deals;
+    return (
+      big &&
+      big.caution &&
+      el(
+        "p",
+        {className: "flag", role: "note"},
+        el("strong", {}, "Large deals have slowed. "),
+        "Deals of " +
+          cash(hundred(big.from)) +
+          " or more made " +
+          big.moved +
+          " of the " +
+          big.expected.toFixed(0) +
+          " moves expected in the last four weeks." +
+          (d.caution ? "" : " Deals as a whole look normal, so the forecast may be too high."),
+      )
+    );
   }
   function figures(still) {
     const v = K.view(model, at.filter),
@@ -753,6 +775,7 @@
         h.why.length > 0 && el("p", {className: "lead"}, h.why.join(" ")),
         figures(),
         gaps(),
+        largeDeals(K.forecastFor(model, at.filter).data),
         alerts(),
         section(
           w === null
@@ -1169,6 +1192,7 @@
               K.plural(until.count, "deal") +
               " due by then. This forecast uses how deals have actually moved instead.",
           ),
+        largeDeals(d, true),
         alerts(),
         pick,
         el(
@@ -1516,6 +1540,7 @@
           el("h1", {}, h.title),
           h.why.length > 0 && el("p", {className: "lead"}, h.why.join(" ")),
           figures(true),
+          largeDeals(d),
           alerts(),
           section(
             "What moved the " + (v.weighted ? "weighted value" : "open pipeline"),
