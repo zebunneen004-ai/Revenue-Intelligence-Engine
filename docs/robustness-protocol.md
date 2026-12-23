@@ -6,11 +6,22 @@
 
 The [method contest](method-contest.md) ran 60 copies of one simulated business. Does the flow model's small lead survive when the businesses differ in size, speed, win rate and deal value?
 
-## The rival that matters
+## What practice already showed
 
-The main rival is **the plain average of pace and the recent chain**, the two strongest rivals last time. It needs no tuning. If the flow model cannot beat it, the average is the better recommendation, because it is easier to explain.
+Practice on 40 other businesses found a real weakness. **When businesses differ, the flow model runs about 20% too high even when nothing changes.** It learns win chances by counting deals. In these businesses large deals tend to be slower and a little harder to win, so a forecast in money comes out too high. By number of deals it is only 5% too high. By value it is 21% too high, and that rises from 10% to 31% as large deals get slower. The method contest could not show this, because every business in it treated large and small deals almost alike.
 
-The other six methods are the same as before, with the same settings. One is new: win rates refreshed by stage and weeks in stage, over the last 26 completed weeks.
+The fault is visible before forecasting starts. In every period of the history, forecasts ran 13% to 26% high. So there is a simple candidate:
+
+> **Levelled flow model.** Add up every forecast in the history whose 60 days are over, and the revenue that followed. Divide one by the other, once, and multiply later forecasts by the result.
+
+It has no settings to tune. Four ways of choosing the history were tried in practice. The plainest, all of it, was kept, though one was slightly better.
+
+## The rivals that matter
+
+- **The plain average of pace and the recent chain**, the two strongest rivals last time. It needs no tuning and is easier to explain.
+- **The same average, levelled in the same way.** Without it, the candidate would win only because it was corrected and its rival was not.
+
+The other six methods are the same as before, with the same settings. One more is new: win rates refreshed by stage and weeks in stage, over the last 26 completed weeks.
 
 ## The businesses
 
@@ -45,12 +56,20 @@ Error is the total gap between forecast and actual revenue after the change, as 
 
 | Check | Pass mark |
 |---|---|
-| **Main: flow model against the average** | Lower error, with a 95% interval entirely below zero, and lower in at least 60% of businesses |
-| Stable, against the original win rates | No more than 2% extra error |
+| Flow model against the average | Lower error, with a 95% interval entirely below zero, and lower in at least 60% of businesses |
+| **Levelled flow model against the flow model** | The same |
+| **Levelled flow model against the levelled average** | The same |
+| Each flow model in stable conditions, against the original win rates | No more than 2% extra error |
 
 Intervals resample whole businesses 5,000 times. Every other comparison is reported without a pass mark: each rival, bias, how many outcomes fall inside the 80% range, and a score that rewards narrow ranges and penalises misses.
 
-**If the main check fails**, the documentation will recommend the average, and the app's method will be reconsidered.
+What follows from the results:
+
+- **Both bold checks and the stable check pass:** the app moves to the levelled model, in a separate change that rebuilds the demo.
+- **Levelling helps, but the levelled average does as well:** the simpler average is recommended.
+- **Levelling does not help:** the app keeps its current method.
+
+Until then the app's method stays as published. It shows how far past forecasts leaned, and warns when they ran at least 10% too high or too low.
 
 ## Known before the test
 
@@ -61,7 +80,16 @@ Intervals resample whole businesses 5,000 times. Every other comparison is repor
 
 ## Practice
 
-The code was tried on seeds 149001 to 149040, a separate set. PRACTICE
+The code was tried on seeds 149001 to 149040, a separate set. It shaped the candidate, so its results are not evidence. They are in [`practice.json`](../results/robustness/practice.json).
+
+| Average error over the five conditions | Practice |
+|---|---:|
+| Original win rates | 52.8% |
+| Average of pace and recent chain | 39.3% |
+| Flow model | 36.0% |
+| Rescaled by results | 34.4% |
+| Levelled average | 29.9% |
+| Levelled flow model | 29.0% |
 
 ## Before running it
 
@@ -73,7 +101,7 @@ Changes are allowed until then, if they are committed with a reason. After the f
 
 ## Run it
 
-It takes about HOURS on two processor cores. If it stops, the same command carries on.
+It takes about 20 minutes on two processor cores. If it stops, the same command carries on.
 
 ```bash
 python scripts/robustness_study.py generate --set test --output results/robustness/weekly.csv

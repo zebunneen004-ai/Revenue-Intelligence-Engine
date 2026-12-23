@@ -1,5 +1,6 @@
 """Check the robustness study before it is run: its businesses, its scoring and its written plan."""
 import csv
+import json
 from pathlib import Path
 import sys
 
@@ -59,12 +60,15 @@ def write(path, forecast):
 
 def test_scoring_by_hand(tmp_path):
     path = tmp_path / "weekly.csv"
-    write(path, lambda seed, c, m: {"flow": 110, "average": 80}.get(m, 150))
+    write(path, lambda seed, c, m: {"flow": 110, "average": 80, "flow_levelled": 105, "average_levelled": 95}.get(m, 150))
     result = study.evaluate(path)
     assert result["set"].startswith("part of a set")
     assert result["error"]["stop"]["flow"] == 0.1 and result["bias"]["stop"]["average"] == -0.2
-    assert result["main"] == {"flow_against_average": -0.5, "interval_95": [-0.5, -0.5], "share_of_businesses_better": 1.0, "passed": True}
-    assert result["safety"]["passed"] and result["safety"]["stable_flow_against_original"] == -0.8
+    checks = result["checks"]
+    assert checks["flow_against_average"] == {"value": -0.5, "interval_95": [-0.5, -0.5], "share_of_businesses_better": 1.0, "passed": True}
+    assert checks["levelled_against_flow"]["value"] == -0.5 and checks["levelled_against_flow"]["passed"]
+    assert checks["levelled_against_levelled_average"]["value"] == 0 and not checks["levelled_against_levelled_average"]["passed"]
+    assert checks["stable_flow_against_original"] == {"value": -0.8, "interval_95": [-0.8, -0.8], "passed": True}
     # The range is the forecast plus or minus its usual miss, so it always just reaches the outcome.
     assert result["inside_80_range"]["stable"]["flow"] == 1 and result["range_score"]["stable"]["flow"] == 0.2
 
@@ -72,8 +76,8 @@ def test_scoring_by_hand(tmp_path):
 def test_a_lead_in_too_few_businesses_does_not_pass(tmp_path):
     path = tmp_path / "weekly.csv"
     write(path, lambda seed, c, m: {"flow": 101 if seed == 149001 else 141, "average": 140}.get(m, 150))
-    main = study.evaluate(path)["main"]
-    assert main["flow_against_average"] < 0 and main["share_of_businesses_better"] == pytest.approx(1 / 3, abs=1e-4)
+    main = study.evaluate(path)["checks"]["flow_against_average"]
+    assert main["value"] < 0 and main["share_of_businesses_better"] == pytest.approx(1 / 3, abs=1e-4)
     assert not main["passed"]
 
 
@@ -83,6 +87,32 @@ def test_unfinished_files_are_refused(tmp_path):
     path.write_text("\n".join(path.read_text(encoding="utf-8").splitlines()[:-1]) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="Incomplete file"):
         study.evaluate(path)
+
+
+def test_levelling_by_hand():
+    """A tenth of deals are won from every stage each week, but only half the money arrives."""
+    weeks, shape = study.contest.WEEKS, (4, 9)
+    f = {k: np.zeros((weeks, *shape)) for k in ("open", "value", "paid")}
+    f["flows"], f["actual"] = np.zeros((weeks, *shape, 6)), np.zeros(weeks)
+    f["open"][:], f["value"][:] = 100, 1000
+    for stage in range(4):
+        f["flows"][:, stage, :, 4], f["flows"][:, stage, :, stage] = 10, 90
+    chance = 1 - 0.9 ** 8 * (1 - 0.1 * 4 / 7)
+    f["paid"][:] = 100 * chance
+    f["actual"][:] = 4 * 9 * 1000 * chance / 2
+    # Results that were not in when monitoring began must not count.
+    f["actual"][study.contest.FIRST_MONITORED - 8:] = 1e9
+    assert study.levels(f) == pytest.approx((0.5, 0.5))
+
+
+def test_practice_figures_match_the_archive():
+    practice = json.loads((ROOT / "results/robustness/practice.json").read_text(encoding="utf-8"))
+    plan = (ROOT / "docs/robustness-protocol.md").read_text(encoding="utf-8")
+    assert practice["set"] == "practice"
+    for method, name in (("original", "Original win rates"), ("average", "Average of pace and recent chain"), ("flow", "Flow model"),
+                         ("results", "Rescaled by results"), ("average_levelled", "Levelled average"), ("flow_levelled", "Levelled flow model")):
+        assert f"| {name} | {100 * practice['overall_error'][method]:.1f}% |" in plan
+    assert round(100 * practice["bias"]["stable"]["flow"]) == 21
 
 
 def test_the_plan_describes_the_code():

@@ -1,6 +1,7 @@
 """Use the app the way a person would, in a real browser. Skipped where Chrome or Playwright is missing."""
 import csv
 import io
+import json
 from pathlib import Path
 import re
 import shutil
@@ -143,6 +144,42 @@ def test_the_first_screen_says_how_far_to_trust_it(tab):
     text = tab.inner_text("main").replace("\xa0", " ")
     assert "Your CRM's probabilities put AED 10.16M on the 419 deals due by then" in text
     assert "15 of them by 16% or less" in text and "37% to 46%" not in text
+
+
+@pytest.mark.parametrize("scale, said", [(1.0, ""), (1.4, "too high in total"), (0.6, "too low in total")])
+def test_forecasts_that_lean_one_way_say_so_on_the_first_screen(browser, tmp_path, scale, said):
+    """Past forecasts are rescaled in a copy of the page, and the lean is worked out here from the same numbers."""
+    text = Path(app.__file__).resolve().parents[2].joinpath("docs/index.html").read_text(encoding="utf-8")
+    start = text.index(">", text.index('id="data"')) + 1
+    data = json.loads(text[start:text.index("</script>", start)])
+    record = find(data, "track_record")
+    for week in record["weeks"]:
+        week["forecast"] = round(week["forecast"] * scale)
+    lean = sum(w["forecast"] for w in record["weeks"]) / sum(w["actual"] for w in record["weeks"]) - 1
+    copy = tmp_path / "page.html"
+    copy.write_text(text[:start] + json.dumps(data).replace("<", "\\u003c") + text[text.index("</script>", start):], encoding="utf-8")
+    page = browser.new_page()
+    page.goto(copy.as_uri())
+    shown = page.locator("main .figures").first.inner_text()
+    if said:
+        assert f"ran {abs(100 * lean):.0f}% {said}" in shown
+    else:
+        assert abs(lean) < 0.1 and "in total" not in shown
+    page.evaluate("location.hash = 'forecast'")
+    page.get_by_text("How good were past forecasts?").wait_for()
+    assert ("The forecast counts deals" in page.locator("main").inner_text()) == (scale > 1)
+    page.close()
+
+
+def find(data, key):
+    """The first value stored under a key, at any depth."""
+    if isinstance(data, dict):
+        if key in data:
+            return data[key]
+        data = data.values()
+    elif not isinstance(data, list):
+        return None
+    return next((v for v in (find(x, key) for x in data) if v is not None), None)
 
 
 def test_won_deals_are_never_called_booked_revenue(tab):

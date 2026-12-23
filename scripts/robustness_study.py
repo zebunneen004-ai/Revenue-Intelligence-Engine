@@ -21,9 +21,8 @@ from recovery_study import slow_clock  # noqa: E402
 
 SETS = {"practice": (149001, 40), "test": (150001, 200)}
 CONDITIONS = ("stable", "slowdown", "large_deals_slow", "more_losses", "stop")
-METHODS = (*contest.METHODS, "average", "refreshed_by_age")
+METHODS = (*contest.METHODS, "average", "refreshed_by_age", "average_levelled", "flow_levelled")
 FIELDS = ("seed", "condition", "week", "actual", *METHODS)
-RIVAL = "average"
 WEEKS = 60  # scored Fridays available after monitoring starts
 BIG_DEAL_SPEED = 0.6            # speed of the largest fifth of deals after the change
 LOSS_SHIFT = 0.6                # added to the log-odds of losing after the change
@@ -110,10 +109,28 @@ def refreshed_by_age(f):
     return np.array(out)
 
 
+def levels(f):
+    """Actual revenue over forecast, for every forecast whose 60 days were over when monitoring began.
+
+    Win chances are learned by counting deals. If large deals win less often or more slowly, the forecast in money
+    is too high by about the same share every week, and history shows by how much. One number each for the chain and
+    for the original win rates. Neither is updated later.
+    """
+    from revenue_engine.flow_forecast import weekly_table, win_chance
+    opened, value, flows, paid, actual = (f[k].astype(float) for k in ("open", "value", "flows", "paid", "actual"))
+    done, training = slice(0, contest.FIRST_MONITORED - 8), slice(0, 57)
+    chance = win_chance(weekly_table(flows[:contest.FIRST_MONITORED - 1].sum(0)))
+    original = paid[training].sum((0, 2)) / opened[training].sum((0, 2))
+    return actual[done].sum() / (value[done] * chance).sum(), actual[done].sum() / (value[done].sum(2) @ original).sum()
+
+
 def rows_for(seed):
     rows = []
     for condition, f in histories(seed):
         actual, made = contest.forecasts(f)
+        chain, rates = levels(f)
+        made["flow_levelled"] = made["flow"] * chain
+        made["average_levelled"] = (made["pace"] * rates + made["chain_recent"] * chain) / 2
         made["average"] = (made["pace"] + made["chain_recent"]) / 2
         made["refreshed_by_age"] = refreshed_by_age(f)
         rows += [(seed, condition, i, round(actual[i]), *(round(made[m][i]) for m in METHODS)) for i in range(WEEKS)]
@@ -183,22 +200,32 @@ def evaluate(path):
         ratios = np.sort(ours[draws].mean(1) / theirs[draws].mean(1) - 1)
         return round(float(ours.mean() / theirs.mean() - 1), 4), [round(float(ratios[i]), 4) for i in (124, 4874)]
 
-    main, interval = compare(overall[:, m("flow")], overall[:, m(RIVAL)])
-    better = round(float((overall[:, m("flow")] < overall[:, m(RIVAL)]).mean()), 4)
-    stable, stable_interval = compare(x["error"][:, c("stable"), m("flow")], x["error"][:, c("stable"), m("original")])
+    def check(name, rival):
+        value, interval = compare(overall[:, m(name)], overall[:, m(rival)])
+        better = round(float((overall[:, m(name)] < overall[:, m(rival)]).mean()), 4)
+        return {"value": value, "interval_95": interval, "share_of_businesses_better": better,
+                "passed": bool(interval[1] < 0 and better >= 0.6)}
+
+    def harmless(name):
+        value, interval = compare(x["error"][:, c("stable"), m(name)], x["error"][:, c("stable"), m("original")])
+        return {"value": value, "interval_95": interval, "passed": bool(value <= 0.02)}
+
     table = lambda values: {k: {name: round(float(values[i, j]), 4) for j, name in enumerate(METHODS)} for i, k in enumerate(CONDITIONS)}
     known = [name for name, (first, count) in SETS.items() if seeds == list(range(first, first + count))]
     return {
         "set": known[0] if known else "part of a set, so not a result",
         "businesses": n,
-        "main": {"flow_against_average": main, "interval_95": interval, "share_of_businesses_better": better,
-                 "passed": bool(interval[1] < 0 and better >= 0.6)},
-        "safety": {"stable_flow_against_original": stable, "interval_95": stable_interval, "passed": bool(stable <= 0.02)},
-        "each_rival": {k: compare(overall[:, m("flow")], overall[:, m(k)]) for k in METHODS if k != "flow"},
+        "checks": {"flow_against_average": check("flow", "average"),
+                   "levelled_against_flow": check("flow_levelled", "flow"),
+                   "levelled_against_levelled_average": check("flow_levelled", "average_levelled"),
+                   "stable_flow_against_original": harmless("flow"),
+                   "stable_levelled_against_original": harmless("flow_levelled")},
+        "overall_error": {k: round(float(overall[:, j].mean()), 4) for j, k in enumerate(METHODS)},
+        "levelled_against_each": {k: compare(overall[:, m("flow_levelled")], overall[:, m(k)]) for k in METHODS if k != "flow_levelled"},
         "error": table(x["error"].mean(0)), "bias": table(x["bias"].mean(0)),
         "inside_80_range": table(x["inside"].mean(0)), "range_score": table(x["range_score"].mean(0)),
-        "flow_error_across_businesses": {k: [round(float(q), 4) for q in np.quantile(x["error"][:, i, m("flow")], (0.1, 0.5, 0.9))]
-                                         for i, k in enumerate(CONDITIONS)},
+        "flow_levelled_error_across_businesses": {
+            k: [round(float(q), 4) for q in np.quantile(x["error"][:, i, m("flow_levelled")], (0.1, 0.5, 0.9))] for i, k in enumerate(CONDITIONS)},
     }
 
 

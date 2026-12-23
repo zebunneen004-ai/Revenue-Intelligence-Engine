@@ -21,6 +21,7 @@ revenue-app --demo --output build/app.html
 - **Pipeline numbers with a dotted underline open the deals that add up to them.**
 - The market and owner filters apply to every screen and are kept in the address, so a view can be bookmarked.
 - When a pipeline total has one main cause, and one deal is at least half of it, the opening sentence names that deal.
+- When past forecasts ran at least 10% too high or too low in total, the first screen says so.
 - The urgent list says how many of its deals were already urgent in the earlier export, so a review can see whether anything was done.
 - **Get the briefing** makes a one-page summary to print, save as PDF or save as a file.
 

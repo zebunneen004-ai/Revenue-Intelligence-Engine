@@ -177,9 +177,14 @@
     : (mid ? "normal speed returns on " : "From ") + K.date(s.normal_from, "month");
 
   /* ---- Screens ---- */
+  /* Whether past forecasts leaned one way. A steady lean is worth more attention than the average miss. */
+  function lean(d) {
+    const total = k => d.track_record.weeks.reduce((s, x) => s + x[k], 0), share = total("actual") ? total("forecast") / total("actual") - 1 : 0;
+    return {share, words: "ran " + K.percent(Math.abs(share)) + (share > 0 ? " too high" : " too low"), large: Math.abs(share) >= .1};
+  }
   function figures(still) {
     const v = K.view(model, at.filter), [big, small] = forecastFigure(), w = v.weighted, d = K.forecastFor(model, at.filter).data;
-    const record = !still && d && d.track_record ? ". Past forecasts missed by " + K.percent(d.track_record.average_error) + " on average" : "";
+    const record = !still && d && d.track_record ? ". Past forecasts missed by " + K.percent(d.track_record.average_error) + " on average" + (lean(d).large ? " and " + lean(d).words + " in total" : "") : "";
     const num = (t, f) => still ? t : fig(t, f);
     return el("dl", {className: "figures"},
       el("div", {}, el("dt", {}, "Open pipeline"), el("dd", {}, num(cash(v.open.end), () => showOpen())), el("dd", {}, v.open.change ? num(change(v.open.change), () => showChange("open", at.filter)) : "No change", ", " + K.plural(v.count.end, "deal"))),
@@ -253,7 +258,7 @@
       if (f.state === "withheld") return [el("h1", {}, "Too little evidence to forecast " + name), el("p", {className: "lead"}, d.withheld === "small"
           ? "About " + d.moves.toFixed(0) + " deals are expected to move forward each week. At that size, a normal quiet fortnight looks the same as a real slowdown. A forecast needs about " + d.needed + "." : d.reason + "."),
         el("p", {className: "more"}, el("button", {type: "button", className: "plain", onclick: () => go("forecast", {filter: {}})}, "Show the whole business")), others];
-      const total = k => d.track_record.weeks.reduce((s, x) => s + x[k], 0), bias = total("actual") ? total("forecast") / total("actual") - 1 : 0;
+      const leaning = lean(d);
       const rec = d.track_record, slow = f.state === "caution", top = Math.max(...d.scenarios.map(s => s.forecast)) || 1, s = d.sensitivity;
       const [big] = forecastFigure();
       const pick = slow && section("When will normal speed return?", "The data cannot answer this. Your team might. Choose the date you believe.", el("fieldset", {className: "dates"}, el("legend", {className: "live"}, "Normal speed returns"),
@@ -266,7 +271,8 @@
         el("p", {className: "note", style: "margin-top:30px"}, "Revenue by " + K.date(d.until) + ", from deals open now" + (at.back !== null && slow ? ", if " + backText(d.scenarios[at.back], true) : "")), el("p", {className: "big", id: "answer"}, big),
         !slow && el("p", {className: "note"}, "80% range: " + cur() + K.short(hundred(d.forecast.low)) + " to " + K.short(hundred(d.forecast.high))),
         until.weighted !== null && el("p", {className: "note", style: "margin-top:14px"}, "Your CRM's probabilities put " + cash(until.weighted) + " on the " + K.plural(until.count, "deal") + " due by then. This forecast uses how deals have actually moved instead."), alerts(), pick,
-        el("div", {className: "split"}, section("How good were past forecasts?", "The last " + rec.forecasts + " forecasts whose 60 days are over missed by " + K.percent(rec.average_error) + " on average, and " + within + " of them by " + K.percent(rec.usual_miss) + " or less. " + (Math.abs(bias) < .01 ? "Added up, they came out about right." : "Added up, they ran " + K.percent(Math.abs(bias)) + (bias > 0 ? " too high." : " too low.")), recordChart(d)),
+        el("div", {className: "split"}, section("How good were past forecasts?", "The last " + rec.forecasts + " forecasts whose 60 days are over missed by " + K.percent(rec.average_error) + " on average, and " + within + " of them by " + K.percent(rec.usual_miss) + " or less. " + (Math.abs(leaning.share) < .01 ? "Added up, they came out about right." : "Added up, they " + leaning.words + ".")
+          + (leaning.large && leaning.share > 0 ? " The forecast counts deals, so it runs high when large deals win less often or more slowly than small ones. Allow for that before you use it." : ""), recordChart(d)),
           section("Where are deals stuck?", "The last four weeks.", table(["Stage", {t: "Moved", n: 1}, {t: "Expected", n: 1}, {t: "Speed", n: 1}], d.stages.map(x => el("tr", {}, el("th", {scope: "row"}, x.name), el("td", {className: "n"}, String(x.moved)), el("td", {className: "n"}, x.expected.toFixed(0)), el("td", {className: "n"}, x.expected >= 1 ? K.percent(x.moved / x.expected) : "Too few")))))),
         section("How fast are deals moving?", "Deals moved forward each week, against the number expected from their stage, their wait so far and the time of quarter.", speedChart(d)), others,
         section("Before you rely on this", null, el("ul", {className: "points"}, el("li", {}, "With about " + s.expected_moves_per_week.toFixed(0) + " deals expected to move each week, the caution usually needs speed to stay below " + K.percent(s.speed_noticed) + " for a month. A milder slowdown can pass unnoticed."),

@@ -166,6 +166,7 @@ The browser tests need Chrome and skip themselves without it. `constraints.txt` 
 - **It cannot see the future speed of deals.** In the real shutdown it measured the stop but not the reopening, and the corrected forecast failed.
 - **Late CRM updates look like a slowdown.**
 - **It counts deals, not money.** If only a few very large deals stall, the warning can miss it.
+- **It can run too high.** Where large deals are slower or harder to win than small ones, it forecast about 20% too much in practice runs. The app says so when past forecasts leaned that way. A fix is [waiting for its test](docs/robustness-protocol.md).
 - **It misses mild slowdowns**, especially in small teams.
 - **The simulator is simpler than real sales.** Deal size and segment have little effect on who wins, and most simulated slowdowns start once and stay.
 
