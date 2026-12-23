@@ -130,7 +130,7 @@ python3 -m venv .venv
 xdg-open build/app.html
 ```
 
-This builds the same page as the live demo. CI checks that on every change.
+This builds the same page as the live demo. CI checks that on every change, on Linux and Windows.
 
 <details>
 <summary>Run the tests</summary>
