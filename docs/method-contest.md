@@ -46,6 +46,7 @@ Each figure is the change in forecast error. The first five average six scenario
 ## What we learned
 
 - **Pace was not the best simple idea.** A multi-state chain refreshed with the last 26 weeks matched it, 25.1% against 25.3%. Pace is still useful because it can be worked out by hand.
+- **There is a reason pace comes close.** It treats every stage alike, and the errors partly cancel. The [theory page](slowdown-theory.md) proves the limits.
 - **The lead is real but modest.** The flow model beat pace by about 5% on average, and in 57% to 73% of businesses depending on the scenario, discounting aside.
 - **The discounting blind spot is largely closed.** The [first test](early-warning.md) could not see price cuts at all. Checking closing prices cut that error by 36%.
 - **Its 80% ranges held up fairly well.** They contained 75% to 84% of outcomes across the scenarios, against 62% to 77% for the original. In quiet seasonal conditions they were still too narrow.

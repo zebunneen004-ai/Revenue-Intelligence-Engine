@@ -1,0 +1,98 @@
+[
+  {
+    "time_in_stage": false,
+    "regressions": false,
+    "skips": false,
+    "models": 4000,
+    "broken": {
+      "lower": 0,
+      "at_most_one": 0,
+      "at_most_limit": 0,
+      "at_most_one_when_forward_is_good": 0
+    }
+  },
+  {
+    "time_in_stage": false,
+    "regressions": false,
+    "skips": true,
+    "models": 4000,
+    "broken": {
+      "lower": 0,
+      "at_most_one": 0,
+      "at_most_limit": 292,
+      "at_most_one_when_forward_is_good": 0
+    }
+  },
+  {
+    "time_in_stage": false,
+    "regressions": true,
+    "skips": false,
+    "models": 4000,
+    "broken": {
+      "lower": 0,
+      "at_most_one": 0,
+      "at_most_limit": 322,
+      "at_most_one_when_forward_is_good": 0
+    }
+  },
+  {
+    "time_in_stage": false,
+    "regressions": true,
+    "skips": true,
+    "models": 4000,
+    "broken": {
+      "lower": 0,
+      "at_most_one": 0,
+      "at_most_limit": 430,
+      "at_most_one_when_forward_is_good": 0
+    }
+  },
+  {
+    "time_in_stage": true,
+    "regressions": false,
+    "skips": false,
+    "models": 4000,
+    "broken": {
+      "lower": 0,
+      "at_most_one": 0,
+      "at_most_limit": 0,
+      "at_most_one_when_forward_is_good": 0
+    }
+  },
+  {
+    "time_in_stage": true,
+    "regressions": false,
+    "skips": true,
+    "models": 4000,
+    "broken": {
+      "lower": 0,
+      "at_most_one": 28,
+      "at_most_limit": 180,
+      "at_most_one_when_forward_is_good": 0
+    }
+  },
+  {
+    "time_in_stage": true,
+    "regressions": true,
+    "skips": false,
+    "models": 4000,
+    "broken": {
+      "lower": 0,
+      "at_most_one": 0,
+      "at_most_limit": 378,
+      "at_most_one_when_forward_is_good": 0
+    }
+  },
+  {
+    "time_in_stage": true,
+    "regressions": true,
+    "skips": true,
+    "models": 4000,
+    "broken": {
+      "lower": 0,
+      "at_most_one": 43,
+      "at_most_limit": 372,
+      "at_most_one_when_forward_is_good": 0
+    }
+  }
+]

@@ -44,7 +44,7 @@ The **flow model** steps the pipeline forward stage by stage, then corrects it w
 
 ![Average forecast error for seven methods](screenshots/method-contest.png)
 
-The [plan was published before the test](docs/method-contest-protocol.md), and every pass mark was met. The ideas behind it are [established](docs/related-work.md), mostly in insurance. What is offered here is the combination and the evidence. [Results, scenario by scenario](docs/method-contest.md)
+The [plan was published before the test](docs/method-contest-protocol.md), and every pass mark was met. The ideas behind it are [established](docs/related-work.md), mostly in insurance. What is offered here is the combination and the evidence. [Results, scenario by scenario](docs/method-contest.md) · [The maths: why a slowdown compounds, and when it does not](docs/slowdown-theory.md)
 
 A simpler alarm based on deal pace flagged 83% of large slowdowns within 8 weeks, with 0.4 false alarms per year in stable businesses. It missed most modest slowdowns that early. [How the alarm works](docs/early-warning.md)
 
@@ -91,7 +91,7 @@ python scripts/audit_release.py
 ## Next
 
 1. **A real slowdown:** find public data where a staged process clearly slowed, and test the flow model on it.
-2. **The theory:** work out when live corrections help, when they hurt, and how many deals are needed to tell.
+2. **Detection limits:** work out how many deals a team needs before a slowdown can be told apart from chance.
 3. **The flow model in the browser tool:** upload several months of exports and see the corrected forecast.
 4. **Written briefing:** let an AI model draft the weekly summary, and have code reject any number that is not in the ledger.
 5. **Feedback from sales operations teams** on the browser tool.
