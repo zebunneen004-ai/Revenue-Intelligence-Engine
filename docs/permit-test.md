@@ -73,6 +73,7 @@ The plain chain, with no live correction, did best during the shutdown. Forecast
 
 - Permits are not sales, and a city closing its offices is not a sales slowdown. Everyone knew the offices had closed, so the caution told nobody anything new here.
 - It is one city and one shock. Forty-one overlapping forecasts hold only about five separate 60-day periods, which is why the intervals are so wide.
+- Permits open for more than a year were counted as lost, as the plan said, because older ones are missing from the file. During a long closure some permits passed that age only because the office was shut. Part of what the flow model read as rising losses may be that rule.
 - The file shows permits as they stand today, not as they were recorded at the time.
 
 ## Check it

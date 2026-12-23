@@ -90,6 +90,20 @@ def test_published_results_match_the_archived_weeks():
         assert "| " + " | ".join([name, *(f"{100 * result[arm]['error'][k]:.1f}%" for k in study.MEASURES)]) + " |" in text
 
 
+def test_gain_without_a_date():
+    """Averaging the five scenarios, recomputed here from the archive."""
+    ours, flow = dict.fromkeys(study.ARMS, 0.0), dict.fromkeys(study.ARMS, 0.0)
+    with (ROOT / "results/recovery/weekly.csv").open(encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f, strict=True):
+            if r["caution"] == "1" and int(r["week"]) > study.shock(int(r["seed"]))[0]:
+                actual = float(r["actual"])
+                ours[r["arm"]] += abs(sum(float(r[n]) for n in study.NAMES) / 5 - actual)
+                flow[r["arm"]] += abs(float(r["flow"]) - actual)
+    cut = [round(100 * (1 - ours[a] / flow[a])) for a in study.ARMS]
+    text = (ROOT / "docs/recovery.md").read_text(encoding="utf-8")
+    assert f"cuts the error by {cut[0]}% after a sudden recovery and {cut[1]}% after a gradual one" in text
+
+
 def test_permit_illustration():
     with (ROOT / "results/permits/scenarios.csv").open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f, strict=True))

@@ -104,6 +104,11 @@ def generate(cfg: dict[str, Any]) -> SimResult:
     rep_index = reps.set_index("rep_id")
 
     # ---------- Opportunity creation ----------
+    # Optional shape of the business. Left out, every draw and every result is exactly as before.
+    shape = {"stage_days": 1.0, "amount_sigma": 0.75, "hidden_quality": 1.0, "win_shift": 0.0, "large_deal_days": 0.0, "post_loss_shift": 0.0,
+             **scfg.get("shape", {})}
+    if len(shape) > 6:
+        raise ValueError("Unknown shape setting: " + ", ".join(sorted(shape)))
     n_opps = int(scfg["n_opportunities"])
     created_dates = _sample_created_dates(rng, start, end - pd.Timedelta(days=30), n_opps)
     opp_rows, stage_rows, act_rows, amount_rows, close_rows, fc_rows, gt_rows, oracle_state_rows = [], [], [], [], [], [], [], []
@@ -125,19 +130,21 @@ def generate(cfg: dict[str, Any]) -> SimResult:
         rep = rep_index.loc[rep_id]
         product = str(rng.choice(products))
 
-        base_amount = rng.lognormal(mean=np.log(65000), sigma=0.75)
+        base_amount = rng.lognormal(mean=np.log(65000), sigma=shape["amount_sigma"])
         amount = float(np.clip(base_amount * seg_amt[acc["segment"]] * product_amt[product], 5000, 1_500_000))
-        hidden_intent = float(rng.normal(0, 1))
-        hidden_budget = float(account_quality[acc_pos] + rng.normal(0, 0.75))
+        hidden_intent = float(rng.normal(0, 1)) * shape["hidden_quality"]
+        hidden_budget = float(account_quality[acc_pos] + rng.normal(0, 0.75)) * shape["hidden_quality"]
         friction = float(procurement_friction[acc_pos])
         skill = float(rep_skill[rep_pos])
         optimism = float(rep_optimism[rep_pos])
         base_missing = float(scfg.get("activity_missing_base", 0.0))
         logging_propensity = float(np.clip(rep_logging[rep_pos] * (1.0 - base_missing), 0.20, 0.99))
         post_regime = created >= shift
+        # Large deals can take longer: days grow with the deal's size against a typical one.
+        pace_days = shape["stage_days"] * (1.0 if not shape["large_deal_days"] else (amount / 65000) ** shape["large_deal_days"])
 
         # Initial close date is rep-entered and noisy, not the true event date.
-        expected_cycle = 88 * ({"SMB": 0.75, "Mid-Market": 1.0, "Enterprise": 1.45}[acc["segment"]])
+        expected_cycle = 88 * pace_days * ({"SMB": 0.75, "Mid-Market": 1.0, "Enterprise": 1.45}[acc["segment"]])
         expected_cycle *= scfg["regime_post_cycle_multiplier"] if post_regime else 1.0
         expected_cycle *= np.exp(0.18 * friction - 0.12 * hidden_intent - 0.08 * skill)
         initial_close = created + pd.Timedelta(days=int(np.clip(rng.normal(expected_cycle, 18), 20, 300)))
@@ -197,7 +204,7 @@ def generate(cfg: dict[str, Any]) -> SimResult:
             })
 
             # Non-Markov waiting time: depends on current stage + prior path + latent factors + regime.
-            base_days = stage_base_days[current_stage]
+            base_days = stage_base_days[current_stage] * pace_days
             history_penalty = 1 + 0.17 * regressions + 0.08 * max(stage_visits[current_stage] - 1, 0)
             regime_cycle = scfg["regime_post_cycle_multiplier"] if current_time >= shift else 1.0
             duration_mult = np.exp(0.13 * friction - 0.10 * hidden_intent - 0.08 * skill)
@@ -287,17 +294,17 @@ def generate(cfg: dict[str, Any]) -> SimResult:
                 + 0.16 * progression_streak
                 - 0.38 * regressions
                 - 0.17 * max(stage_visits[current_stage] - 1, 0)
-                + regime_penalty
+                + regime_penalty + shape["win_shift"]
                 - 0.06 * math.log1p(current_amount / 100000)
             )
             p_progress = sigmoid(progress_logit)
-            p_loss = sigmoid(-1.85 - 0.48 * hidden_intent - 0.28 * hidden_budget + 0.30 * friction + 0.16 * regressions - regime_penalty)
+            p_loss = sigmoid(-1.85 - 0.48 * hidden_intent - 0.28 * hidden_budget + 0.30 * friction + 0.16 * regressions - regime_penalty + (shape["post_loss_shift"] if next_time >= shift else 0.0))
             p_regress = 0.02 if stage_idx == 0 else min(0.06 + 0.04 * regressions + 0.03 * max(stage_visits[current_stage]-1, 0), 0.26)
             # Normalize event probabilities while leaving room for same-stage persistence via another visit.
             draw = rng.random()
 
             if current_stage == "Contract":
-                p_win = sigmoid(0.45 + 0.72 * hidden_intent + 0.40 * hidden_budget + 0.20 * skill - 0.30 * friction + regime_penalty - 0.18 * regressions)
+                p_win = sigmoid(0.45 + 0.72 * hidden_intent + 0.40 * hidden_budget + 0.20 * skill - 0.30 * friction + regime_penalty - 0.18 * regressions + shape["win_shift"])
                 p_lose_contract = min(0.55, 0.20 + 0.30 * (1 - p_win))
                 if draw < p_win:
                     closure = "Closed Won"

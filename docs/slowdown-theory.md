@@ -120,6 +120,7 @@ $R(H) \le 1$ held for every stage, age and horizon up to 40 weeks in all 40 busi
 
 - The slowdown is the same in every stage, starts at once and lasts. Real ones may not.
 - Losses are held fixed. If they rise as well, the fall is larger than these results say.
+- **The two simulated tests do not hold losses fixed.** In the [method contest](method-contest.md) a large slowdown also makes deals less likely to move on and more likely to be lost. In the [recovery study](recovery.md) the whole clock slows, so losses slow down too. These limits explain why pace comes close. They do not predict the errors in either test.
 - It assumes the slowdown is known. Estimating it from a few weeks of data adds error, which is what the [method contest](method-contest.md) measures.
 
 ## Reproduce

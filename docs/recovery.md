@@ -39,6 +39,7 @@ The caution was open on 17 Fridays in 2020. The range held the outcome on 15 of 
 ## What this does not show
 
 - **It does not find the date.** The "right date" rows use hindsight to show what a correct date is worth.
+- **Part of the gain needs no date at all.** Averaging the five scenarios, with no view on when work resumes, already cuts the error by 22% after a sudden recovery and 35% after a gradual one. Knowing the date adds the rest. This was worked out after the test, so it had no pass mark.
 - The closures were simulated by slowing a clock. A real recovery may never return to the old speed. San Francisco's settled at about 80%.
 - There has been no blind test on a second real shock yet.
 
