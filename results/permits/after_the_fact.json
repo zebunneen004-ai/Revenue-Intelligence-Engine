@@ -1,0 +1,114 @@
+{
+  "value": {
+    "Whole window": {
+      "error": {
+        "original": 0.6741,
+        "results": 0.5451,
+        "refreshed": 0.4029,
+        "chain": 0.6418,
+        "chain_recent": 0.442,
+        "pace": 0.5352,
+        "flow": 0.3964,
+        "known_speeds": 0.2663
+      }
+    },
+    "Closed: 20 March to 8 May": {
+      "weeks": 8,
+      "speed": 0.177,
+      "error": {
+        "original": 1.988,
+        "results": 0.8522,
+        "refreshed": 1.8345,
+        "chain": 1.9143,
+        "chain_recent": 1.3145,
+        "pace": 0.9098,
+        "flow": 0.8708,
+        "known_speeds": 0.1643
+      }
+    },
+    "Recovering: 15 May to 31 July": {
+      "weeks": 12,
+      "speed": 0.629,
+      "error": {
+        "original": 0.1801,
+        "results": 0.6082,
+        "refreshed": 0.2683,
+        "chain": 0.1636,
+        "chain_recent": 0.3953,
+        "pace": 0.543,
+        "flow": 0.4379,
+        "known_speeds": 0.2134
+      }
+    },
+    "Slower than before: 7 August to 25 December": {
+      "weeks": 21,
+      "speed": 0.803,
+      "error": {
+        "original": 0.7877,
+        "results": 0.3928,
+        "refreshed": 0.1224,
+        "chain": 0.7517,
+        "chain_recent": 0.2357,
+        "pace": 0.4187,
+        "flow": 0.2171,
+        "known_speeds": 0.3487
+      }
+    }
+  },
+  "permits": {
+    "Whole window": {
+      "error": {
+        "original": 0.4012,
+        "results": 0.4318,
+        "refreshed": 0.4897,
+        "chain": 0.3609,
+        "chain_recent": 0.4275,
+        "pace": 0.3048,
+        "flow": 0.3648,
+        "known_speeds": 0.1597
+      }
+    },
+    "Closed: 20 March to 8 May": {
+      "weeks": 8,
+      "speed": 0.177,
+      "error": {
+        "original": 2.4852,
+        "results": 1.7033,
+        "refreshed": 2.3565,
+        "chain": 2.3674,
+        "chain_recent": 1.725,
+        "pace": 1.2078,
+        "flow": 1.1985,
+        "known_speeds": 0.1064
+      }
+    },
+    "Recovering: 15 May to 31 July": {
+      "weeks": 12,
+      "speed": 0.629,
+      "error": {
+        "original": 0.3587,
+        "results": 0.5959,
+        "refreshed": 0.2075,
+        "chain": 0.3105,
+        "chain_recent": 0.3072,
+        "pace": 0.4066,
+        "flow": 0.3609,
+        "known_speeds": 0.0707
+      }
+    },
+    "Slower than before: 7 August to 25 December": {
+      "weeks": 21,
+      "speed": 0.803,
+      "error": {
+        "original": 0.1228,
+        "results": 0.1692,
+        "refreshed": 0.3595,
+        "chain": 0.0974,
+        "chain_recent": 0.2999,
+        "pace": 0.1255,
+        "flow": 0.2471,
+        "known_speeds": 0.2108
+      }
+    }
+  }
+}

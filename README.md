@@ -50,7 +50,18 @@ A simpler alarm based on deal pace flagged 83% of large slowdowns within 8 weeks
 
 ## 4. Does any of this hold on real data?
 
-Partly. On 27 weeks of real loan applications to a Dutch lender, the simple stage-rate forecast was **off by 5.1% on average**. The flow model did better for all loans together, at 3.9%, but the difference could be chance, and for home improvement loans it did clearly worse. That lender had no sharp slowdown, so the live corrections still need a real one to prove themselves. [Real data results](docs/real-data-test.md) · [All methods on the loans](docs/method-contest.md#real-loan-data)
+The alarm did. The corrected forecast has not proved itself.
+
+**A real shutdown.** San Francisco's building department closed on 17 March 2020. On its permit records, with the [plan published first](docs/permit-protocol.md):
+
+- The alarm opened **ten days later**, with no false alarm in all of 2019.
+- The flow model **failed its main test**. It cut the original forecast's error by 41% by value but only 9% by number of permits, and both could be luck.
+
+![Weekly permit activity, and 60-day forecasts against what happened](screenshots/permit-shutdown.png)
+
+The model could see how fast work was moving, but not when the offices would reopen. After a sudden stop, a few forecasts with stated reopening dates would be more honest than one corrected number. [Full results and what went wrong](docs/permit-test.md)
+
+**Steady conditions.** On 27 weeks of real loan applications to a Dutch lender, the simple stage-rate forecast was off by 5.1% on average. The flow model did better for all loans together, at 3.9%, but the difference could be chance, and for home improvement loans it did clearly worse. [Loan results](docs/real-data-test.md) · [All methods on the loans](docs/method-contest.md#real-loan-data)
 
 ## 5. Does a more complex model help?
 
@@ -83,14 +94,14 @@ python scripts/audit_release.py
 ## What this does not show
 
 - **The sales data is simulated.** It shows how the methods behave under known conditions. It is not evidence about any real company.
-- **The slowdowns are tidy.** Deal movement and revenue fall together. Late or batched CRM updates were not tested.
+- **The simulated slowdowns are tidy.** They start once and stay, and movement and revenue fall together. The [real shutdown](docs/permit-test.md) was deeper, partly reversed within months, and the flow model struggled with it.
 - **The simulator is simplified.** Segment, industry and deal size have little effect on who wins, which limits what a richer model can learn.
-- **No real B2B sales data has been tested.** The real datasets cover loan applications and [lead conversion](results/real_validation/olist_real_data_findings.md).
+- **No real B2B sales data has been tested.** The real datasets cover building permits, loan applications and [lead conversion](results/real_validation/olist_real_data_findings.md).
 - **The browser tool has only been tested on fictional exports.**
 
 ## Next
 
-1. **A real slowdown:** find public data where a staged process clearly slowed, and test the flow model on it.
+1. **Recovery scenarios:** when the alarm opens, show the forecast under several stated recovery dates. Test it on a shock not used here.
 2. **Detection limits:** work out how many deals a team needs before a slowdown can be told apart from chance.
 3. **The flow model in the browser tool:** upload several months of exports and see the corrected forecast.
 4. **Written briefing:** let an AI model draft the weekly summary, and have code reject any number that is not in the ledger.

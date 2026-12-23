@@ -36,7 +36,7 @@ Pace adjustment cut total error by 6.0%. The plan set 5% as the mark for "suppor
 - It is one company and one half-year. The loan purposes share both, so they are not independent tests.
 - The forecast covers 30 days here and 60 in the simulated study.
 
-A real test of the early warning needs a sales team's history with a known slowdown in it.
+The methods were later tested on [a real shutdown](permit-test.md). A sales team's history with a known slowdown in it is still needed.
 
 ## Reproduce
 

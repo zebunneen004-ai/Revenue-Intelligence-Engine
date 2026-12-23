@@ -15,6 +15,7 @@
 - [Has this been done before?](related-work.md)
 - [What happened on real data](real-data-test.md)
 - [Real data test: plan published in advance](real-data-protocol.md)
+- [A real shutdown: what the flow model could and could not do](permit-test.md)
 - [Real slowdown test: plan published in advance](permit-protocol.md)
 
 ## Reference

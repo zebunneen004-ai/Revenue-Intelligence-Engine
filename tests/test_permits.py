@@ -105,3 +105,38 @@ def test_plan_matches_its_archived_checks():
     for by, label in (("value", "By value"), ("permits", "By number")):
         error = practice[f"practice/review/{by}"]["error"]
         assert "| " + " | ".join([label, *(percent(error[m]) for m in study.METHODS)]) + " |" in text
+
+
+def change(result, rival):
+    value, low, high = result["flow_against"][rival]
+    return f"{100 * value:+.0f}% ({100 * low:+.0f}% to {100 * high:+.0f}%)".replace("-", "\u2212")
+
+
+def test_published_results_match_the_archived_weeks():
+    with (ROOT / "results/permits/weekly.csv").open(encoding="utf-8", newline="") as f:
+        result = study.evaluate(list(csv.DictReader(f, strict=True)))
+    result["verdict"] = study.judge(result)
+    assert result == json.loads((ROOT / "results/permits/summary.json").read_text(encoding="utf-8"))
+    text = (ROOT / "docs/permit-test.md").read_text(encoding="utf-8")
+    names = {"steady": "2019", "shutdown": "Shutdown"}
+    for period, name in names.items():
+        for group in study.GROUPS:
+            for by, label in (("value", "by value"), ("permits", "by number")):
+                error = result[f"{period}/{group}/{by}"]["error"]
+                assert "| " + " | ".join([f"{name}, {label}", *(percent(error[m]) for m in study.METHODS)]) + " |" in text
+    for period, rival in (("shutdown", "original"), ("shutdown", "chain_recent"), ("shutdown", "refreshed"), ("steady", "original")):
+        cells = (change(result[f"{period}/review/{by}"], rival) for by in ("value", "permits"))
+        assert "| " + " | ".join(cells) + " |" in text
+    assert result["shutdown/review/permits"]["warning"]["opened"][0] == "2020-03-27"
+    assert result["steady/review/permits"]["warning"]["opened"] == []
+
+
+def test_after_the_fact_table():
+    text = (ROOT / "docs/permit-test.md").read_text(encoding="utf-8")
+    after = json.loads((ROOT / "results/permits/after_the_fact.json").read_text(encoding="utf-8"))
+    for name, part in after["permits"].items():
+        speed = f"{100 * part['speed']:.0f}%" if "speed" in part else ""
+        cells = [name, speed, *(percent(part["error"][m]) for m in ("original", "flow", "known_speeds"))]
+        assert "| " + " | ".join(cells).replace("|  |", "| |") + " |" in text
+    whole = after["value"]["Whole window"]["error"]
+    assert f"from {percent(whole['flow'])} to {percent(whole['known_speeds'])} by value" in text

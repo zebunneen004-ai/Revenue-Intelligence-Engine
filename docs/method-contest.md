@@ -69,12 +69,14 @@ This fits what we knew. The lender had no sharp slowdown, so live corrections ha
 
 ## Which should you use?
 
-- **Selling conditions may be changing:** the flow model.
+- **Selling conditions may be changing gradually:** the flow model.
+- **Work has suddenly stopped:** none of these alone. In a [real shutdown](permit-test.md) every method missed badly until the recovery was under way.
 - **Conditions are steady and you have plenty of history:** simple stage rates or a plain chain may do as well.
 - **You need something to check by hand:** pace.
 
 ## What this does not prove
 
+- **It did not carry over to a real shutdown.** On San Francisco building permits the flow model [failed its main pass mark](permit-test.md).
 - Every method was tested on a simulator that moves deals through stages, which suits stage-based models.
 - The real data is loans, over one half-year at one lender. The home improvement result shows the flow model can lose.
 - The method is assembled from established ideas. See [related work](related-work.md).
