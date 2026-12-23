@@ -112,7 +112,15 @@ def test_practice_figures_match_the_archive():
     for method, name in (("original", "Original win rates"), ("average", "Average of pace and recent chain"), ("flow", "Flow model"),
                          ("results", "Rescaled by results"), ("average_levelled", "Levelled average"), ("flow_levelled", "Levelled flow model")):
         assert f"| {name} | {100 * practice['overall_error'][method]:.1f}% |" in plan
-    assert round(100 * practice["bias"]["stable"]["flow"]) == 21
+    bias = json.loads((ROOT / "results/robustness/practice_bias.json").read_text(encoding="utf-8"))
+    whole = lambda v: f"{100 * v:.0f}%"
+    assert f"By number of deals it is only {whole(bias['by_number'])} too high. By value it is {whole(bias['by_value'])} too high" in plan
+    assert (f"from {whole(bias['by_value_when_large_deals_are_barely_slower'])} to "
+            f"{whole(bias['by_value_when_large_deals_are_much_slower'])} as large deals get slower") in plan
+    history = bias["by_value_in_each_period_of_history"]
+    assert f"forecasts ran {whole(min(history))} to {whole(max(history))} high" in plan
+    assert abs(practice["bias"]["stable"]["flow"] - bias["by_value"]) < 0.01
+
 
 
 def test_the_plan_describes_the_code():

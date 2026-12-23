@@ -91,6 +91,12 @@ The code was tried on seeds 149001 to 149040, a separate set. It shaped the cand
 | Levelled average | 29.9% |
 | Levelled flow model | 29.0% |
 
+The figures on how high forecasts ran are for the plain chain in stable conditions, in [`practice_bias.json`](../results/robustness/practice_bias.json). To work them out again, which takes about a minute:
+
+```bash
+python scripts/robustness_study.py explain
+```
+
 ## Before running it
 
 1. This page and the script must be on GitHub, so the date is on record.

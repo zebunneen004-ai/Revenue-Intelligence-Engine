@@ -1,0 +1,13 @@
+{
+  "set": "practice",
+  "by_number": 0.0503,
+  "by_value": 0.2055,
+  "by_value_when_large_deals_are_barely_slower": 0.0979,
+  "by_value_when_large_deals_are_much_slower": 0.313,
+  "by_value_in_each_period_of_history": [
+    0.1268,
+    0.1949,
+    0.2565,
+    0.2012
+  ]
+}

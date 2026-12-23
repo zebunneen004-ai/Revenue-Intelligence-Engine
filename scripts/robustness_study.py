@@ -229,6 +229,35 @@ def evaluate(path):
     }
 
 
+PERIODS = ((0, 26), (26, 52), (52, 78), (78, contest.FIRST_MONITORED - 8))  # weeks of history before monitoring
+
+
+def high_or_low(seed):
+    """How far the plain chain ran too high in one stable business: by number, by value, and by value in each period."""
+    from revenue_engine.flow_forecast import weekly_table, win_chance
+    f = next(histories(seed))[1]
+    opened, value, flows, paid, actual = (f[k].astype(float) for k in ("open", "value", "flows", "paid", "actual"))
+    chance = win_chance(weekly_table(flows[:contest.FIRST_MONITORED - 1].sum(0)))
+    after = slice(contest.FIRST_MONITORED, contest.WEEKS)
+    by_value = lambda w: float((value[w] * chance).sum() / actual[w].sum() - 1)
+    return float((opened[after] * chance).sum() / paid[after].sum() - 1), by_value(after), [by_value(slice(*p)) for p in PERIODS]
+
+
+def explain(workers):
+    """Why forecasts run high when businesses differ. Practice businesses only."""
+    first, count = SETS["practice"]
+    seeds = range(first, first + count)
+    with ProcessPoolExecutor(workers) as pool:
+        number, value, history = zip(*pool.map(high_or_low, seeds))
+    number, value, history = map(np.array, (number, value, history))
+    slower = np.array([business(s)["large_deal_days"] for s in seeds]) >= np.mean(VARIED["large_deal_days"][:2])
+    share = lambda v: round(float(v.mean()), 4)
+    return {"set": "practice", "by_number": share(number), "by_value": share(value),
+            "by_value_when_large_deals_are_barely_slower": share(value[~slower]),
+            "by_value_when_large_deals_are_much_slower": share(value[slower]),
+            "by_value_in_each_period_of_history": [share(h) for h in history.T]}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -239,12 +268,15 @@ def main(argv=None):
     e = sub.add_parser("evaluate")
     e.add_argument("--input", type=Path, required=True)
     e.add_argument("--output", type=Path)
+    w = sub.add_parser("explain", help="Why the forecast ran high in practice")
+    w.add_argument("--workers", type=int, default=2)
+    w.add_argument("--output", type=Path)
     a = parser.parse_args(argv)
     if a.command == "generate":
         first, count = SETS[a.set]
         generate(a.output, range(first, first + count), a.workers)
         return
-    text = json.dumps(evaluate(a.input), indent=2) + "\n"
+    text = json.dumps(explain(a.workers) if a.command == "explain" else evaluate(a.input), indent=2) + "\n"
     print(text)
     if a.output:
         a.output.parent.mkdir(parents=True, exist_ok=True)
