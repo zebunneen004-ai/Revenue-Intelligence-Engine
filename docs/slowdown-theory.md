@@ -91,7 +91,7 @@ where both averages are taken before the slowdown. The second step is Jensen's i
 **When $R(H) \le 1$ is safe.** Let $V_h$ be the chance of winning within $h$ weeks before the slowdown. Then
 
 ```math
-W(H) - W_\alpha(H) = E_\alpha\!\left[\sum_{t<H} (1-\alpha) \sum_{d} p(x_t, d)\,\bigl(V_{H-t-1}(d) - V_{H-t-1}(\text{wait})\bigr)\right]
+W(H) - W_\alpha(H) = E_\alpha\!\left[\sum_{t \lt H} (1-\alpha) \sum_{d} p(x_t, d)\,\bigl(V_{H-t-1}(d) - V_{H-t-1}(\text{wait})\bigr)\right]
 ```
 
 where $x_t$ follows the slowed process and $d$ runs over forward moves, with a win worth 1. It follows by swapping the slowed table for the original one week at a time. So if moving forward is never worse than waiting, every term is at least zero and $R(H) \le 1$.

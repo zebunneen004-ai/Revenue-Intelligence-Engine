@@ -69,7 +69,11 @@ def test_formulas_avoid_syntax_that_github_breaks():
     """Outside math blocks, GitHub strips the backslash from spacing commands such as \\, and \\!."""
     broken = []
     for doc in documents():
-        text = re.sub(r"```.*?```", "", doc.read_text(encoding="utf-8"), flags=re.S)
+        source = doc.read_text(encoding="utf-8")
+        # "<H" is read as an HTML tag even inside a math block; \\lt is safe.
+        for block in re.findall(r"```math\n(.*?)```", source, flags=re.S):
+            broken += [f"{doc.name}: {m}" for m in re.findall(r"<[A-Za-z]", block)]
+        text = re.sub(r"```.*?```", "", source, flags=re.S)
         broken += [f"{doc.name}: {m}" for m in re.findall(r"\$[^$\n]*\\[,;!][^$\n]*\$", text)]
         broken += [f"{doc.name}: $$" for _ in re.findall(r"\$\$", text)]
     assert not broken
