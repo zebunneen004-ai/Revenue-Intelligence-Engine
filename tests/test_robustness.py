@@ -103,6 +103,17 @@ def test_levelling_by_hand():
     # Results that were not in when monitoring began must not count.
     f["actual"][study.contest.FIRST_MONITORED - 8:] = 1e9
     assert study.levels(f) == pytest.approx((0.5, 0.5))
+    # A history less than 10% off is left alone.
+    f["actual"][:] = 4 * 9 * 1000 * chance * 0.91
+    assert study.levels(f) == (1.0, 1.0)
+
+
+def test_cost_figures_match_the_archive():
+    cost = json.loads((ROOT / "results/robustness/contest_cost.json").read_text(encoding="utf-8"))
+    plan = (ROOT / "docs/robustness-protocol.md").read_text(encoding="utf-8")
+    assert f"only {cost['corrected']} of those {cost['businesses']} are corrected and the cost is at most {100 * max(cost['extra_error'].values()):.1f}%" in plan
+    practice = json.loads((ROOT / "results/robustness/practice.json").read_text(encoding="utf-8"))
+    assert f"{-100 * practice['checks']['levelled_against_flow']['value']:.1f}% less error, against 19.4%" in plan
 
 
 def test_practice_figures_match_the_archive():

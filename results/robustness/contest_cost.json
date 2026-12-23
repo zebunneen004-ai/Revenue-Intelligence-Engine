@@ -1,0 +1,14 @@
+{
+  "set": "method contest, already used",
+  "businesses": 60,
+  "corrected": 3,
+  "extra_error": {
+    "stable": 0.0062,
+    "seasonal": 0.0083,
+    "small": 0.006,
+    "medium": 0.0024,
+    "large": -0.0022,
+    "seasonal_medium": -0.0044,
+    "discount": 0.0005
+  }
+}

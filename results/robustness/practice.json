@@ -12,21 +12,21 @@
       "passed": true
     },
     "levelled_against_flow": {
-      "value": -0.194,
+      "value": -0.1867,
       "interval_95": [
-        -0.2548,
-        -0.1321
+        -0.2478,
+        -0.1269
       ],
-      "share_of_businesses_better": 0.9,
+      "share_of_businesses_better": 0.725,
       "passed": true
     },
     "levelled_against_levelled_average": {
-      "value": -0.03,
+      "value": -0.046,
       "interval_95": [
-        -0.0477,
-        -0.012
+        -0.0705,
+        -0.02
       ],
-      "share_of_businesses_better": 0.7,
+      "share_of_businesses_better": 0.675,
       "passed": true
     },
     "stable_flow_against_original": {
@@ -38,10 +38,10 @@
       "passed": true
     },
     "stable_levelled_against_original": {
-      "value": -0.2785,
+      "value": -0.272,
       "interval_95": [
-        -0.4005,
-        -0.1349
+        -0.3949,
+        -0.1245
       ],
       "passed": true
     }
@@ -56,78 +56,78 @@
     "flow": 0.3602,
     "average": 0.3933,
     "refreshed_by_age": 0.3724,
-    "average_levelled": 0.2993,
-    "flow_levelled": 0.2903
+    "average_levelled": 0.307,
+    "flow_levelled": 0.2929
   },
   "levelled_against_each": {
     "original": [
-      -0.4497,
+      -0.4448,
       [
-        -0.515,
-        -0.3762
+        -0.5104,
+        -0.3695
       ]
     ],
     "results": [
-      -0.1565,
+      -0.1489,
       [
-        -0.2189,
-        -0.0828
+        -0.2083,
+        -0.083
       ]
     ],
     "refreshed": [
-      -0.3037,
+      -0.2974,
       [
-        -0.3593,
-        -0.2477
+        -0.3545,
+        -0.2378
       ]
     ],
     "chain": [
-      -0.3749,
+      -0.3692,
       [
-        -0.4418,
-        -0.3018
+        -0.4365,
+        -0.2946
       ]
     ],
     "chain_recent": [
-      -0.2504,
+      -0.2436,
       [
-        -0.3125,
-        -0.1884
+        -0.3065,
+        -0.1787
       ]
     ],
     "pace": [
-      -0.3086,
+      -0.3024,
       [
-        -0.3684,
-        -0.2435
+        -0.3618,
+        -0.239
       ]
     ],
     "flow": [
-      -0.194,
+      -0.1867,
       [
-        -0.2548,
-        -0.1321
+        -0.2478,
+        -0.1269
       ]
     ],
     "average": [
-      -0.2619,
+      -0.2552,
       [
-        -0.3235,
-        -0.1975
+        -0.3187,
+        -0.1919
       ]
     ],
     "refreshed_by_age": [
-      -0.2205,
+      -0.2134,
       [
-        -0.2793,
-        -0.1609
+        -0.2742,
+        -0.1493
       ]
     ],
     "average_levelled": [
-      -0.03,
+      -0.046,
       [
-        -0.0477,
-        -0.012
+        -0.0705,
+        -0.02
       ]
     ]
   },
@@ -142,8 +142,8 @@
       "flow": 0.2914,
       "average": 0.2987,
       "refreshed_by_age": 0.268,
-      "average_levelled": 0.2371,
-      "flow_levelled": 0.2381
+      "average_levelled": 0.2439,
+      "flow_levelled": 0.2403
     },
     "slowdown": {
       "original": 0.8361,
@@ -155,8 +155,8 @@
       "flow": 0.4163,
       "average": 0.4787,
       "refreshed_by_age": 0.5004,
-      "average_levelled": 0.3307,
-      "flow_levelled": 0.3015
+      "average_levelled": 0.34,
+      "flow_levelled": 0.3054
     },
     "large_deals_slow": {
       "original": 0.6662,
@@ -168,8 +168,8 @@
       "flow": 0.4809,
       "average": 0.503,
       "refreshed_by_age": 0.4429,
-      "average_levelled": 0.3307,
-      "flow_levelled": 0.3262
+      "average_levelled": 0.3478,
+      "flow_levelled": 0.335
     },
     "more_losses": {
       "original": 0.3865,
@@ -181,8 +181,8 @@
       "flow": 0.2735,
       "average": 0.3266,
       "refreshed_by_age": 0.3173,
-      "average_levelled": 0.2514,
-      "flow_levelled": 0.2516
+      "average_levelled": 0.2567,
+      "flow_levelled": 0.2519
     },
     "stop": {
       "original": 0.4191,
@@ -194,8 +194,8 @@
       "flow": 0.3387,
       "average": 0.3595,
       "refreshed_by_age": 0.3334,
-      "average_levelled": 0.3465,
-      "flow_levelled": 0.3341
+      "average_levelled": 0.3468,
+      "flow_levelled": 0.3321
     }
   },
   "bias": {
@@ -209,8 +209,8 @@
       "flow": 0.2074,
       "average": 0.218,
       "refreshed_by_age": 0.1546,
-      "average_levelled": 0.0344,
-      "flow_levelled": 0.0379
+      "average_levelled": 0.0507,
+      "flow_levelled": 0.0468
     },
     "slowdown": {
       "original": 0.8241,
@@ -222,8 +222,8 @@
       "flow": 0.3633,
       "average": 0.4339,
       "refreshed_by_age": 0.4626,
-      "average_levelled": 0.2163,
-      "flow_levelled": 0.1733
+      "average_levelled": 0.232,
+      "flow_levelled": 0.1832
     },
     "large_deals_slow": {
       "original": 0.6598,
@@ -235,8 +235,8 @@
       "flow": 0.4647,
       "average": 0.4875,
       "refreshed_by_age": 0.4113,
-      "average_levelled": 0.2612,
-      "flow_levelled": 0.2577
+      "average_levelled": 0.2812,
+      "flow_levelled": 0.2689
     },
     "more_losses": {
       "original": 0.2966,
@@ -248,8 +248,8 @@
       "flow": 0.0902,
       "average": 0.2141,
       "refreshed_by_age": 0.1939,
-      "average_levelled": 0.0269,
-      "flow_levelled": -0.0651
+      "average_levelled": 0.0431,
+      "flow_levelled": -0.0522
     },
     "stop": {
       "original": 0.3618,
@@ -261,8 +261,8 @@
       "flow": 0.0203,
       "average": 0.0255,
       "refreshed_by_age": -0.0098,
-      "average_levelled": -0.1315,
-      "flow_levelled": -0.1247
+      "average_levelled": -0.1186,
+      "flow_levelled": -0.1177
     }
   },
   "inside_80_range": {
@@ -276,8 +276,8 @@
       "flow": 0.7712,
       "average": 0.7812,
       "refreshed_by_age": 0.7931,
-      "average_levelled": 0.7777,
-      "flow_levelled": 0.7539
+      "average_levelled": 0.7701,
+      "flow_levelled": 0.7525
     },
     "slowdown": {
       "original": 0.5076,
@@ -289,8 +289,8 @@
       "flow": 0.8084,
       "average": 0.7838,
       "refreshed_by_age": 0.7141,
-      "average_levelled": 0.8171,
-      "flow_levelled": 0.8383
+      "average_levelled": 0.8144,
+      "flow_levelled": 0.8371
     },
     "large_deals_slow": {
       "original": 0.5259,
@@ -302,8 +302,8 @@
       "flow": 0.6508,
       "average": 0.651,
       "refreshed_by_age": 0.677,
-      "average_levelled": 0.7315,
-      "flow_levelled": 0.7293
+      "average_levelled": 0.7133,
+      "flow_levelled": 0.7191
     },
     "more_losses": {
       "original": 0.8442,
@@ -315,8 +315,8 @@
       "flow": 0.8561,
       "average": 0.8344,
       "refreshed_by_age": 0.7899,
-      "average_levelled": 0.8198,
-      "flow_levelled": 0.8156
+      "average_levelled": 0.8212,
+      "flow_levelled": 0.8264
     },
     "stop": {
       "original": 0.7753,
@@ -328,8 +328,8 @@
       "flow": 0.7827,
       "average": 0.7617,
       "refreshed_by_age": 0.7705,
-      "average_levelled": 0.6751,
-      "flow_levelled": 0.6821
+      "average_levelled": 0.6796,
+      "flow_levelled": 0.6924
     }
   },
   "range_score": {
@@ -343,8 +343,8 @@
       "flow": 1.3523,
       "average": 1.3307,
       "refreshed_by_age": 1.2369,
-      "average_levelled": 1.117,
-      "flow_levelled": 1.1308
+      "average_levelled": 1.1386,
+      "flow_levelled": 1.1438
     },
     "slowdown": {
       "original": 3.0549,
@@ -356,8 +356,8 @@
       "flow": 1.8215,
       "average": 1.9705,
       "refreshed_by_age": 2.1181,
-      "average_levelled": 1.4972,
-      "flow_levelled": 1.4315
+      "average_levelled": 1.5326,
+      "flow_levelled": 1.4491
     },
     "large_deals_slow": {
       "original": 2.6277,
@@ -369,8 +369,8 @@
       "flow": 1.9662,
       "average": 2.0189,
       "refreshed_by_age": 1.8815,
-      "average_levelled": 1.4313,
-      "flow_levelled": 1.4247
+      "average_levelled": 1.4872,
+      "flow_levelled": 1.4478
     },
     "more_losses": {
       "original": 1.6085,
@@ -382,8 +382,8 @@
       "flow": 1.3641,
       "average": 1.4936,
       "refreshed_by_age": 1.453,
-      "average_levelled": 1.2157,
-      "flow_levelled": 1.2327
+      "average_levelled": 1.2389,
+      "flow_levelled": 1.2178
     },
     "stop": {
       "original": 1.9923,
@@ -395,34 +395,34 @@
       "flow": 1.6215,
       "average": 1.701,
       "refreshed_by_age": 1.6005,
-      "average_levelled": 1.7664,
-      "flow_levelled": 1.6909
+      "average_levelled": 1.7627,
+      "flow_levelled": 1.6734
     }
   },
   "flow_levelled_error_across_businesses": {
     "stable": [
       0.1284,
-      0.204,
+      0.2075,
       0.335
     ],
     "slowdown": [
       0.1672,
-      0.2642,
-      0.5276
+      0.2653,
+      0.4555
     ],
     "large_deals_slow": [
-      0.1526,
+      0.1712,
       0.2602,
-      0.5522
+      0.6304
     ],
     "more_losses": [
-      0.1487,
+      0.142,
       0.2341,
-      0.4
+      0.3759
     ],
     "stop": [
       0.2499,
-      0.3114,
+      0.3093,
       0.4587
     ]
   }
