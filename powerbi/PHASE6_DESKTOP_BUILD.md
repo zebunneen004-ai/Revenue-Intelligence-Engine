@@ -1,5 +1,7 @@
 # Phase 6 — Power BI Desktop implementation blueprint
 
+> **Replaced.** This guide was written before the finished report existed. To open the report, follow [Power BI Desktop setup](../docs/DESKTOP_RELEASE.md).
+
 **This is a validated, data-driven dashboard build package, NOT an already-openable `.pbix` file.** The interactive HTML in the same folder is an *offline QA preview* rendered using the exact source exports; it is not a Power BI visualization or a screenshot from Power BI Desktop.
 
 ## Your files

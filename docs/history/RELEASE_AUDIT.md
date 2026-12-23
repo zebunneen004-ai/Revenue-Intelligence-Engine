@@ -1,5 +1,7 @@
 # Release audit | 1 December 2026
 
+> **Older release.** This records the state on 1 December 2026. Current checks run [in CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml).
+
 ## Executed in the release environment
 
 - Existing Python test suite: **33 passed** (`PYTHONPATH=src python -m pytest -q`).

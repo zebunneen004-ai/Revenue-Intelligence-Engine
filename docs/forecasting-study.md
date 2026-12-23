@@ -86,7 +86,7 @@ flowchart LR
   H --> I[Executive and commercial review]
 ```
 
-The fact grain is `(opportunity_id, snapshot_date)`. Forecasts are separate columns, and one actual-revenue column avoids duplication across models. Pipeline measures select one snapshot; MAE and signed bias are averages of weekly aggregate errors across the held-out dates. Chronological gaps allow 60-day outcome windows to mature before the next era. Logistic model features are explicitly selected; final outcomes and hidden simulator state are not model features. See [research methodology](phase2_validation.md), [independent replications](phase3_validation.md), and [data dictionary](data_dictionary.md).
+The fact grain is `(opportunity_id, snapshot_date)`. Forecasts are separate columns, and one actual-revenue column avoids duplication across models. Pipeline measures select one snapshot; MAE and signed bias are averages of weekly aggregate errors across the held-out dates. Chronological gaps allow 60-day outcome windows to mature before the next era. Logistic model features are explicitly selected; final outcomes and hidden simulator state are not model features. See [research methodology](history/phase2_validation.md), [independent replications](history/phase3_validation.md), and [data dictionary](data_dictionary.md).
 
 ## Run locally
 
@@ -98,11 +98,11 @@ python -m pytest -q
 python scripts/audit_release.py
 ```
 
-The optional `constraints.txt` records the core package versions used in the documented research environment. It is a partial version constraint, not a complete lockfile. See [tested environment](tested_environment.md).
+The optional `constraints.txt` records the core package versions used in the documented research environment. It is a partial version constraint, not a complete lockfile. See [tested environment](history/tested_environment.md).
 
 ### Power BI
 
-Extract the entire release first. On Windows, double-click `OPEN_DASHBOARD.cmd`, or run:
+Extract the entire release first. On Windows, double-click `powerbi\OPEN_DASHBOARD.cmd`, or run:
 
 ```bash
 python scripts/prepare_powerbi.py
@@ -113,12 +113,12 @@ Open `build/powerbi/Revenue_Intelligence_Engine.pbip` in Power BI Desktop and re
 ### Reproduce the synthetic research
 
 ```bash
-python run_mvp.py --config config/scale20k.yaml
+python research/run_mvp.py --config config/scale20k.yaml
 python -m revenue_engine.bi_exports --input results/mvp_test_predictions_60d.csv --out powerbi/data
 python scripts/audit_release.py
 ```
 
-Regeneration overwrites generated files; use a separate copy for experiments. Numerical differences may arise with library versions. The audit is intentionally pinned to the supplied 20k experiment and archived results; it is not a generic audit for arbitrary seeds. Advanced runners, seed sweeps and benchmark details are in the [research checkpoint history](research_checkpoint_history.md).
+Regeneration overwrites generated files; use a separate copy for experiments. Numerical differences may arise with library versions. The audit is intentionally pinned to the supplied 20k experiment and archived results; it is not a generic audit for arbitrary seeds. Advanced runners, seed sweeps and benchmark details are in the [research checkpoint history](history/research_checkpoint_history.md).
 
 ## Independent real-data study
 
@@ -126,7 +126,7 @@ A separate Olist Marketing Funnel study evaluates **recorded conversion within 6
 
 ## Verification and limitations
 
-- [Release audit](RELEASE_AUDIT.md) and [machine-readable results](../results/release_audit.json) record independently recomputed CSV metrics and test execution.
+- [Release audit](history/RELEASE_AUDIT.md) and [machine-readable results](../results/release_audit.json) record independently recomputed CSV metrics and test execution.
 - A fresh full synthetic simulation, all archived replications and the Olist experiment were not rerun for this release. Archived results are identified as such.
 - The author confirmed that the final six-page report opens, date and forecast filters synchronize, the comparison retains all six models, and refresh succeeds on their Windows installation. This is author-reported Desktop acceptance, not a separately automated runtime test. The portable template excludes local caches and settings.
 - Weekly 60-day outcome windows overlap; do not add weekly actual revenue or assume independent forecast errors. Historical stage rates are a strong baseline, not a universal winner. No production or commercial performance improvement is claimed.

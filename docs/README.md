@@ -21,6 +21,10 @@
 - [The maths: what a slowdown does to a 60-day forecast](slowdown-theory.md)
 - [Has this been done before?](related-work.md)
 
+## Next
+
+- [Different businesses: a planned test](robustness-protocol.md). Not run yet
+
 ## Plans published before each test
 
 - [Early warning](early-warning-protocol.md)
@@ -38,11 +42,11 @@
 
 ## Research record
 
-Dated notes kept as they were written. Figures reflect the state of the project at that time.
+[Start here](history/README.md): what each dated note is, and what "MVP", "phase" and "V2" mean.
 
-- [Phase 1 findings](mvp_findings.md), [phase 2](phase2_validation.md), [phase 3](phase3_validation.md), [phase 4 checkpoint](phase4_checkpoint.md), [phase 4 real data](phase4_real_validation.md), [phase 5 real data](phase5_real_validation.md)
-- [Scale validation](scale_validation.md), [full-state oracle](true_oracle_design.md), [checkpoint history](research_checkpoint_history.md)
-- [Release audit](RELEASE_AUDIT.md), [tested environment](tested_environment.md)
+- [Phase 1 findings](history/mvp_findings.md), [phase 2](history/phase2_validation.md), [phase 3](history/phase3_validation.md), [phase 4 checkpoint](history/phase4_checkpoint.md), [phase 4 real data](history/phase4_real_validation.md), [phase 5 real data](history/phase5_real_validation.md)
+- [Scale validation](history/scale_validation.md), [full-state oracle](history/true_oracle_design.md), [checkpoint history](history/research_checkpoint_history.md)
+- [Release audit](history/RELEASE_AUDIT.md), [tested environment](history/tested_environment.md)
 
 ## Development notes: Salesforce capture and commercial reports
 

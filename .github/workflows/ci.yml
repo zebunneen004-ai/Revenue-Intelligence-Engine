@@ -1,6 +1,7 @@
 name: CI
 on:
   push:
+    branches: [main]
   pull_request:
 jobs:
   test:
@@ -26,3 +27,22 @@ jobs:
           revenue-outlook --demo --output build/outlook
           revenue-app --demo --output build/app.html
           cmp build/app.html docs/index.html
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Follow the README's Windows steps
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python -m pip install -e .
+          .\.venv\Scripts\revenue-app --demo --output build/app.html
+      - name: The page must match the published one
+        shell: pwsh
+        run: |
+          if ((Get-FileHash build/app.html).Hash -ne (Get-FileHash docs/index.html).Hash) { throw "build/app.html differs from docs/index.html" }
+      - run: .\.venv\Scripts\python -m pip install -c constraints.txt -e ".[test,browser,dashboard]"
+      - run: .\.venv\Scripts\python -m pytest -q

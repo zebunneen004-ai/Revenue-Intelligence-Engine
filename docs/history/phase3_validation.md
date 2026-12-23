@@ -82,7 +82,7 @@ Opportunity-clustered paired bootstrap (1,000 replicates) for conditional MC min
 
 The 256-draw Monte Carlo estimate itself also has sampling error. The sample spans just four calendar dates, and deals can share latent account or seller factors; opportunity-clustered intervals need **not** capture all such dependence. These comparisons do **not** justify a claim about a company's best achievable revenue MAE or real-world deployment.
 
-![Same-row conditional probability results](../figures/phase3_conditional_probability_sample.png)
+![Same-row conditional probability results](../../figures/phase3_conditional_probability_sample.png)
 
 ## Seed replication results
 
@@ -103,9 +103,9 @@ For the **absolute AED MAE** difference, the median rich-minus-stage value was *
 
 The median rich-minus-simple **deal-level Brier difference** was **-0.00162** (95% seed-bootstrap interval **[-0.00178, -0.00137]**).
 
-![Independent-seed relative MAE](../figures/phase3_20_seed_relative_mae.png)
+![Independent-seed relative MAE](../../figures/phase3_20_seed_relative_mae.png)
 
-![Across-seed rich-minus-stage error](../figures/phase3_20_seed_mae_deltas.png)
+![Across-seed rich-minus-stage error](../../figures/phase3_20_seed_mae_deltas.png)
 
 The raw per-seed metrics, 20 cached individual results, configuration and cross-seed bootstrap intervals are included in `results/fullscale_replication/10000_deals/`. Statistical results are **on synthetic data**, with no employer data involved.
 

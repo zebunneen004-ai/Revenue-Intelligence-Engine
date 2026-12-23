@@ -1,5 +1,7 @@
 # Power BI build guide — synthetic 60-day Revenue Intelligence Engine
 
+> **Replaced.** This guide was written before the finished report existed. To open the report, follow [Power BI Desktop setup](../docs/DESKTOP_RELEASE.md).
+
 **Status:** import-ready synthetic outputs are generated. This repository does *not* contain an actual `.pbix` file. The model and visuals must be assembled and checked in Power BI Desktop. This design does not present itself as a live Salesforce integration.
 
 ## 1. Files to import (Get Data > Text/CSV)

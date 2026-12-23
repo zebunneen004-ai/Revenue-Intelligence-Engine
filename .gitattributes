@@ -1,3 +1,6 @@
+# Built pages are compared byte for byte, so they keep the same line endings everywhere.
+docs/index.html text eol=lf
+docs/compare.html text eol=lf
 powerbi/Revenue_Intelligence_Dashboard_Preview.html linguist-generated=true
 examples/v2/pipeline-review.html linguist-generated=true
 examples/v2/forecast-ranges.html linguist-generated=true

@@ -7,7 +7,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parent/"src"))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"src"))
 
 from revenue_engine.simulate import run as simulate
 from revenue_engine.qa import load_clean, validate
@@ -27,7 +27,7 @@ def main():
     p.add_argument("--donor-opportunities",type=int,default=2000)
     p.add_argument("--replication-seeds",type=int,default=20)
     p.add_argument("--replication-opportunities",type=int,default=2000)
-    a=p.parse_args();root=Path(__file__).resolve().parent
+    a=p.parse_args();root=Path(__file__).resolve().parents[1]
     cfg=root/"config"/"scale20k.yaml"
     if not a.reuse_core:
         simulate(cfg)

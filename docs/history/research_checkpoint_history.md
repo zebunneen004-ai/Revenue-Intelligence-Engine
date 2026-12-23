@@ -10,7 +10,7 @@ The synthetic forecast and real Olist aggregates now feed a separate, offline **
 
 **Real independent study:** The user-supplied original **Olist Marketing Funnel** CSVs were evaluated for **recorded lead conversion within 60 days**, a different target from B2B opportunity revenue. The chronological design trained on January 2018 (1,141 leads), calibrated on February (1,028), and held out May (1,303). The historical lead-source model achieved the lowest Brier score, **0.07038**, vs **0.07218** for the overall-rate baseline. The raw logistic scored **0.07074** and sigmoid-calibrated logistic **0.07119**. The paired bootstrap interval for source-specific minus overall Brier excludes zero in this single test cohort; results may not generalize. A source win absence is **not** a confirmed Lost outcome.
 
-**Read the real-data findings and visualizations:** [`results/real_validation/olist_real_data_findings.md`](../results/real_validation/olist_real_data_findings.md). The source-data provenance is recorded by SHA256; **original Olist CSV files are intentionally not bundled**. [Original licensed source](https://www.kaggle.com/datasets/olistbr/marketing-funnel-olist) (CC BY-NC-SA 4.0). The source package omits individual-level real-data predictions as well.
+**Read the real-data findings and visualizations:** [`results/real_validation/olist_real_data_findings.md`](../../results/real_validation/olist_real_data_findings.md). The source-data provenance is recorded by SHA256; **original Olist CSV files are intentionally not bundled**. [Original licensed source](https://www.kaggle.com/datasets/olistbr/marketing-funnel-olist) (CC BY-NC-SA 4.0). The source package omits individual-level real-data predictions as well.
 
 **Power BI:** The synthetic 60-day fact/dimension exports, DAX measures, model setup guide and Phase 6 offline interactive preview are ready. The final `.pbix` is **not yet assembled**. Independent Olist aggregate tables and real-model metrics are provided under `powerbi/olist/` for a clearly separate real-data tab; they are not mixed with synthetic AED revenue.
 
@@ -23,7 +23,7 @@ The synthetic forecast and real Olist aggregates now feed a separate, offline **
 
 In the 20k, 60-day test universe, expanding-window MAE was **AED 1.685M** for historical horizon-stage rates, **AED 1.894M** for the simple stage+age logistic and **AED 1.777M** for the richer logistic. Neither paired uncertainty check establishes a reliable rich-model revenue-MAE advantage. The observable and hidden-enriched donor-trained models scored AED **2.498M** and AED **2.248M** MAE; the hidden-enriched one had better Brier, but it is **not an exact oracle**. Across **20 independent 2k-deal synthetic universes**, the rich logistic beat stage rates on MAE in only **10/20** runs. Phase 3 adds 20 independent 10k-scale synthetic replications and a sampled conditional-DGP Monte Carlo probability benchmark. A full-universe revenue-MAE oracle is *not* complete.
 
-![Frozen vs expanding model comparison](../figures/phase2_frozen_vs_expanding.png)
+![Frozen vs expanding model comparison](../../figures/phase2_frozen_vs_expanding.png)
 
 **Read the full evidence and limitations:** [`docs/phase2_validation.md`](phase2_validation.md) and [`docs/true_oracle_design.md`](true_oracle_design.md).
 
@@ -35,7 +35,7 @@ The richer candidate scored slightly better on *deal-level probabilities* than t
 
 **Completed independent replications:** 20 × 10,000 synthetic opportunities. Median relative 60-day revenue MAE was **11.23%** for historical stage rates, **10.46%** for simple stage-age logistic, and **9.95%** for rich CRM logistic. Rich logistic beat stage rates in **13/20** independent runs. These comparisons are **on synthetic data**, not real company results. [Details and uncertainty](phase3_validation.md).
 
-![Full-scale independent seed comparison](../figures/phase3_20_seed_relative_mae.png)
+![Full-scale independent seed comparison](../../figures/phase3_20_seed_relative_mae.png)
 
 
 The synthetic simulator now preserves **causal hidden-state checkpoints** in an internal bronze-only journal, and `revenue_engine.conditional_oracle` estimates per-deal 60-day win probabilities by simulating independent, survival-conditioned futures. It is **not yet an all-deal revenue-MAE oracle**. A separate resumable `fullscale_replication` workflow evaluates the same frozen algorithms on distinct 10,000-opportunity universes, using training + validation for all fitted competitors and avoiding test-based tuning. See [`docs/phase3_validation.md`](phase3_validation.md) and [`docs/true_oracle_design.md`](true_oracle_design.md).
@@ -46,7 +46,7 @@ python run_phase3.py --oracle-rows 1200 --oracle-mc 256 --seeds 20 --opportuniti
 pytest -q
 ```
 
-The runner expects the unchanged 20k snapshot core and regenerates the internal oracle journal when needed. On **1,200 sampled synthetic CRM opportunity-snapshots**, the conditional DGP Monte Carlo benchmark obtained Brier **0.0880** vs **0.0994** for the learned observable-only benchmark. It is a sample-level probability result, **not** a full-universe revenue-MAE oracle. See [`figures/phase3_conditional_probability_sample.png`](../figures/phase3_conditional_probability_sample.png). All findings remain **on synthetic data**.
+The runner expects the unchanged 20k snapshot core and regenerates the internal oracle journal when needed. On **1,200 sampled synthetic CRM opportunity-snapshots**, the conditional DGP Monte Carlo benchmark obtained Brier **0.0880** vs **0.0994** for the learned observable-only benchmark. It is a sample-level probability result, **not** a full-universe revenue-MAE oracle. See [`figures/phase3_conditional_probability_sample.png`](../../figures/phase3_conditional_probability_sample.png). All findings remain **on synthetic data**.
 
 ## The problem
 
@@ -74,7 +74,7 @@ Current: real-data evaluation complete; Power BI offline preview complete; nativ
 
 ## Scale results
 
-See [`docs/scale_validation.md`](scale_validation.md), [`results/scale_comparison_60d.csv`](../results/scale_comparison_60d.csv), and [`figures/scale_relative_mae_60d.png`](../figures/scale_relative_mae_60d.png).
+See [`docs/scale_validation.md`](scale_validation.md), [`results/scale_comparison_60d.csv`](../../results/scale_comparison_60d.csv), and [`figures/scale_relative_mae_60d.png`](../../figures/scale_relative_mae_60d.png).
 
 ### Why the history model matters
 
@@ -138,7 +138,7 @@ In a downloaded complete checkpoint that already contains the validated raw data
 
 ## Phase 4 — independent real data + executive BI inputs
 
-The project now includes a **separate** Olist lead-to-seller recorded-win study and an import-ready **Power BI semantic layer** for the synthetic 60-day forecast backtest. See [`docs/phase4_real_validation.md`](phase4_real_validation.md), [`docs/phase4_checkpoint.md`](phase4_checkpoint.md) and [`powerbi/POWER_BI_SETUP.md`](../powerbi/POWER_BI_SETUP.md).
+The project now includes a **separate** Olist lead-to-seller recorded-win study and an import-ready **Power BI semantic layer** for the synthetic 60-day forecast backtest. See [`docs/phase4_real_validation.md`](phase4_real_validation.md), [`docs/phase4_checkpoint.md`](phase4_checkpoint.md) and [`powerbi/POWER_BI_SETUP.md`](../../powerbi/POWER_BI_SETUP.md).
 
 **Do not mix the estimands:** Olist is *recorded 60-day lead conversion*, with no complete Lost labels/amounts. Our main research estimand is *synthetic CRM amount-weighted Closed-Won revenue*. The Olist model has now been evaluated on the uploaded real CSVs: see **Phase 5** above. The original Phase 4 checkpoint contained only a tested runner. Full source inputs can be obtained from the original Kaggle Olist Marketing Funnel page. The public raw data are not bundled.
 
