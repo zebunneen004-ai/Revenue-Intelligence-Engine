@@ -1,0 +1,132 @@
+{
+  "All": {
+    "weeks": 27,
+    "average_open": 2138,
+    "noise_multiplier": 3.216,
+    "average_pace": 1.0072,
+    "error": {
+      "original": 0.0505,
+      "pace_adjusted": 0.0474,
+      "adjusted_during_caution": 0.0505,
+      "rescaled_by_results": 0.0532
+    },
+    "bias": {
+      "original": -0.0256,
+      "pace_adjusted": -0.0189,
+      "adjusted_during_caution": -0.0256,
+      "rescaled_by_results": 0.0049
+    },
+    "error_change_pace_adjusted": -0.0599,
+    "interval_95": [
+      -0.1716,
+      0.1617
+    ],
+    "verdict": "supports",
+    "cautions_opened": 0,
+    "weeks_under_caution": 0
+  },
+  "Car": {
+    "weeks": 27,
+    "average_open": 565,
+    "noise_multiplier": 1.641,
+    "average_pace": 0.9817,
+    "error": {
+      "original": 0.0801,
+      "pace_adjusted": 0.0877,
+      "adjusted_during_caution": 0.083,
+      "rescaled_by_results": 0.0807
+    },
+    "bias": {
+      "original": -0.0632,
+      "pace_adjusted": -0.0811,
+      "adjusted_during_caution": -0.0661,
+      "rescaled_by_results": -0.0305
+    },
+    "error_change_pace_adjusted": 0.0941,
+    "interval_95": [
+      -0.0039,
+      0.2935
+    ],
+    "verdict": "hurts",
+    "cautions_opened": 1,
+    "weeks_under_caution": 1
+  },
+  "Home improvement": {
+    "weeks": 27,
+    "average_open": 542,
+    "noise_multiplier": 1.892,
+    "average_pace": 1.0028,
+    "error": {
+      "original": 0.053,
+      "pace_adjusted": 0.0533,
+      "adjusted_during_caution": 0.053,
+      "rescaled_by_results": 0.0575
+    },
+    "bias": {
+      "original": 0.0274,
+      "pace_adjusted": 0.0296,
+      "adjusted_during_caution": 0.0274,
+      "rescaled_by_results": 0.0272
+    },
+    "error_change_pace_adjusted": 0.0055,
+    "interval_95": [
+      -0.1414,
+      0.2981
+    ],
+    "verdict": "no material difference",
+    "cautions_opened": 0,
+    "weeks_under_caution": 0
+  },
+  "Existing loan takeover": {
+    "weeks": 27,
+    "average_open": 422,
+    "noise_multiplier": 1.623,
+    "average_pace": 1.044,
+    "error": {
+      "original": 0.0729,
+      "pace_adjusted": 0.0713,
+      "adjusted_during_caution": 0.0729,
+      "rescaled_by_results": 0.0869
+    },
+    "bias": {
+      "original": -0.0362,
+      "pace_adjusted": 0.0056,
+      "adjusted_during_caution": -0.0362,
+      "rescaled_by_results": 0.0163
+    },
+    "error_change_pace_adjusted": -0.0223,
+    "interval_95": [
+      -0.171,
+      0.1596
+    ],
+    "verdict": "no material difference",
+    "cautions_opened": 0,
+    "weeks_under_caution": 0
+  },
+  "Other, see explanation": {
+    "weeks": 27,
+    "average_open": 211,
+    "noise_multiplier": 1.205,
+    "average_pace": 0.9934,
+    "error": {
+      "original": 0.0687,
+      "pace_adjusted": 0.0718,
+      "adjusted_during_caution": 0.0687,
+      "rescaled_by_results": 0.0762
+    },
+    "bias": {
+      "original": -0.0018,
+      "pace_adjusted": -0.0076,
+      "adjusted_during_caution": -0.0018,
+      "rescaled_by_results": 0.0188
+    },
+    "error_change_pace_adjusted": 0.046,
+    "interval_95": [
+      -0.022,
+      0.1594
+    ],
+    "verdict": "no material difference",
+    "cautions_opened": 0,
+    "weeks_under_caution": 0
+  }
+}

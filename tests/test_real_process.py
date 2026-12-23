@@ -49,3 +49,28 @@ def test_forecast_uses_no_information_from_the_future():
     known = lambda rows: [r[:-1] for r in rows if r[2] <= cut.isoformat()]
     split = STUDY["SPLIT"]
     assert known(STUDY["weekly_totals"](deals, "x", split)) == known(STUDY["weekly_totals"](trimmed, "x", split))
+
+
+def test_published_results_match_the_archived_weeks():
+    import csv
+    import json
+    root = Path(__file__).resolve().parents[1]
+    with (root / "results/real_process/weekly.csv").open(encoding="utf-8", newline="") as f:
+        result = STUDY["evaluate"](list(csv.DictReader(f)))
+    assert result == json.loads((root / "results/real_process/summary.json").read_text(encoding="utf-8"))
+    report = (root / "docs/real-data-test.md").read_text(encoding="utf-8")
+    everyone = result["All"]
+    pct = lambda v: f"{100 * v:.1f}%"
+    for label, key in (("Original, using historical stage rates", "original"), ("Pace-adjusted", "pace_adjusted"),
+                       ("Adjusted only during a caution", "adjusted_during_caution"),
+                       ("Rescaled by past results", "rescaled_by_results")):
+        bias = f"{100 * everyone['bias'][key]:+.1f}%".replace("-", "−")
+        assert f"| {label} | {pct(everyone['error'][key])} | {bias} |" in report
+    for goal in STUDY["GOALS"]:
+        r = result[goal]
+        change = f"{100 * r['error_change_pace_adjusted']:+.0f}%".replace("-", "−")
+        assert (f"| {goal} | {pct(r['error']['original'])} | {pct(r['error']['pace_adjusted'])} | {change} |"
+                f" {r['verdict'].capitalize()} |") in report
+    low, high = everyone["interval_95"]
+    assert f"from −{-100 * low:.0f}% to +{100 * high:.0f}%" in report and low < 0 < high
+    assert f"off by {pct(everyone['error']['original'])} on average" in (root / "README.md").read_text(encoding="utf-8")

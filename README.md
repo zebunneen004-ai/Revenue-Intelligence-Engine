@@ -6,9 +6,9 @@
 
 A Python toolkit for sales operations. It explains week-to-week pipeline changes deal by deal, puts tested ranges around a 60-day revenue forecast, and warns when that forecast is going wrong before the results arrive.
 
-[**Download the pipeline review**](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/pipeline-review.html) · [**Download the forecast replay**](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/forecast-ranges.html)
+[**Try it on your own CRM exports**](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/docs/index.html) · [Example review](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/pipeline-review.html) · [Forecast replay](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/forecast-ranges.html)
 
-Both are single HTML files. Open them in a browser. They work offline and contain only synthetic data.
+Each is one HTML file. Right-click a link, choose **Save link as**, then open the saved file in a browser. The first one compares two CSV exports without uploading them anywhere, and has sample files built in. [What it accepts](docs/browser-tool.md)
 
 ## 1. Why did the pipeline move?
 
@@ -44,7 +44,11 @@ A 60-day forecast cannot be marked for 60 days, but deal movement can be checked
 
 The pass marks were [published before the test](docs/early-warning-protocol.md), which used 60 simulated businesses that played no part in the design. All six were met. It flagged 83% of large slowdowns within 8 weeks, with 0.4 false alarms per year in stable businesses. It missed most modest slowdowns that early, and it cannot see discounting at all. [Results and failures](docs/early-warning.md)
 
-## 4. Does a more complex model help?
+## 4. Does any of this hold on real data?
+
+Partly. On 27 weeks of real loan applications to a Dutch lender, the simple stage-rate forecast was **off by 5.1% on average**. Pace adjustment made little difference there, and the evidence cannot say whether it helped. That lender had no sharp slowdown, so the early warning still needs a real one to prove itself. [Real data results](docs/real-data-test.md)
+
+## 5. Does a more complex model help?
 
 There was no consistent winner. Simple historical stage rates had the lowest error in the main 20,000-deal simulation. A richer logistic model beat them in 13 of 20 separate simulations, but the interval for the difference included zero. [Six methods, calibration checks and a six-page Power BI report](docs/forecasting-study.md)
 
@@ -77,14 +81,14 @@ python scripts/audit_release.py
 - **The sales data is simulated.** It shows how the methods behave under known conditions. It is not evidence about any real company.
 - **The slowdowns are tidy.** Deal movement and revenue fall together. Late or batched CRM updates were not tested.
 - **The simulator is simplified.** Segment, industry and deal size have little effect on who wins, which limits what a richer model can learn.
-- **The one real dataset covers lead conversion, not revenue.** See the [Olist study](results/real_validation/olist_real_data_findings.md).
-- **No real CRM export has been tested.** The review currently reads the project's own Salesforce snapshot format, not any CSV file.
+- **No real B2B sales data has been tested.** The real datasets cover loan applications and [lead conversion](results/real_validation/olist_real_data_findings.md).
+- **The browser tool has only been tested on fictional exports.**
 
 ## Next
 
-1. **Real process data:** repeat the early warning test on a public event log.
-2. **Any CRM export:** column mapping and data checks, with everything kept on the user's machine.
-3. **Early warning in the weekly review:** show the caution and the adjusted forecast beside the pipeline changes.
+1. **Early warning in the browser tool:** upload several months of exports and see the caution and adjusted forecast.
+2. **Written briefing:** let an AI model draft the weekly summary, and have code reject any number that is not in the ledger.
+3. **Feedback from sales operations teams** on the browser tool.
 
 ## Find your way around
 
