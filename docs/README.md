@@ -8,6 +8,7 @@
 - [Forecasting study and Power BI report](forecasting-study.md)
 - [Catching a failing forecast early](early-warning.md)
 - [Early warning test: pass marks set in advance](early-warning-protocol.md)
+- [Real data test: plan published in advance](real-data-protocol.md)
 
 ## Reference
 
