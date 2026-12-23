@@ -4,7 +4,7 @@
 
 **Why did the pipeline move, how uncertain is the forecast, and when should you stop trusting it?**
 
-A Python toolkit for sales operations. It explains week-to-week pipeline changes deal by deal, puts tested ranges around a 60-day revenue forecast, and warns when that forecast is going wrong before the results arrive.
+A Python toolkit for sales operations. It explains week-to-week pipeline changes deal by deal, puts tested ranges around a 60-day revenue forecast, warns when that forecast is going wrong before the results arrive, and shows what to use instead.
 
 [**Try it on your own CRM exports**](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/docs/index.html) · [Example review](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/pipeline-review.html) · [Example outlook](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/outlook.html) · [Forecast replay](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/forecast-ranges.html)
 

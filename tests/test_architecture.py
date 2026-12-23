@@ -42,3 +42,10 @@ def test_offline_reports_need_only_the_standard_library():
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
                          env={**os.environ, "PYTHONPATH": str(SRC)})
     assert out.stdout.strip() == "[]"
+
+
+def test_version_is_the_same_everywhere():
+    import tomllib
+    import revenue_engine
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert revenue_engine.__version__ == project["version"]
