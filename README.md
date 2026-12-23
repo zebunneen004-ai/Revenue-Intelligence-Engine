@@ -8,7 +8,9 @@ An app for sales operations. It traces every pipeline change to a deal, forecast
 
 ![The app's overview screen](screenshots/app.png)
 
-[**Open the demo**](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/docs/index.html): right-click, choose **Save link as**, and open the saved file in a browser. It is one HTML file that works offline.
+## [Open the live demo](https://zebunneen004-ai.github.io/Revenue-Intelligence-Engine/)
+
+Nothing to install. It is one HTML file, so you can also save the page and use it offline.
 
 - **Every pipeline total opens the deals that add up to it.**
 - **It compares two of your own CRM exports in the browser.** Nothing is uploaded.

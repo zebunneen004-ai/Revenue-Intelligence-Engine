@@ -2,7 +2,7 @@
 
 One page, five screens, one set of deals. It answers the questions a weekly pipeline meeting starts with: what changed, why, what to expect, and what to do about it.
 
-[Download the demo](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/docs/index.html) (right-click, **Save link as**, then open the file), or build it:
+[Open the live demo](https://zebunneen004-ai.github.io/Revenue-Intelligence-Engine/), or build it yourself:
 
 ```bash
 revenue-app --demo --output build/app.html
