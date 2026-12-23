@@ -8,16 +8,16 @@ const CsvReview = (() => {
     rate: "CRM probability", won: "Closed won", lost: "Closed lost", out: "Transfers out", missing: "No longer visible"};
   const CURRENCIES = ["AED", "SAR", "QAR", "USD", "EUR", "GBP", "INR"];
   const FIELDS = [
-    {key: "id", label: "Deal ID", required: true, names: ["opportunity id", "deal id", "record id", "id", "opportunity name", "deal name"]},
-    {key: "amount", label: "Amount", required: true, names: ["amount", "deal value", "value", "opportunity amount", "total amount", "amount converted"]},
-    {key: "stage", label: "Stage or status", required: true, names: ["stage", "stage name", "stagename", "deal stage", "status"]},
-    {key: "close", label: "Close date", required: true, names: ["close date", "closedate", "expected close date", "expected close"]},
-    {key: "owner", label: "Owner", required: true, names: ["opportunity owner", "deal owner", "owner", "owner name", "owner id", "ownerid", "sales rep"]},
-    {key: "probability", label: "Probability", names: ["probability", "probability (%)", "deal probability", "win probability", "probability %"]},
+    {key: "id", label: "Deal ID", required: true, names: ["opportunity id", "deal id", "record id", "id", "deal - id", "opportunity name", "deal name", "deal - title"]},
+    {key: "amount", label: "Amount", required: true, names: ["amount", "deal value", "value", "opportunity amount", "total amount", "amount converted", "deal - value", "est. revenue", "estimated revenue"]},
+    {key: "stage", label: "Stage or status", required: true, names: ["deal - status", "stage", "stage name", "stagename", "deal stage", "status"]},
+    {key: "close", label: "Close date", required: true, names: ["close date", "closedate", "expected close date", "expected close", "closing date", "est. close date", "estimated close date", "deal - expected close date"]},
+    {key: "owner", label: "Owner", required: true, names: ["opportunity owner", "deal owner", "owner", "owner name", "owner id", "ownerid", "sales rep", "deal - owner"]},
+    {key: "probability", label: "Probability", names: ["probability", "probability (%)", "deal probability", "win probability", "probability %", "deal - probability"]},
     {key: "market", label: "Market or country", names: ["billing country", "billing country/territory", "country", "market", "region", "territory"]},
     {key: "category", label: "Forecast category", names: ["forecast category", "forecastcategoryname", "forecast category name"]},
     {key: "next", label: "Next step", names: ["next step", "nextstep", "next activity", "next action"]},
-    {key: "currency", label: "Currency", names: ["currency", "opportunity currency", "deal currency", "amount currency", "currencyisocode"]},
+    {key: "currency", label: "Currency", names: ["currency", "opportunity currency", "deal currency", "amount currency", "currencyisocode", "deal - currency"]},
   ];
   const abs = n => n < 0n ? -n : n;
   const rounded = t => t === null ? null : (t >= 0n ? 1n : -1n) * ((abs(t) + HALF) / TICKS);
@@ -81,7 +81,20 @@ const CsvReview = (() => {
     return out;
   }
 
-  const guessStatus = v => /\bwon\b/i.test(v) ? "won" : /\b(lost|disqualified|cancell?ed|abandoned)\b/i.test(v) ? "lost" : "open";
+  /* Is a stage open, won or lost? Null means the name does not settle it, and the user has to say.
+     A lost deal read as a win, or as still open, is worse than one extra question. */
+  const DOUBT = /\b(not|no longer|never|non|nearly|almost|maybe|may|might|possible|possibly|probable|likely|if|pending|risk|win back|winback|reopen(ed)?|recover(y|ed)?)\b/;
+  const LOST = /\b(lost|disqualified|cancell?ed|abandoned)\b/;
+  const ENDED = /\b(closed?|unwon|win|wins|signed|complete[d]?|finished|done|dead|declined|reject(ed)?|withdrawn|expired|archived|inactive|terminated|void|failed|unsuccessful|successful|success|paid|invoiced|booked|converted|dropped|will not|no decision|no bid|no go)\b/;
+  function guessStatus(raw) {
+    const v = raw.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/\bwon['\u2019]?t\b/g, "will not").replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/\bclosed(won|lost)\b/, "closed $1");
+    if (/^((closed|deal|opportunity) )?(not won|unwon)$/.test(v)) return "lost";
+    const won = /\bwon\b/.test(v), lost = LOST.test(v);
+    if (won || lost) return (won && lost) || DOUBT.test(v) ? null : won ? "won" : "lost";
+    return !/[a-z]/.test(v) || ENDED.test(v) ? null : "open";  // a name in another script, or a bare number, is asked about
+  }
+  /* Stages whose name does not say whether the deal is still open. */
+  const unsureStages = names => names.filter(s => guessStatus(s) === null);
   const stages = (table, column) => {
     const i = table.headers.indexOf(column);
     return i < 0 ? [] : [...new Set(table.rows.map(r => r[i].trim()))].sort(byText);
@@ -124,9 +137,20 @@ const CsvReview = (() => {
     });
   }
 
-  function money(raw) {
+  /* An amount without its spaces and currency. */
+  const bare = raw => raw.replace(/[\s\u00a0]/g, "").replace(/^(?:[A-Za-z]{3}|[$€£₹])|(?:[A-Za-z]{3}|[$€£₹])$/g, "");
+
+  /* 50.000 is fifty in some countries and fifty thousand in others. True when the files have such an amount
+     and nothing else in them, such as 1200.50 or 1,200, shows that a dot marks the decimals. */
+  function dotted(tables, maps) {
+    const values = tables.flatMap((t, i) => column(t, maps[i], "amount") || []).map(bare);
+    return values.some(v => /^[1-9]\d{0,2}\.\d{3}$/.test(v)) && !values.some(v => /^[\d,]*\.(\d{1,2}|\d{4,})$|^\d{1,3}(,\d{3})+(\.\d+)?$|^\d{4,}\.\d{3}$/.test(v));
+  }
+
+  function money(raw, thousands) {
     if (!raw.trim()) return null;
-    const s = raw.replace(/[\s\u00a0]/g, "").replace(/^(?:[A-Za-z]{3}|[$€£₹])|(?:[A-Za-z]{3}|[$€£₹])$/g, "");
+    let s = bare(raw);
+    if (thousands) s = s.replace(/[.,]/g, c => c === "." ? "," : ".");
     const m = /^(\d{1,3}(?:,\d{3})+|\d{1,13})(?:\.(\d+))?$/.exec(s);
     if (!m) return undefined;
     const digits = (m[2] || "").padEnd(3, "0");
@@ -136,10 +160,10 @@ const CsvReview = (() => {
   function percent(raw, fraction) {
     const s = raw.trim().replace(/\s*%$/, "");
     if (!s) return null;
-    const m = /^(\d{1,3})(?:\.(\d+))?$/.exec(s);
+    const m = /^(?=\.?\d)(\d{0,3})(?:\.(\d+))?$/.exec(s);
     if (!m) return undefined;
     const places = fraction ? 8 : 6, digits = (m[2] || "").padEnd(places + 1, "0");
-    const v = BigInt(m[1] + digits.slice(0, places)) + (digits[places] >= "5" ? 1n : 0n);
+    const v = BigInt((m[1] || "0") + digits.slice(0, places)) + (digits[places] >= "5" ? 1n : 0n);
     return v <= 100000000n ? Number(v) : undefined;
   }
 
@@ -176,13 +200,14 @@ const CsvReview = (() => {
 
   /* One export to deals. Nothing is dropped or repaired without a note. */
   function normalise(table, map, options, asOf) {
-    const errors = [], notes = [], col = {};
+    const errors = [], notes = [], col = {}, unsure = new Set();
     for (const f of FIELDS) {
       col[f.key] = column(table, map, f.key);
       if (f.required && !col[f.key]) errors.push("Choose a column for " + f.label + ".");
     }
     if (errors.length) return {errors, notes, deals: new Map()};
     if (table.footer) notes.push("Ignored " + plural(table.footer, "footer line") + " at the end of the file.");
+    const certain = new Map();  // open stages whose deals are all at 0% or all at 100%
     const problem = {}, add = (k, id) => (problem[k] ||= []).push(id);
     const deals = new Map(), raw = new Map(), seen = currencies(table, map);
     const day = Date.parse(asOf);
@@ -191,14 +216,16 @@ const CsvReview = (() => {
       if (!id) return add("noId", at);
       const same = JSON.stringify(cells);
       if (deals.has(id)) return add(raw.get(id) === same ? "copy" : "clash", id);
-      const status = options.status[col.stage[i].trim()] ?? guessStatus(col.stage[i]);
+      const stage = col.stage[i].trim(), status = options.status[stage] || guessStatus(stage) || "unsure";
+      if (status === "unsure") unsure.add(stage || "(blank)");
       const open = status === "open";
-      let amount = money(col.amount[i]);
+      let amount = money(col.amount[i], options.thousands);
       if (amount === undefined) { add("amount", at + " (" + col.amount[i].trim().slice(0, 20) + ")"); amount = 0n; }
       if (amount === null) { if (open) add("blankAmount", at); amount = 0n; }
       let rate = col.probability ? percent(col.probability[i], options.fraction) : null;
       if (rate === undefined) { add("probability", at + " (" + col.probability[i].trim().slice(0, 20) + ")"); rate = null; }
       if (rate === null && open && col.probability) add("blankProbability", at);
+      if (open) certain.set(stage, (rate === 0 || rate === 1e8) && (certain.get(stage) ?? rate) === rate ? rate : -1);
       if (open && !options.fraction && rate > 0 && rate < 1e6 && !/%/.test(col.probability[i])) add("tiny", at);
       const close = isoDate(col.close[i], options.order);
       if (close === undefined) add("close", at + " (" + (col.close[i].trim().slice(0, 20) || "blank") + ")");
@@ -225,10 +252,11 @@ const CsvReview = (() => {
     say(notes, "copy", (n, l) => "Ignored identical repeated rows for " + n + ": " + l + ".");
     say(notes, "blankAmount", (n, l) => n + " open with no amount, counted as zero: " + l + ".");
     say(notes, "blankProbability", (n, l) => n + " open with no probability: " + l + ". Weighted totals that include them are withheld.");
+    for (const [stage, rate] of certain) if (rate >= 0) notes.push('Stage "' + stage + '" is read as open, but every deal in it is at ' + (rate ? "100%" : "0%") + ". Check that these deals are not closed.");
     if (!col.probability) notes.push("No probability column, so weighted totals are withheld.");
     if (!col.next) notes.push("No next step column, so missing next steps are not checked.");
     if (!col.category) notes.push("No forecast category column, so high priority means overdue only.");
-    return {errors, notes, deals};
+    return {errors, notes, deals, unsure};
   }
 
   function scopes(d) {
@@ -341,9 +369,13 @@ const CsvReview = (() => {
     if (!CURRENCIES.includes(options.currency)) errors.push("Choose a supported currency.");
     const scale = scales(tables, options.maps, options.scale);
     if (scale.includes(null)) errors.push("A file has no probability above 1, so its scale is unclear. Choose whether 1 means 1% or 100%.");
+    const dots = dotted(tables, options.maps), unsure = new Set();
+    if (dots && !["decimal", "thousands"].includes(options.dots)) errors.push("An amount such as 50.000 could mean 50 or 50,000. Choose which.");
+    const thousands = dots && options.dots === "thousands";
     const sides = tables.map((t, i) => {
       const fraction = scale[i] === "fraction";
-      const side = normalise(t, options.maps[i], {...options, fraction}, options.dates[i]);
+      const side = normalise(t, options.maps[i], {...options, fraction, thousands}, options.dates[i]);
+      for (const s of side.unsure || []) unsure.add(s);
       const name = i ? "Later file: " : "Earlier file: ";
       errors.push(...side.errors.map(e => name + e));
       if (fraction) side.notes.unshift("Probabilities are read as fractions, so 0.8 is read as 80%.");
@@ -353,12 +385,16 @@ const CsvReview = (() => {
     if (options.maps.length === 2) for (const f of FIELDS) {
       if (!f.required && !!options.maps[0][f.key] !== !!options.maps[1][f.key]) errors.push(f.label + " is matched in only one file. Match it in both or neither.");
     }
+    if (unsure.size) errors.push("Say whether " + (unsure.size === 1 ? "this stage is" : "these stages are") + " open, won or lost: " + listed([...unsure].sort(byText)) + ".");
     if (errors.length) return {errors, notes, data: null};
-    notes.push(...compareFiles(...sides));
-    return {errors, notes, sides, data: build(...sides, {previous, current, currency: options.currency, notes})};
+    if (thousands) notes.push("Dots in amounts are read as thousands, so 50.000 is read as 50,000.");
+    if (options.maps.some(m => /\bname$/.test(clean(m.id)))) notes.push("There is no deal ID, so deals are matched by name. A renamed deal shows as one gone and one new.");
+    const alerts = compareFiles(...sides);
+    notes.push(...alerts);
+    return {errors, notes, alerts, sides, data: build(...sides, {previous, current, currency: options.currency, notes})};
   }
 
-  return {FIELDS, CURRENCIES, InputError, decode, parse, guess, guessStatus, stages, dateOrder, column, currencies, currencyOf, scales, review, build,
+  return {FIELDS, CURRENCIES, InputError, decode, parse, guess, guessStatus, unsureStages, dotted, stages, dateOrder, column, currencies, currencyOf, scales, review, build,
     scoped, scopes, money, percent, isoDate, rounded, LABELS, TICKS};
 })();
 if (typeof module !== "undefined") module.exports = CsvReview;

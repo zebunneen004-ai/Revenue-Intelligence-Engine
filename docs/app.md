@@ -20,6 +20,8 @@ revenue-app --demo --output build/app.html
 
 - **Pipeline numbers with a dotted underline open the deals that add up to them.**
 - The market and owner filters apply to every screen and are kept in the address, so a view can be bookmarked.
+- When a pipeline total has one main cause, and one deal is at least half of it, the opening sentence names that deal.
+- The urgent list says how many of its deals were already urgent in the earlier export, so a review can see whether anything was done.
 - **Get the briefing** makes a one-page summary to print, save as PDF or save as a file.
 
 ## With your own data
@@ -39,6 +41,8 @@ What you see depends on what you have.
 | Probability | Optional | Weighted totals are withheld |
 | Market, forecast category, next step, deal name, days in stage, last activity, currency | Optional | The related checks are marked **Not checked** |
 
+Common headings from Salesforce and HubSpot are matched by name, along with some from Zoho, Dynamics and Pipedrive. They were taken from general knowledge of those systems, not from real exports, so check the matches. If a required column is not found, the choices open by themselves. Without a deal ID, deals are matched by name, and Data quality says so.
+
 **With the forecast.** The forecasting engine is the tested Python one, so this takes a command:
 
 ```bash
@@ -53,25 +57,29 @@ A market column in the history adds a forecast for each market. [What the histor
 
 - **Too few deals.** A market where fewer than 10 deals a week are expected to move forward gets no forecast. [Why 10](detection-limits.md)
 - **One owner.** There is never a forecast for a single person.
-- **Caution open.** There is a forecast for each [recovery date](recovery.md), not one number.
+- **Caution open.** There is a forecast for each [recovery date](recovery.md), not one number. Choosing a date gives a range, because a what-if is not a promise.
+- **An unclear stage name.** "Closed" could be won or lost, and "No longer won" is not a win. The page asks. Names it reads as open are listed if every deal in them is at 0% or 100%.
+- **An amount such as 50.000.** That is fifty in some countries and fifty thousand in others, so it asks, unless another amount in the files shows what the dot means.
+- **Files that do not match.** If more than half of the earlier deals are missing from the later export, every screen says so.
 - **Mixed currencies**, unreadable amounts or dates, and two different rows for one deal stop the page with a reason. It asks when a date could be read two ways, or when it cannot tell whether a probability of 0.5 means 50% or 0.5%.
 - **A total that does not match its deals.** The page shows an error and no numbers.
 
 ## Your data
 
-Files are read inside the browser tab. The page's security policy blocks every outgoing request, and it works offline. A page built with the command contains your deals, and so do the CSV downloads and the briefing, so treat them like the exports. Follow your employer's rules before using real CRM data.
+Files are read inside the browser tab. The page's security policy blocks every outgoing request, and it works offline. The market and owner you choose appear in the page address, so they stay in your browser history. A page built with the command contains your deals, and so do the CSV downloads and the briefing, so treat them like the exports. Follow your employer's rules before using real CRM data.
 
 ## Is the arithmetic right?
 
 - For all 140 combinations of market and owner in the demo, tests recalculate every total, cause, flag and missing-data count with separate Python code and exact fractions.
-- The opening sentence names the largest cause of the change. Tests check that in the same 140 views and on 600 random portfolios.
+- The opening sentence names the largest cause of the change. Tests check that, and the deal it names, in the same 140 views and on 600 random portfolios.
+- The count of urgent deals that were already urgent is checked in the same 140 views.
 - In a real browser, tests click the totals and changes on the screens under five filters and check that the deals behind each add up to it.
 - The forecast and the exports in the demo describe the same open deals, to the last dirham. If yours do not, the Data quality screen says by how much.
 - 10,000 deals open in about half a second on the machine used for testing.
 
 ## What it does not show
 
-The demo business, its deals and its slowdown are invented. Its story is not scripted: the sentences are written from the calculated numbers. The app has not been used on real CRM exports or by a real sales team yet.
+The demo business, its deals and its slowdown are invented. Its story is not scripted: the sentences are written from the calculated numbers. The demo is one random draw. Its past forecasts missed by 9%. In 16 other draws the middle value was 11%, and two missed by more than 20%. The app has not been used on real CRM exports or by a real sales team yet.
 
 ## Where the parts are
 

@@ -176,6 +176,93 @@ def test_a_percent_heading_over_fractions_is_asked_about():
 
 
 @needs_node
+@pytest.mark.parametrize("status, names", [
+    ("won", ["Closed Won", "closed won", "ClosedWon", "closedwon", "Closed_Won", "Closed/Won", "6 - Closed Won", "Won", "WON (100%)", "Deal won"]),
+    ("lost", ["Closed Lost", "ClosedLost", "Lost", "Lost - price", "Closed Lost to competitor", "Disqualified", "Cancelled", "Canceled", "Abandoned",
+              "Not won", "Not Won", "Closed - not won", "Unwon"]),
+    ("open", ["Open", "Prospect", "Qualification", "Demo 2", "Proposal", "Negotiation/Review", "Contract", "Closing", "Verbal commit", "On hold", "Wonder", "Lostock"]),
+    (None, ["", "Closed", "Close", "Won/Lost", "No longer won", "Nearly won", "Won - pending legal", "Lost - win back", "Not lost", "Won't proceed", "Won\u2019t proceed",
+            "Signed", "Dead", "Rejected", "Declined", "No decision", "Expired", "Withdrawn", "Archived", "Completed", "Contract signed", "7", "\u0645\u063a\u0644\u0642"]),
+])
+def test_a_stage_name_is_read_or_asked_about_never_guessed(status, names):
+    """"Not won" was once counted as a win, and "Closed" as an open deal."""
+    assert dict(zip(names, node("return I.map(C.guessStatus);", names))) == dict.fromkeys(names, status)
+
+
+@needs_node
+def test_an_unclear_stage_stops_the_review_until_someone_answers():
+    deals = HEAD + ROW + ROW.replace("D1", "D2").replace("Proposal", "Dormant and closed").replace(",50,", ",0,")
+    asked = review(HEAD + ROW, deals)
+    assert asked["data"] is None and asked["errors"] == ["Say whether this stage is open, won or lost: Dormant and closed."]
+    end = lambda status: review(deals, deals, status={"Dormant and closed": status})["data"]["records"]["D2"][1]["status"] if status == "open" else \
+        "D2" in review(deals, deals, status={"Dormant and closed": status})["data"]["records"]
+    assert end("open") == "open" and end("won") is False and end("lost") is False  # a deal closed in both files moves nothing
+    assert review(deals, deals, status={"Dormant and closed": ""})["data"] is None  # an unanswered question is not an answer
+
+
+@needs_node
+def test_open_stages_that_look_closed_are_mentioned():
+    for chance, said in (("0", True), ("100", True), ("40", False)):
+        notes = review(HEAD + ROW, HEAD + ROW + ROW.replace("D1", "D2").replace("Proposal", "Parked").replace(",50,", f",{chance},"))["notes"]
+        assert any('Stage "Parked" is read as open, but every deal in it is at ' + chance + "%" in n for n in notes) is said
+
+
+@needs_node
+def test_a_dot_before_three_digits_is_asked_about():
+    """50.000 is fifty, or fifty thousand. The wrong guess is wrong by 1,000 times."""
+    def export(*amounts):
+        return HEAD + "".join(ROW.replace("D1", f"D{i}").replace("1000", f'"{a}"') for i, a in enumerate(amounts))
+    end = lambda r: r["data"] and r["data"]["views"][0]["end"]["open"]
+    for amounts in (("50.000",), ("50.000", "1000"), ("EUR 50.000",), ("50.000", "1.250.000"), ("50.000", "1.234,56")):
+        euro = {"currency": "EUR"} if "EUR" in amounts[0] else {}
+        unsure = review(export(*amounts), export(*amounts), **euro)
+        assert unsure["data"] is None and any("could mean 50 or 50,000" in e for e in unsure["errors"]), amounts
+    both = export("50.000", "1.250.000", "1.234,56", "7")
+    told = review(both, both, dots="thousands")
+    assert end(told) == str(5_000_000 + 125_000_000 + 123_456 + 700) and any("50.000 is read as 50,000" in n for n in told["notes"])
+    assert end(review(export("50.000"), export("50.000"), dots="decimal")) == "5000"
+    # Anything that shows the dot is a decimal point settles it, in either file.
+    for clear in ("99.50", "1,200", "1,200.500", "1234.567", "0.5"):
+        assert end(review(export(clear), export("50.000"))) == "5000", clear
+    # Without such an amount there is no question, and nothing changes.
+    assert end(review(export("50000"), export("50000"))) == "5000000"
+    assert review(export("50000"), export("1.250.000"))["data"] is None
+
+
+@needs_node
+def test_dotted_amounts_match_exact_arithmetic():
+    rng = random.Random(3)
+    cents = [rng.randint(0, 10 ** rng.randint(1, 15)) for _ in range(500)]
+    english = [f"{c // 100:,}.{c % 100:02}" for c in cents]
+    continental = [e.translate(str.maketrans(",.", ".,")) for e in english]
+    assert node("return I.map(([a,b])=>[String(C.money(a)),String(C.money(b,true))]);", list(zip(english, continental))) == [[str(c)] * 2 for c in cents]
+
+
+@needs_node
+def test_a_probability_may_start_with_its_dot():
+    assert node("return I.map(p=>[C.percent(p,false),C.percent(p,true)]);", [".5", "0.5", ".", "5.", "", "-.5", "1..2"]) == [
+        [500_000, 50_000_000], [500_000, 50_000_000], *[[None, None]] * 5]
+
+
+@needs_node
+def test_file_problems_are_separate_from_ordinary_notes():
+    gone = review(HEAD + ROW, HEAD + ROW.replace("D1", "D2"))
+    assert len(gone["alerts"]) == 2 and set(gone["alerts"]) <= set(gone["notes"])
+    assert review(HEAD + ROW, HEAD + ROW)["alerts"] == []
+    named = (HEAD + ROW).replace("Id,", "Deal Name,", 1)
+    assert any("matched by name" in n for n in review(named, named)["notes"])
+    assert not any("matched by name" in n for n in review(HEAD + ROW, HEAD + ROW)["notes"])
+
+
+@needs_node
+@pytest.mark.parametrize("headings", [
+    "Record Id,Amount,Stage,Closing Date,Deal Owner", "Deal - ID,Deal - Value,Deal - Status,Deal - Expected close date,Deal - Owner",
+    "Record ID,Amount,Deal Stage,Close Date,Deal owner", "Opportunity ID,Est. Revenue,Status,Est. Close Date,Owner"])
+def test_common_headings_from_other_systems_are_recognised(headings):
+    assert set(node("return C.guess(I);", headings.split(","))) == {"id", "amount", "stage", "close", "owner"}
+
+
+@needs_node
 def test_a_lone_fraction_among_percentages_is_flagged():
     mixed = HEAD + ROW + ROW.replace("D1", "D2").replace(",50,", ",0.8,")
     assert any("under 1%: D2" in n for n in review(HEAD + ROW, mixed)["notes"])

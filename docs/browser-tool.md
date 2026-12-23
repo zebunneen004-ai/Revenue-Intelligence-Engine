@@ -24,7 +24,7 @@ The files are read inside the browser tab. The page has no upload feature, and i
 
 It reads amounts such as `AED 1,200,000.00`, day-first or month-first dates, comma, semicolon or tab separators, and footer lines.
 
-It stops and explains when it finds an unreadable amount, date or probability, a missing ID, mixed currencies, or one deal listed twice with different details. It asks when a date such as 03/04/2026 could be read either way. Blank amounts, repeated rows and anything else it assumed are listed in the report.
+It stops and explains when it finds an unreadable amount, date or probability, a missing ID, mixed currencies, or one deal listed twice with different details. It asks when a date such as 03/04/2026, an amount such as 50.000 or a stage such as "Closed" could be read more than one way. Blank amounts, repeated rows and anything else it assumed are listed in the report.
 
 ## Is the arithmetic right?
 

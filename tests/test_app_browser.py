@@ -105,12 +105,50 @@ def test_recovery_date_changes_the_forecast_without_moving_the_page(tab):
     for i in range(5):
         tab.locator(f"#back{i}").check()
         row = tab.locator("label", has=tab.locator(f"#back{i}")).locator(".n").inner_text()
-        assert tab.inner_text("#answer").endswith(row)
+        low, high = (money(x)[0] for x in tab.inner_text("#answer").split(" to "))
+        miss = int(re.search(r"usual miss of (\d+)%", tab.inner_text("main"))[1]) / 100
+        middle, margin = money(row)
+        assert low < middle < high  # a scenario is never shown as one bare number
+        assert abs(low - middle * (1 - miss)) <= middle * .006 + 2 * margin and abs(high - middle * (1 + miss)) <= middle * .006 + 2 * margin
     assert tab.evaluate("scrollY") == before and tab.evaluate("document.activeElement.id") == "back4"
     tab.keyboard.press("ArrowUp")
     assert tab.locator("#back3").is_checked()
     visit(tab, "overview?back=3")
-    assert "If normal speed returns on" in tab.inner_text(".figures")
+    for screen in ("overview", "briefing"):
+        visit(tab, screen + "?back=3")
+        shown = tab.inner_text(".figures")
+        assert "If normal speed returns on" in shown and re.search(r"AED\s[\d.]+M to [\d.]+M", shown)
+
+
+def test_a_recovery_date_never_carries_over_to_another_market(tab):
+    """It is a belief about one group of deals. The menu used to clear it and the market table did not."""
+    for choose in (lambda: tab.select_option("#market", "Saudi Arabia"), lambda: tab.get_by_role("button", name="Show only Saudi Arabia").click()):
+        visit(tab, "forecast?back=1")
+        assert tab.locator("#back1").is_checked()
+        choose()
+        assert "market=Saudi+Arabia" in tab.url and "back" not in tab.url and tab.locator("#back").is_checked()
+
+
+def test_the_first_screen_says_how_far_to_trust_it(tab):
+    text = tab.inner_text("main").replace("\xa0", " ")
+    assert "Past forecasts missed by 9% on average" in text and "104 open deals have something missing or doubtful" in text
+    assert "All 30 urgent deals were already urgent on 11 December. 3 others have been put right since then." in text
+    assert re.search(r"AED 317k\s*at 25%", text)
+    rows = tab.locator("table[aria-label=Markets] tbody tr")
+    urgent = [rows.nth(i).locator("td").last.inner_text() for i in range(rows.count())]
+    assert sum(map(int, urgent)) == 30
+    tab.get_by_role("button", name="7 urgent deals in Saudi Arabia").click()
+    assert tab.inner_text("h1").startswith("7 deals") and "market=Saudi+Arabia" in tab.url
+    visit(tab, "forecast")
+    text = tab.inner_text("main").replace("\xa0", " ")
+    assert "Your CRM's probabilities put AED 10.16M on the 419 deals due by then" in text
+    assert "15 of them by 16% or less" in text and "37% to 46%" not in text
+
+
+def test_won_deals_are_never_called_booked_revenue(tab):
+    visit(tab, "overview")
+    tab.get_by_role("button", name=re.compile("AED\\s465k")).click()
+    assert re.search(r"recorded at AED\s700k\. That is the CRM amount, not booked revenue", tab.inner_text("dialog"))
 
 
 def test_filters_stay_on_every_screen_and_in_the_address(tab):
@@ -147,6 +185,8 @@ def test_keyboard_alone_can_reach_a_deal_and_come_back(tab):
 @pytest.mark.parametrize("where", ["", "?market=Saudi+Arabia", "?market=Qatar", "?market=United+Arab+Emirates", "?owner=Dana+T."])
 def test_briefing_is_one_printed_page_and_saves_on_its_own(tab, browser, where, tmp_path):
     visit(tab, "briefing" + where)
+    if "Forecast by recovery date" in tab.inner_text("main"):
+        assert "Forecast by recovery date, give or take" in tab.inner_text("main")
     pdf = tab.pdf(prefer_css_page_size=True)
     assert len(re.findall(rb"/Type\s*/Page\b", pdf)) == 1
     with tab.expect_download() as saved:
@@ -165,7 +205,7 @@ def test_opening_sentence_agrees_with_the_chart_below_it(tab, where):
     """Both views once credited the wins for a fall that was mostly lost deals."""
     visit(tab, "overview" + where)
     lead, chart = tab.inner_text("main .lead"), tab.inner_text("main")
-    said = re.search(r"The largest cause was deals lost: −AED\s(\S+) across (\d+) deals\. Winning (\d+) deals took out another AED\s([\d,.]+[kM]?)\.", lead)
+    said = re.search(r"The largest cause was deals lost: −AED\s(\S+) across (\d+) deals\. One deal, “Palmpoint Industries, Risk”, was AED\s503k of that\. Winning (\d+) deals took out another AED\s([\d,.]+[kM]?)\.", lead)
     assert said, lead
     lost, n_lost, n_won, won = said.groups()
     for name, count, amount in (("Closed lost", n_lost, lost), ("Closed won", n_won, won)):
@@ -173,6 +213,27 @@ def test_opening_sentence_agrees_with_the_chart_below_it(tab, where):
     assert money(lost)[0] > money(won)[0]
     visit(tab, "briefing" + where)
     assert tab.inner_text(".sheet .lead") == lead
+
+
+def test_printing_the_deals_prints_all_of_them_without_buttons(tab):
+    visit(tab, "deals")
+    assert tab.locator("main tbody tr").count() == 25
+    tab.evaluate("dispatchEvent(new Event('beforeprint'))")
+    tab.emulate_media(media="print")
+    assert tab.locator("main tbody tr").count() == 30 and not tab.locator("main button.plain:visible").count() and not tab.locator(".chips:visible").count()
+    tab.emulate_media(media="screen")
+    tab.evaluate("dispatchEvent(new Event('afterprint'))")
+    assert tab.locator("main tbody tr").count() == 25
+
+
+def test_every_tab_fits_on_a_phone(tab):
+    tab.set_viewport_size({"width": 390, "height": 844})
+    for screen in ("overview", "quality"):
+        visit(tab, screen)
+        edges = tab.eval_on_selector_all("#tabs a", "xs => xs.map(x => [x.getBoundingClientRect().left, x.getBoundingClientRect().right])")
+        assert len(edges) == 5 and all(left >= 0 and right <= 390 for left, right in edges), edges
+    visit(tab, "overview")
+    assert tab.evaluate("Math.min(...[...document.querySelectorAll('.figures .fig')].map(x => x.getBoundingClientRect().height))") >= 24
 
 
 def test_deal_list_downloads_what_is_on_screen(tab):
@@ -213,6 +274,54 @@ def test_own_exports_work_and_hostile_names_stay_text(tab):
 
 
 ROW = "1,A,Ana,Oman,Proposal,{amount},{chance},{close},Call\n"
+FINE = HEAD + ROW.format(amount="1000", chance="50%", close="30/12/2026")
+
+
+def test_a_stage_name_that_does_not_say_is_asked_about_in_plain_sight(tab):
+    after = FINE.replace("Proposal", "No longer won").replace("50%", "0%")
+    give(tab, FINE, after)
+    assert "Are these deals still open?" in tab.inner_text("main") and not tab.locator("details[open]").count()
+    tab.click("text=Show what moved")
+    assert "Say whether this stage is open, won or lost: No longer won" in tab.inner_text(".errors")
+    tab.get_by_label("No longer won").select_option("lost")
+    tab.click("text=Show what moved")
+    assert "deals lost" in tab.inner_text("main .lead") and "Winning" not in tab.inner_text("main")
+
+
+@pytest.mark.parametrize("answer, shown", [("thousands", "AED 50k"), ("decimal", "AED 50")])
+def test_the_answer_about_dots_decides_the_amount(tab, answer, shown):
+    text = FINE.replace("1000", "50.000")
+    give(tab, text, text)
+    tab.click("text=Show what moved")
+    assert "could mean 50 or 50,000" in tab.inner_text(".errors")
+    tab.get_by_label("An amount of 50.000 means").select_option(answer)
+    tab.click("text=Show what moved")
+    assert tab.locator(".figures dd").first.inner_text().replace("\xa0", " ") == shown
+
+
+def test_mismatched_files_are_flagged_on_every_screen(tab):
+    give(tab, FINE, FINE.replace("1,A", "2,B"))
+    tab.click("text=Show what moved")
+    for screen in ("overview", "moved", "deals", "quality", "briefing"):
+        visit(tab, screen)
+        assert "More than half of the earlier open deals are missing" in tab.inner_text("main .flag >> nth=0"), screen
+
+
+def test_missing_columns_open_the_choices(tab):
+    text = FINE.replace("Opportunity Owner", "Looked after by")
+    give(tab, text, text)
+    assert "Not found: owner" in tab.inner_text("main") and tab.locator("details[open]").count() == 1
+    for side in ("earlier", "later"):
+        tab.get_by_label(f"Owner, {side} file").select_option("Looked after by")
+    tab.click("text=Show what moved")
+    assert tab.locator(".figures").count()
+
+
+def test_a_bad_file_stays_named_until_it_is_replaced(tab):
+    give(tab, b"PK\x03\x04junk", FINE)
+    assert "Excel workbook" in tab.inner_text(".errors")
+    give(tab, FINE, FINE)
+    assert not tab.locator(".errors").count()
 
 
 @pytest.mark.parametrize("bad, said", [
@@ -254,7 +363,7 @@ def test_ten_thousand_deals_stay_quick(tab):
         visit(tab, screen + "?market=Market+3")
         tab.wait_for_selector("h1")
     print(f"10,000 deals: opened in {built:.2f} s, four filtered screens in {time.perf_counter() - start:.2f} s")
-    assert built < 15
+    assert built < 15 and tab.locator("#busy").is_hidden()
 
 
 def test_a_page_built_with_history_keeps_its_forecast_after_a_question(browser, tmp_path):

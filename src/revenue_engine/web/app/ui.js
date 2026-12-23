@@ -2,7 +2,8 @@
 (() => {
   const C = CsvReview, K = Core, $ = id => document.getElementById(id), data = JSON.parse($("data").textContent);
   const SCREENS = {overview: "Overview", moved: "What moved", forecast: "Forecast", deals: "Deals to check", quality: "Data quality"};
-  const PAGE = 25;
+  const SHORT = {overview: "Overview", moved: "Moved", forecast: "Forecast", deals: "Deals", quality: "Data"};  // the tabs on a phone
+  const PAGE = 25, PRINTED = 500, LARGE = 5000;
   const add = (n, kids) => { n.append(...kids.flat(9).filter(k => k !== null && k !== undefined && k !== false && k !== "")); return n; };
   const el = (tag, props = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -14,7 +15,7 @@
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
     return add(n, kids);
   };
-  let model = null, simulated = false, notesOpen = false, stack = [];
+  let model = null, simulated = false, notesOpen = null, printing = false, stack = [];
   let at = {screen: "overview", filter: {}, by: "weighted", back: null, why: "", shown: {}};
 
   /* ---- Small pieces ---- */
@@ -27,8 +28,9 @@
   const say = text => { $("live").textContent = text; };
   const section = (title, note, ...kids) => el("section", {}, el("header", {}, el("h2", {}, title), note && el("p", {className: "note"}, note)), kids);
   const table = (heads, rows, name) => el("div", {className: "scroll"}, el("table", {ariaLabel: name || ""},
-    el("thead", {}, el("tr", {}, heads.map(h => el("th", {scope: "col", className: h.n ? "n" : ""}, h.t ?? h)))), el("tbody", {}, rows)));
-  const go = (screen, more = {}) => { Object.assign(at, {shown: {}}, more, {screen}); push(); draw(true); };
+    el("thead", {}, el("tr", {}, heads.map(h => el("th", {scope: "col", className: (h.n ? "n" : "") + (h.wide ? " wide" : "")}, h.t ?? h)))), el("tbody", {}, rows)));
+  /* A recovery date is a belief about one group of deals, so it does not carry over to another market. */
+  const go = (screen, more = {}) => { if (more.filter && (more.filter.market || "") !== (at.filter.market || "") && !("back" in more)) at.back = null; Object.assign(at, {shown: {}}, more, {screen}); push(); draw(true); };
   /* Change something on the same screen without losing the reader's place. */
   const stay = more => { const y = scrollY; Object.assign(at, {shown: {}}, more); push(); draw(); scrollTo(0, y); say($("view").querySelector("h1").textContent); };
   const dealLink = id => { const d = K.deal(model, id); return el("button", {type: "button", className: "fig", dir: "auto", onclick: () => showDeal(id)}, d.name); };
@@ -40,9 +42,12 @@
   };
   const span = () => K.date(model.previous, model.previous.slice(0, 4) === model.current.slice(0, 4) ? "month" : "") + " to " + K.date(model.current);
   const urgent = x => x.reasons.some(r => r.serious);
-  const more = (key, total) => (at.shown[key] || PAGE) < total && el("button", {type: "button", className: "plain more", onclick: () => { at.shown[key] = (at.shown[key] || PAGE) + PAGE * 2; draw(); }},
+  const more = (key, total) => printing ? total > PRINTED && el("p", {className: "note"}, "The first " + PRINTED + " of " + total.toLocaleString("en-US") + ".") : (at.shown[key] || PAGE) < total && el("button", {type: "button", className: "plain more", onclick: () => { at.shown[key] = (at.shown[key] || PAGE) + PAGE * 2; draw(); }},
     "Show more. " + (total - (at.shown[key] || PAGE)).toLocaleString("en-US") + " left");
-  const first = (key, xs) => xs.slice(0, at.shown[key] || PAGE);
+  const first = (key, xs) => xs.slice(0, printing ? PRINTED : at.shown[key] || PAGE);
+  const odds = id => { const d = model.sides[1].get(id); return d.rate === null ? "no probability" : "at " + K.rate(d.rate); };
+  /* Warnings about the files themselves. They change what every number means, so every screen shows them. */
+  const alerts = () => model.alerts.map(a => el("p", {className: "flag", role: "note"}, el("strong", {}, "Check the files. "), a));
 
   /* ---- Address: every view can be bookmarked ---- */
   function push() {
@@ -61,7 +66,7 @@
     if (model) for (const k of ["market", "owner"]) if (model[k + "s"].includes(q.get(k))) at.filter[k] = q.get(k);
     at.by = q.get("by") === "open" ? "open" : "weighted";
     at.back = /^[0-4]$/.test(q.get("back") || "") ? +q.get("back") : null;
-    at.why = q.get("why") === "all" || q.get("why") in K.REASONS ? q.get("why") : "";
+    at.why = ["all", "new"].includes(q.get("why")) || q.get("why") in K.REASONS ? q.get("why") : "";
     at.shown = {};
   }
 
@@ -122,7 +127,8 @@
   const showWeighted = (filter = at.filter, side = 1) => { const v = K.view(model, filter);
     showItems("Weighted value, " + K.date(side ? model.current : model.previous, "month"), [...model.sides[side]].filter(([, d]) => K.isOpen(d) && (!filter.market || d.market === filter.market) && (!filter.owner || d.owner === filter.owner))
       .map(([id, d]) => ({id, amount: K.worth(d)})), v.name + ". Amount times CRM probability.", v.weighted && (side ? v.weighted.end : v.weighted.start)); };
-  const showCause = (c, by, v) => showItems(c.label, c.items, v.name + ". Effect on " + (by === "open" ? "open" : "weighted") + " pipeline, " + span() + ".", c.amount);
+  const showCause = (c, by, v) => showItems(c.label, c.items, v.name + ". Effect on " + (by === "open" ? "open" : "weighted") + " pipeline, " + span() + "."
+    + (c.key === "won" ? " In the later export these deals are recorded at " + cash(K.sum(c.items.map(x => model.sides[1].get(x.id).amount))) + ". That is the CRM amount, not booked revenue." : ""), c.amount);
   const showChange = (by, filter, name) => { const v = K.view(model, filter), all = new Map();
     for (const c of v[by].causes) for (const x of c.items) all.set(x.id, (all.get(x.id) || 0n) + x.amount);
     showItems("Change in " + (by === "open" ? "open" : "weighted") + " pipeline", [...all].filter(([, a]) => a).map(([id, amount]) => ({id, amount})), name || v.name, v[by].change); };
@@ -158,41 +164,61 @@
   function forecastFigure() {
     const f = K.forecastFor(model, at.filter), d = f.data;
     if (f.state === "ready") return [cash(hundred(d.forecast.point)), "80% range " + K.short(hundred(d.forecast.low)) + " to " + K.short(hundred(d.forecast.high))];
-    if (f.state === "caution") return at.back === null ? [cur() + K.short(hundred(d.scenario_range.low)) + " to " + K.short(hundred(d.scenario_range.high)), "Depends on when deals speed up again"]
-      : [cash(hundred(d.scenarios[at.back].forecast)), "If " + backText(d.scenarios[at.back], true)];
+    if (f.state === "caution") {
+      if (at.back === null) return [cur() + K.short(hundred(d.scenario_range.low)) + " to " + K.short(hundred(d.scenario_range.high)), "Depends on when deals speed up again"];
+      const s = d.scenarios[at.back], [low, high] = around(d, s);
+      return [cur() + low + " to " + high, "If " + backText(s, true)];
+    }
     return ["Not shown", {none: "Needs stage history", owner: "Too few deals for one owner", withheld: "Too few deals to be reliable", missing: "Not in the history file"}[f.state]];
   }
+  /* A scenario is the middle of a range, never a promise: give or take the usual miss of past forecasts. */
+  const around = (d, s) => [1 - d.track_record.usual_miss, 1 + d.track_record.usual_miss].map(k => K.short(hundred(s.forecast * k)));
   const backText = (s, mid) => s.weeks === 0 ? (mid ? "normal speed is already back" : "It is back already") : s.weeks === null ? (mid ? "normal speed does not return in 60 days" : "Not in the next 60 days")
     : (mid ? "normal speed returns on " : "From ") + K.date(s.normal_from, "month");
 
   /* ---- Screens ---- */
   function figures(still) {
-    const v = K.view(model, at.filter), [big, small] = forecastFigure(), w = v.weighted;
+    const v = K.view(model, at.filter), [big, small] = forecastFigure(), w = v.weighted, d = K.forecastFor(model, at.filter).data;
+    const record = !still && d && d.track_record ? ". Past forecasts missed by " + K.percent(d.track_record.average_error) + " on average" : "";
     const num = (t, f) => still ? t : fig(t, f);
     return el("dl", {className: "figures"},
       el("div", {}, el("dt", {}, "Open pipeline"), el("dd", {}, num(cash(v.open.end), () => showOpen())), el("dd", {}, v.open.change ? num(change(v.open.change), () => showChange("open", at.filter)) : "No change", ", " + K.plural(v.count.end, "deal"))),
       el("div", {}, el("dt", {}, "Weighted by CRM probability"), el("dd", {}, w ? num(cash(w.end), () => showWeighted()) : "Withheld"), el("dd", {}, w ? (w.change ? num(change(w.change), () => showChange("weighted", at.filter)) : "No change") : "Some deals have no probability")),
-      el("div", {}, el("dt", {}, "Revenue forecast, next 60 days"), el("dd", {}, still ? big : fig(big, () => go("forecast"), big + ". Open the forecast")), el("dd", {}, small)));
+      el("div", {}, el("dt", {}, "Revenue forecast, next 60 days"), el("dd", {}, still ? big : fig(big, () => go("forecast"), big + ". Open the forecast")), el("dd", {}, small + record)));
+  }
+  /* How many open deals have a gap, on the first screen, with a way to them. */
+  function gaps() {
+    const n = new Set(K.quality(model, at.filter).flatMap(c => c.ids)).size;
+    return n > 0 && el("p", {className: "note", style: "margin-top:22px"}, K.plural(n, "open deal") + (n === 1 ? " has" : " have") + " something missing or doubtful. ", el("button", {type: "button", className: "link", onclick: () => go("quality")}, "See the data checks"));
+  }
+  /* Is the urgent list the same one as last time? A review that repeats itself should say so. */
+  function repeats() {
+    const u = K.urgency(model, at.filter), day = K.date(model.previous, "month"), out = [];
+    if (u.now) out.push(!u.fresh.length ? (u.now === 1 ? "The urgent deal was" : "All " + u.now.toLocaleString("en-US") + " urgent deals were") + " already urgent on " + day + "."
+      : u.fresh.length.toLocaleString("en-US") + " of " + K.plural(u.now, "urgent deal") + (u.fresh.length === 1 ? " is" : " are") + " new since " + day + ".");
+    if (u.settled) out.push(K.plural(u.settled, "other") + (u.settled === 1 ? " has" : " have") + " been put right since then.");
+    return out.join(" ");
   }
   function actList(items) {
     return el("ul", {className: "act"}, items.map(x => { const d = K.deal(model, x.id);
-      return el("li", {}, el("div", {}, dealLink(x.id), el("small", {className: "note"}, " " + place(d))), el("div", {className: "n"}, cash(x.amount)), why(x.reasons)); }));
+      return el("li", {}, el("div", {}, dealLink(x.id), el("small", {className: "note"}, " " + place(d))), el("div", {className: "n"}, cash(x.amount), el("small", {}, odds(x.id))), why(x.reasons)); }));
   }
   function marketRows(still) {
     return model.markets.filter(m => !at.filter.market || m === at.filter.market).map(m => { const f = {...at.filter, market: m}, v = K.view(model, f), d = model.forecast && !at.filter.owner && model.forecast.markets[m];
+      const u = still ? null : K.urgency(model, f).now;
       return {m, v, row: el("tr", {}, el("th", {scope: "row"}, still ? m : el("button", {type: "button", className: "fig", onclick: () => go(at.screen, {filter: f}), ariaLabel: "Show only " + m}, m)),
-        el("td", {className: "n"}, K.short(v.open.end)), el("td", {className: "n " + (v.weighted ? tone(v.weighted.change) : "")}, v.weighted ? K.signed(v.weighted.change) : "Withheld"), model.forecast && !at.filter.owner && el("td", {}, speedWord(d)))}; })
+        el("td", {className: "n"}, K.short(v.open.end)), el("td", {className: "n " + (v.weighted ? tone(v.weighted.change) : "")}, v.weighted ? K.signed(v.weighted.change) : "Withheld"), model.forecast && !at.filter.owner && el("td", {}, speedWord(d)), !still && el("td", {className: "n wide"}, u ? el("button", {type: "button", className: "fig", onclick: () => go("deals", {filter: f, why: ""}), ariaLabel: K.plural(u, "urgent deal") + " in " + m}, u.toLocaleString("en-US")) : "0"))}; })
       .sort((a, b) => b.v.open.end > a.v.open.end ? 1 : -1).map(x => x.row);
   }
-  const marketTable = still => table(["Market", {t: "Open, " + model.currency, n: 1}, {t: "Weighted change", n: 1}, ...(model.forecast && !at.filter.owner ? ["Deal speed"] : [])], marketRows(still), "Markets");
+  const marketTable = still => table(["Market", {t: "Open, " + model.currency, n: 1}, {t: "Weighted change", n: 1}, ...(model.forecast && !at.filter.owner ? ["Deal speed"] : []), ...(still ? [] : [{t: "Urgent", n: 1, wide: 1}])], marketRows(still), "Markets");
 
   const draws = {
     overview() {
       const h = K.headline(model, at.filter), v = K.view(model, at.filter), check = K.toCheck(model, at.filter), w = v.weighted && v.weighted.change;
-      return [el("h1", {}, h.title), h.why.length > 0 && el("p", {className: "lead"}, h.why.join(" ")), figures(),
+      return [el("h1", {}, h.title), h.why.length > 0 && el("p", {className: "lead"}, h.why.join(" ")), figures(), gaps(), alerts(),
         section(w === null ? "Why the open pipeline moved" : w < 0n ? "Why the weighted value fell" : w > 0n ? "Why the weighted value rose" : "What moved", null, bridge(v, v.weighted ? "weighted" : "open"), bridgeKey()),
         el("div", {className: model.markets.length > 1 ? "split" : ""},
-          section("Act on these first", check.filter(urgent).length > 5 && "The 5 largest urgent deals.", check.length ? actList(check.slice(0, 5)) : el("p", {}, "No open deal needs checking."),
+          section("Act on these first", [check.filter(urgent).length > 5 && "The 5 largest.", repeats()].filter(Boolean).join(" "), check.length ? actList(check.slice(0, 5)) : el("p", {}, "No open deal needs checking."),
             check.length > 5 && el("button", {type: "button", className: "plain more", onclick: () => go("deals", {why: ""})}, check.filter(urgent).length > 5 ? "See all " + check.filter(urgent).length.toLocaleString("en-US") + " urgent deals" : "See all " + check.length.toLocaleString("en-US") + " deals to check")),
           model.markets.length > 1 && section("Markets", at.filter.market ? null : "Choose one to filter every screen.", marketTable()))];
     },
@@ -206,11 +232,11 @@
           .filter(Boolean).sort((x, y) => K.abs(y.s.change) > K.abs(x.s.change) ? 1 : -1).map(x => x.row), "Change by " + kind));
       return [el("h1", {}, b ? (by === "open" ? "Open pipeline" : "Weighted pipeline") + (b.change ? (b.change > 0n ? " rose " : " fell ") + cur() + K.short(K.abs(b.change)) : " did not change") : "Weighted pipeline is withheld"),
         el("p", {className: "lead"}, "From " + span() + ". " + (by === "open" ? "Every deal at its full amount." : "Each deal at its amount times its CRM probability.")),
-        el("div", {className: "chips", style: "margin-top:24px", role: "group", ariaLabel: "Measure"}, [["weighted", "Weighted value"], ["open", "Open value"]].map(([k, t]) => el("button", {type: "button", id: "by-" + k, ariaPressed: String(by === k), onclick: () => stay({by: k})}, t))),
-        section("What added and what removed", null, bridge(v, by), b && bridgeKey()),
-        b && el("div", {className: "split"}, !at.filter.market && model.markets.length > 1 && side("market", model.markets), !at.filter.owner && side("owner", model.owners)),
+        el("div", {className: "chips", style: "margin-top:24px", role: "group", ariaLabel: "Measure", id: "measure"}, [["weighted", "Weighted value"], ["open", "Open value"]].map(([k, t]) => el("button", {type: "button", id: "by-" + k, ariaPressed: String(by === k), onclick: () => stay({by: k})}, t))),
+        alerts(), section("What added and what removed", null, bridge(v, by), b && bridgeKey()),
         b && section("Every deal that moved", K.plural(rows.length, "deal") + ", largest first.", rows.length ? table(["Deal", "What changed", {t: "Effect, " + model.currency, n: 1}], first("moved", rows).map(([id, a]) => { const d = K.deal(model, id);
-          return el("tr", {}, el("td", {}, dealLink(id), el("small", {}, place(d))), el("td", {}, b.causes.filter(c => c.items.some(x => x.id === id && x.amount)).map(c => c.label).join(", ")), el("td", {className: "n " + (model.sides[1].get(id)?.status === "won" ? "won" : tone(a))}, K.signed(a, K.full))); }), "Deals that moved") : el("p", {}, "Nothing moved."), more("moved", rows.length))];
+          return el("tr", {}, el("td", {}, dealLink(id), el("small", {}, place(d))), el("td", {}, b.causes.filter(c => c.items.some(x => x.id === id && x.amount)).map(c => c.label).join(", ")), el("td", {className: "n " + (model.sides[1].get(id)?.status === "won" ? "won" : tone(a))}, K.signed(a, K.full))); }), "Deals that moved") : el("p", {}, "Nothing moved."), more("moved", rows.length)),
+        b && el("div", {className: "split"}, !at.filter.market && model.markets.length > 1 && side("market", model.markets), !at.filter.owner && side("owner", model.owners))];
     },
     forecast() {
       const f = K.forecastFor(model, at.filter), d = f.data, name = at.filter.market || "the whole business";
@@ -233,50 +259,53 @@
       const pick = slow && section("When will normal speed return?", "The data cannot answer this. Your team might. Choose the date you believe.", el("fieldset", {className: "dates"}, el("legend", {className: "live"}, "Normal speed returns"),
         el("label", {}, el("input", {type: "radio", name: "back", id: "back", checked: at.back === null, onchange: () => stay({back: null})}), el("span", {}, "I don't know"), el("i", {style: "visibility:hidden"}), el("span", {className: "n"}, K.short(hundred(d.scenario_range.low)) + "\u2013" + K.short(hundred(d.scenario_range.high)))),
         d.scenarios.map((x, i) => el("label", {}, el("input", {type: "radio", name: "back", id: "back" + i, checked: at.back === i, onchange: () => stay({back: i})}), el("span", {}, backText(x)), el("i", {style: "width:" + 100 * x.forecast / top + "%", ariaHidden: "true"}), el("span", {className: "n"}, K.short(hundred(x.forecast)))))),
-        el("p", {className: "note", style: "margin-top:12px"}, "Each date keeps today's speed until then, and normal speed after. In a test on 60 simulated shutdowns, a date two weeks wrong still cut the usual model's error by 37% to 46%. The full range adds the forecast's usual miss of " + K.percent(rec.usual_miss) + " at both ends."));
+        el("p", {className: "note", style: "margin-top:12px"}, "Each date keeps today's speed until then, and normal speed after. These are what-ifs, not promises. Each number is the middle of a range, give or take the usual miss of " + K.percent(rec.usual_miss) + "."));
+      const until = K.due(model, at.filter, d.until), within = rec.weeks.filter(x => x.forecast > 0 && Math.abs(x.actual - x.forecast) / x.forecast <= rec.usual_miss + 5e-5).length;
       return [el("h1", {}, slow ? (at.filter.market || "Deals") + (at.filter.market ? " is" : " are") + " moving at " + K.percent(d.speed) + " of normal speed" : (at.filter.market ? at.filter.market + " is" : "Deals are") + " moving at a normal pace"),
         el("p", {className: "lead"}, slow ? "The caution has been open since " + K.date(d.caution_since, "month") + ". One number would hide the main question, so there is one forecast for each recovery date." : "No unusual shortfall in recent weeks. The forecast allows for how fast deals are moving, how many are being lost and what won deals close for."),
         el("p", {className: "note", style: "margin-top:30px"}, "Revenue by " + K.date(d.until) + ", from deals open now" + (at.back !== null && slow ? ", if " + backText(d.scenarios[at.back], true) : "")), el("p", {className: "big", id: "answer"}, big),
-        !slow && el("p", {className: "note"}, "80% range: " + cur() + K.short(hundred(d.forecast.low)) + " to " + K.short(hundred(d.forecast.high))), pick,
-        section("How fast are deals moving?", "Deals moved forward each week, against the number expected from their stage, their wait so far and the time of quarter.", speedChart(d)),
-        el("div", {className: "split"}, section("How good were past forecasts?", "The last " + rec.forecasts + " forecasts whose 60 days are over missed by " + K.percent(rec.average_error) + " on average. " + (Math.abs(bias) < .01 ? "Added up, they came out about right." : "Added up, they ran " + K.percent(Math.abs(bias)) + (bias > 0 ? " too high." : " too low.")), recordChart(d)),
-          section("Where are deals stuck?", "The last four weeks.", table(["Stage", {t: "Moved", n: 1}, {t: "Expected", n: 1}, {t: "Speed", n: 1}], d.stages.map(x => el("tr", {}, el("th", {scope: "row"}, x.name), el("td", {className: "n"}, String(x.moved)), el("td", {className: "n"}, x.expected.toFixed(0)), el("td", {className: "n"}, x.expected >= 1 ? K.percent(x.moved / x.expected) : "Too few")))))), others,
+        !slow && el("p", {className: "note"}, "80% range: " + cur() + K.short(hundred(d.forecast.low)) + " to " + K.short(hundred(d.forecast.high))),
+        until.weighted !== null && el("p", {className: "note", style: "margin-top:14px"}, "Your CRM's probabilities put " + cash(until.weighted) + " on the " + K.plural(until.count, "deal") + " due by then. This forecast uses how deals have actually moved instead."), alerts(), pick,
+        el("div", {className: "split"}, section("How good were past forecasts?", "The last " + rec.forecasts + " forecasts whose 60 days are over missed by " + K.percent(rec.average_error) + " on average, and " + within + " of them by " + K.percent(rec.usual_miss) + " or less. " + (Math.abs(bias) < .01 ? "Added up, they came out about right." : "Added up, they ran " + K.percent(Math.abs(bias)) + (bias > 0 ? " too high." : " too low.")), recordChart(d)),
+          section("Where are deals stuck?", "The last four weeks.", table(["Stage", {t: "Moved", n: 1}, {t: "Expected", n: 1}, {t: "Speed", n: 1}], d.stages.map(x => el("tr", {}, el("th", {scope: "row"}, x.name), el("td", {className: "n"}, String(x.moved)), el("td", {className: "n"}, x.expected.toFixed(0)), el("td", {className: "n"}, x.expected >= 1 ? K.percent(x.moved / x.expected) : "Too few")))))),
+        section("How fast are deals moving?", "Deals moved forward each week, against the number expected from their stage, their wait so far and the time of quarter.", speedChart(d)), others,
         section("Before you rely on this", null, el("ul", {className: "points"}, el("li", {}, "With about " + s.expected_moves_per_week.toFixed(0) + " deals expected to move each week, the caution usually needs speed to stay below " + K.percent(s.speed_noticed) + " for a month. A milder slowdown can pass unnoticed."),
           el("li", {}, "Late CRM updates look the same as a slowdown. Check that first."), el("li", {}, "Deals created after " + K.date(d.as_of, "month") + " are not in the forecast."),
+          el("li", {}, "Those " + rec.forecasts + " past forecasts overlap, so they say much less than " + rec.forecasts + " separate tests would. In simulated tests on smaller businesses, the average miss was 23% even in steady conditions."),
           el("li", {}, "The method was tested on simulated businesses and two public datasets. On a real shutdown the warning worked, and a single corrected forecast did not. It has not been tested on real B2B sales.")))];
     },
     deals() {
       const all = K.toCheck(model, at.filter), counts = {};
       for (const x of all) for (const r of x.reasons) counts[r.key] = (counts[r.key] || 0) + 1;
-      const serious = all.filter(urgent), chosen = at.why && at.why !== "all" && counts[at.why] ? at.why : at.why === "all" || !serious.length ? "all" : "";
-      const rows = chosen === "all" ? all : chosen ? all.filter(x => x.reasons.some(r => r.key === chosen)) : serious, worth = K.sum(serious.map(x => x.amount));
+      const serious = all.filter(urgent), fresh = new Set(K.urgency(model, at.filter).fresh), chosen = at.why === "new" && fresh.size ? "new" : at.why && at.why !== "all" && counts[at.why] ? at.why : at.why === "all" || !serious.length ? "all" : "";
+      const rows = chosen === "all" ? all : chosen === "new" ? serious.filter(x => fresh.has(x.id)) : chosen ? all.filter(x => x.reasons.some(r => r.key === chosen)) : serious, worth = K.sum(serious.map(x => x.amount));
       return [el("h1", {}, serious.length ? K.plural(serious.length, "deal") + " worth " + cur() + K.short(worth) + (serious.length === 1 ? " needs" : " need") + " attention now" : all.length ? "Nothing urgent, " + K.plural(all.length, "deal") + " to look at" : "No open deal needs checking"),
-        el("p", {className: "lead"}, "Urgent means the close date has passed, or your team is counting on the deal and it has no next step. The other reasons are worth a look, not an alarm."),
-        all.length > 0 && section("Deals to check", null, el("div", {className: "chips", role: "group", ariaLabel: "Reason"}, serious.length > 0 && el("button", {type: "button", id: "why-", ariaPressed: String(!chosen), onclick: () => stay({why: ""})}, "Urgent " + serious.length.toLocaleString("en-US")), el("button", {type: "button", id: "why-all", ariaPressed: String(chosen === "all"), onclick: () => stay({why: "all"})}, "All " + all.length.toLocaleString("en-US")),
+        el("p", {className: "lead"}, "Urgent means the close date has passed, or a deal forecast as Commit or Best Case has no next step. It is a prompt to check, not a predicted loss. " + repeats()), alerts(),
+        all.length > 0 && section("Deals to check", null, el("div", {className: "chips", role: "group", ariaLabel: "Reason"}, serious.length > 0 && el("button", {type: "button", id: "why-", ariaPressed: String(!chosen), onclick: () => stay({why: ""})}, "Urgent " + serious.length.toLocaleString("en-US")), fresh.size > 0 && el("button", {type: "button", id: "why-new", ariaPressed: String(chosen === "new"), onclick: () => stay({why: "new"})}, "New since " + K.date(model.previous, "month") + " " + fresh.size.toLocaleString("en-US")), el("button", {type: "button", id: "why-all", ariaPressed: String(chosen === "all"), onclick: () => stay({why: "all"})}, "All " + all.length.toLocaleString("en-US")),
             Object.keys(K.REASONS).filter(k => counts[k]).map(k => el("button", {type: "button", id: "why-" + k, ariaPressed: String(chosen === k), onclick: () => stay({why: k})}, K.REASONS[k] + " " + counts[k].toLocaleString("en-US")))),
-          el("div", {className: "stack"}, table(["Deal", "Why check it", {t: "Amount, " + model.currency, n: 1}], first("deals", rows).map(x => { const d = K.deal(model, x.id); return el("tr", {}, el("td", {}, dealLink(x.id), el("small", {}, place(d))), el("td", {}, why(x.reasons)), el("td", {className: "n"}, K.full(x.amount))); }), "Deals to check")),
-          el("div", {className: "row"}, more("deals", rows.length), el("button", {type: "button", className: "plain more", onclick: () => save("deals-to-check.csv", K.csv(model, rows.map(x => x.id)), "text/csv")}, "Save this list as CSV")))];
+          el("div", {className: "stack"}, table(["Deal", "Why check it", {t: "Amount, " + model.currency, n: 1}], first("deals", rows).map(x => { const d = K.deal(model, x.id); return el("tr", {}, el("td", {}, dealLink(x.id), el("small", {}, place(d))), el("td", {}, why(x.reasons)), el("td", {className: "n"}, K.full(x.amount), el("small", {}, odds(x.id)))); }), "Deals to check")),
+          el("div", {className: "row noprint"}, more("deals", rows.length), el("button", {type: "button", className: "plain more", onclick: () => save("deals-to-check.csv", K.csv(model, rows.map(x => x.id)), "text/csv")}, "Save this list as CSV")))];
     },
     quality() {
       const checks = K.quality(model, at.filter), found = checks.filter(c => c.ids.length), v = K.view(model, at.filter), a = K.agreement(model, at.filter), off = checks.filter(c => c.skipped);
       const touched = new Set(found.flatMap(c => c.ids)).size;
       return [el("h1", {}, touched ? K.plural(touched, "open deal") + (touched === 1 ? " has" : " have") + " something missing or doubtful" : "Nothing missing or doubtful was found"),
-        el("p", {className: "lead"}, K.plural(v.count.end, "open deal") + " checked" + (at.filter.market || at.filter.owner ? " for " + v.name : "") + ". These checks find gaps. They cannot tell you whether an amount or a probability is true."),
+        el("p", {className: "lead"}, K.plural(v.count.end, "open deal") + " checked" + (at.filter.market || at.filter.owner ? " for " + v.name : "") + ". These checks find gaps. They cannot tell you whether an amount or a probability is true."), alerts(),
         a && (a.same ? el("p", {className: "flag", style: "border-color:var(--ink);background:var(--wash)"}, "\u2713 The forecast and the pipeline use the same " + K.plural(v.count.end, "open deal") + ", worth " + cash(v.open.end) + ".")
           : el("p", {className: "flag"}, "The stage history and the later export do not match. The history has " + K.plural(Math.abs(a.deals), "open deal") + (a.deals < 0 ? " fewer" : " more") + ", a difference of " + cash(K.abs(a.value)) + (a.day !== model.current ? ". The history is read up to Friday " + K.date(a.day, "month") + "." : ". Check that both cover the same deals."))),
+        section("How the files were read", null, model.notes.length ? el("ul", {className: "points"}, model.notes.filter(n => !model.alerts.includes(n)).map(n => el("li", {}, n))) : el("p", {}, "No assumptions were needed.")),
         section("Checks", null, table(["Check", {t: "Open deals", n: 1}, "Why it matters"], checks.map(c => el("tr", {}, el("th", {scope: "row"}, c.name), el("td", {className: "n"}, c.skipped ? "Not checked" : c.ids.length ? fig(c.ids.length.toLocaleString("en-US"), () => showItems(c.name, c.ids.map(id => ({id, amount: model.sides[1].get(id).amount})), c.fix)) : "None"), el("td", {}, c.skipped ? "The exports have no column for this." : c.fix))), "Data checks"),
           off.length > 0 && el("p", {className: "note more"}, "Checks marked as not checked are not a pass.")),
-        section("How the files were read", null, model.notes.length ? el("ul", {className: "points"}, model.notes.map(n => el("li", {}, n))) : el("p", {}, "No assumptions were needed.")),
         section("How the numbers are made", null, el("ul", {className: "points"}, el("li", {}, "Weighted value is amount times CRM probability. Your CRM's probabilities are used as they are."), el("li", {}, "When a deal's size and probability both change, the effect is split so the order does not matter."),
           el("li", {}, "Every total is recalculated from its deals before it is shown. If one does not add up, the page shows an error and no numbers."), el("li", {}, "The maths, tests and published pass marks are in the ", el("a", {href: "https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine", rel: "noopener"}, "project repository"), ".")))];
     },
     briefing() {
       const h = K.headline(model, at.filter), v = K.view(model, at.filter), check = K.toCheck(model, at.filter), f = K.forecastFor(model, at.filter), found = K.quality(model, at.filter).filter(c => c.ids.length), a = K.agreement(model, at.filter);
-      const d = f.data, sheet = el("article", {className: "sheet"}, el("p", {className: "stamp"}, "Pipeline briefing" + (at.filter.market || at.filter.owner ? ", " + v.name : "") + ". " + span() + "." + (simulated ? " Simulated business." : "")), el("h1", {}, h.title), h.why.length > 0 && el("p", {className: "lead"}, h.why.join(" ")), figures(true),
+      const d = f.data, sheet = el("article", {className: "sheet"}, el("p", {className: "stamp"}, "Pipeline briefing" + (at.filter.market || at.filter.owner ? ", " + v.name : "") + ". " + span() + "." + (simulated ? " Simulated business." : "")), el("h1", {}, h.title), h.why.length > 0 && el("p", {className: "lead"}, h.why.join(" ")), figures(true), alerts(),
         section("What moved the " + (v.weighted ? "weighted value" : "open pipeline"), null, bridge(v, v.weighted ? "weighted" : "open", true)),
-        f.state === "caution" && section("Forecast by recovery date", null, table(["Normal speed returns", ...d.scenarios.map(x => ({t: x.weeks === 0 ? "Already" : x.weeks === null ? "Not in 60 days" : K.date(x.normal_from, "short"), n: 1}))], [el("tr", {}, el("th", {scope: "row"}, "Next 60 days, " + model.currency), d.scenarios.map((x, i) => el("td", {className: "n", style: at.back === i ? "font-weight:680;text-decoration:underline" : ""}, K.short(hundred(x.forecast)))))])),
+        f.state === "caution" && section("Forecast by recovery date, give or take " + K.percent(d.track_record.usual_miss), null, table(["Normal speed returns", ...d.scenarios.map(x => ({t: x.weeks === 0 ? "Already" : x.weeks === null ? "Not in 60 days" : K.date(x.normal_from, "short"), n: 1}))], [el("tr", {}, el("th", {scope: "row"}, "Next 60 days, " + model.currency), d.scenarios.map((x, i) => el("td", {className: "n", style: at.back === i ? "font-weight:680;text-decoration:underline" : ""}, K.short(hundred(x.forecast)))))])),
         check.length > 0 && section("Act on these first", null, table(["Deal", "Why", {t: "Amount, " + model.currency, n: 1}], check.slice(0, 5).map(x => { const d = K.deal(model, x.id);
-          return el("tr", {}, el("th", {scope: "row"}, el("span", {dir: "auto"}, d.name), el("small", {}, place(d))), el("td", {}, x.reasons.map(r => r.text).join(". ")), el("td", {className: "n"}, K.short(x.amount))); }), "Deals to act on")),
+          return el("tr", {}, el("th", {scope: "row"}, el("span", {dir: "auto"}, d.name), el("small", {}, place(d))), el("td", {}, x.reasons.map(r => r.text).join(". ")), el("td", {className: "n"}, K.short(x.amount) + " " + odds(x.id))); }), "Deals to act on")),
         el("div", {className: model.markets.length > 1 && !at.filter.market ? "split" : ""}, model.markets.length > 1 && !at.filter.market && section("Markets", null, marketTable(true)),
         section("How far to trust this", null, el("ul", {className: "points"}, a && el("li", {}, a.same ? "The forecast and the pipeline use the same open deals." : "The stage history and the export do not match exactly."),
           !d && el("li", {}, "No forecast is shown. " + forecastFigure()[1] + "."), found.slice(0, 4).map(c => el("li", {}, c.name + ": " + K.plural(c.ids.length, "open deal") + ".")), d && !d.withheld && el("li", {}, "Past 60-day forecasts missed by " + K.percent(d.track_record.average_error) + " on average."), el("li", {}, "CRM probabilities are used as recorded.")))));
@@ -301,13 +330,13 @@
   const speedChart = d => chart((w, box) => {
     const xs = d.weekly_speed, h = 200, left = 46, base = 168, step = (w - left) / xs.length, top = Math.max(1.5, ...xs.map(x => x.moved / x.expected)), y = r => base - 150 * r / top;
     const every = Math.ceil(xs.length / (w < 520 ? 4 : 7));
-    return svg("svg", {viewBox: `0 0 ${w} ${h}`}, xs.map((x, i) => { const r = x.moved / x.expected, bar = svg("rect", {x: left + i * step + 1.5, y: y(r), width: Math.max(2, step - 4), height: Math.max(1, base - y(r)), fill: x.caution ? "#d5121e" : "#c4c4ca"});
+    return svg("svg", {viewBox: `0 0 ${w} ${h}`}, xs.map((x, i) => { const r = x.moved / x.expected, bar = svg("rect", {x: left + i * step + 1.5, y: y(r), width: Math.max(2, step - 4), height: Math.max(1, base - y(r)), fill: x.caution ? "#d5121e" : "#8e8e95"});
         const hit = svg("rect", {x: left + i * step, y: 10, width: step, height: base - 10, fill: "transparent"}); tips(box, hit, left + (i + .5) * step, y(r), K.date(x.friday, "short") + ": " + x.moved + " moved, " + x.expected.toFixed(0) + " expected"); return [bar, hit]; }),
       svg("line", {x1: left, x2: w, y1: y(1), y2: y(1), stroke: "#111113", "stroke-dasharray": "5 4", "pointer-events": "none"}), svg("line", {x1: left, x2: w, y1: base, y2: base, stroke: "#111113"}),
       [[1, "100%"], [0, "0%"]].map(([v, t]) => svg("text", {x: left - 8, y: y(v) + 4, "text-anchor": "end"}, t)),
       xs.map((x, i) => i % every === 0 && w - (left + i * step) > 100 ? svg("text", {x: left + i * step, y: base + 21}, K.date(x.friday, "short")) : null), svg("text", {x: w, y: base + 21, "text-anchor": "end"}, K.date(xs[xs.length - 1].friday, "short")));
   }, "Deals moving forward each week as a share of normal", ["Week ending", {t: "Moved", n: 1}, {t: "Expected", n: 1}, {t: "Caution", n: 1}], d.weekly_speed.map(x => [K.date(x.friday), String(x.moved), x.expected.toFixed(1), x.caution ? "Open" : "Quiet"]))
-    .concat(d.weekly_speed.some(x => x.caution) ? el("p", {className: "key"}, el("span", {className: "k", style: "--c:#d5121e"}, "Caution open"), el("span", {className: "k", style: "--c:#c4c4ca"}, "No caution")) : []);
+    .concat(d.weekly_speed.some(x => x.caution) ? el("p", {className: "key"}, el("span", {className: "k", style: "--c:#d5121e"}, "Caution open"), el("span", {className: "k", style: "--c:#8e8e95"}, "No caution")) : []);
   const recordChart = d => chart((w, box) => {
     const xs = d.track_record.weeks, h = 220, left = 52, right = w - 74, base = 188, top = Math.max(...xs.flatMap(x => [x.forecast, x.actual])) * 1.05 || 1, y = v => base - 172 * v / top, x = i => left + (right - left) * i / Math.max(1, xs.length - 1);
     const line = (k, color, dash) => svg("polyline", {points: xs.map((p, i) => x(i) + "," + y(p[k])).join(" "), fill: "none", stroke: color, "stroke-width": 2.5, "stroke-dasharray": dash});
@@ -318,7 +347,7 @@
   }, "Past 60-day forecasts against actual revenue", ["Forecast made", {t: "Forecast", n: 1}, {t: "Actual", n: 1}], d.track_record.weeks.map(x => [K.date(x.friday), K.full(hundred(x.forecast)), K.full(hundred(x.actual))]));
 
   /* ---- Reading files ---- */
-  const files = [{}, {}], ask = {currency: "AED", order: "", scale: "", status: {}};
+  const files = [{}, {}], ask = {currency: "AED", order: "", scale: "", dots: "", status: {}};
   let problems = [];
   function accept(i, name, table, day) {
     const map = C.guess(table.headers), found = /(20\d\d)[-_.]?(\d\d)[-_.]?(\d\d)/.exec(name);
@@ -329,11 +358,13 @@
   }
   const ready = () => files.every(f => f.table);
   function questions() {
-    const out = {order: null, scale: false, stages: []};
+    const out = {order: null, scale: false, dots: false, stages: [], unsure: []};
     if (!ready()) return out;
     try { out.order = C.dateOrder(files.flatMap(f => C.column(f.table, f.map, "close") || [])); } catch (e) { problems = [e.message]; out.order = "dmy"; }
     out.scale = C.scales(files.map(f => f.table), files.map(f => f.map)).includes(null);
+    out.dots = C.dotted(files.map(f => f.table), files.map(f => f.map));
     out.stages = [...new Set(files.flatMap(f => C.stages(f.table, f.map.stage)))].sort();
+    out.unsure = C.unsureStages(out.stages);
     return out;
   }
   function build(forecast) {
@@ -341,35 +372,48 @@
     if (problems.length) return false;
     if (!order) { problems = ["Choose the date format. These close dates could be read either way."]; return false; }
     let r;
-    try { r = K.open({tables: files.map(f => f.table), maps: files.map(f => f.map), extras: files.map(f => f.extra), dates: files.map(f => f.date), currency: ask.currency, status: ask.status, order, scale: q.scale ? ask.scale : "", forecast}); }
+    try { r = K.open({tables: files.map(f => f.table), maps: files.map(f => f.map), extras: files.map(f => f.extra), dates: files.map(f => f.date), currency: ask.currency, status: ask.status, order, scale: q.scale ? ask.scale : "", dots: q.dots ? ask.dots : "", forecast}); }
     catch (e) { problems = ["The totals did not reconcile, so nothing is shown. " + e.message]; return false; }
     problems = r.errors;
     if (!r.model) return false;
     model = r.model;
     return true;
   }
+  /* Say so before a long calculation, and let the browser paint it. Small files go straight through. */
+  const painted = () => new Promise(r => requestAnimationFrame(() => setTimeout(r)));
+  async function busy(rows, work) {
+    if (rows > LARGE) { const text = "Working through " + rows.toLocaleString("en-US") + " rows\u2026"; $("busy").textContent = text; $("busy").hidden = false; say(text); await painted(); }
+    try { work(); } finally { $("busy").hidden = true; }
+  }
   async function load(i, file) {
+    if (file.size > 1e6) { $("busy").textContent = "Reading " + file.name + "\u2026"; $("busy").hidden = false; await painted(); }
     try { accept(i, file.name, C.parse(C.decode(await file.arrayBuffer()))); }
-    catch (e) { files[i] = {date: files[i].date}; problems = [file.name + ": " + (e instanceof C.InputError ? e.message : "This file could not be read.")]; }
+    catch (e) { files[i] = {date: files[i].date, problem: file.name + ": " + (e instanceof C.InputError ? e.message : "This file could not be read.")}; problems = []; }
+    $("busy").hidden = true;
     draw();
   }
   draws.files = () => {
-    const q = questions();
+    const q = questions(), missing = ready() ? C.FIELDS.filter(f => f.required && files.some(x => !x.map[f.key])) : [];
+    const stage = s => el("label", {className: "field"}, s || "(blank)", pick(ask.status[s] || C.guessStatus(s), [...(C.guessStatus(s) ? [] : [["", "Choose\u2026"]]), ["open", "Open"], ["won", "Won"], ["lost", "Lost"]], v => ask.status[s] = v));
     const zone = (f, i) => { const input = el("input", {type: "file", accept: ".csv,.txt,.tsv,text/csv", onchange: () => { if (input.files[0]) load(i, input.files[0]); }}), when = i ? "Later export" : "Earlier export";
       const drop = el("label", {className: "drop" + (f.table ? " done" : "")}, input, el("strong", {}, f.table ? f.name : "Choose the " + when.toLowerCase()), el("small", {}, f.table ? K.plural(f.table.rows.length, "row") + ". Click to replace." : "CSV, or drop it here"));
       drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); }; drop.ondragleave = () => drop.classList.remove("over"); drop.ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) load(i, e.dataTransfer.files[0]); };
       return el("div", {}, drop, el("label", {className: "field"}, when + " was taken on", el("input", {type: "date", value: f.date || "", onchange: e => { f.date = e.target.value; }}))); };
     const pick = (value, options, set, name) => { const s = el("select", {ariaLabel: name || "", onchange: () => { set(s.value); problems = []; draw(); }}, options.map(([v, t]) => new Option(t, v))); s.value = value || ""; return s; };
+    const wrong = [...files.map(f => f.problem).filter(Boolean), ...problems];
     return [el("h1", {}, "Compare two exports of the same report"), el("p", {className: "lead"}, "Export your pipeline report twice, a week or more apart, with won and lost deals included. You will see what moved, which deals to check and what is missing."),
       el("p", {className: "note", style: "margin-top:14px"}, el("strong", {}, "Your files stay in this browser tab."), " The page cannot send anything out. It also works offline once saved."),
       el("div", {className: "two"}, files.map(zone)),
       ready() && section("Check how the files are read", "Matched by name. Change any that are wrong.", el("div", {className: "grid"}, el("label", {className: "field"}, "Currency", pick(ask.currency, C.CURRENCIES.map(c => [c, c]), v => ask.currency = v)),
           q.order === null && el("label", {className: "field"}, "Date format", pick(ask.order, [["", "Choose\u2026"], ["dmy", "Day first (28/12/2026)"], ["mdy", "Month first (12/28/2026)"]], v => ask.order = v)),
-          q.scale && el("label", {className: "field"}, "A probability of 1 means", pick(ask.scale, [["", "Choose\u2026"], ["fraction", "100%"], ["percent", "1%"]], v => ask.scale = v))),
-        el("details", {open: notesOpen, ontoggle: e => { notesOpen = e.target.open; }}, el("summary", {}, "Columns and stages"), table(["Field", "Earlier file", "Later file"], [...C.FIELDS.map(f => [f, "map"]), ...K.EXTRA.map(f => [f, "extra"])].map(([f, kind]) => el("tr", {}, el("th", {scope: "row"}, f.label + (f.required ? "" : " (optional)")), files.map((x, i) => el("td", {}, pick(x[kind][f.key], [["", "Not in this file"], ...x.table.headers.filter(Boolean).map(h => [h, h])], v => { if (v) x[kind][f.key] = v; else delete x[kind][f.key]; }, f.label + (i ? ", later file" : ", earlier file"))))))),
-          q.stages.length > 40 ? el("p", {className: "note more"}, "More than 40 different stages. Check that the stage column is right.") : el("div", {className: "grid"}, q.stages.map(s => el("label", {className: "field"}, s || "(blank)", pick(ask.status[s] || C.guessStatus(s), [["open", "Open"], ["won", "Won"], ["lost", "Lost"]], v => ask.status[s] = v)))))),
-      problems.length > 0 && el("div", {className: "errors", role: "alert"}, el("strong", {}, "Fix these first"), el("ul", {}, problems.map(p => el("li", {}, p)))),
-      ready() && el("p", {className: "more"}, el("button", {type: "button", className: "solid", onclick: () => { const built = files.every(f => f.built); if (build(built ? data.forecast : null)) { simulated = built && data.simulated; at.filter = {}; at.back = null; go("overview"); } else { draw(); document.querySelector(".errors")?.scrollIntoView({block: "center"}); } }}, "Show what moved"))];
+          q.scale && el("label", {className: "field"}, "A probability of 1 means", pick(ask.scale, [["", "Choose\u2026"], ["fraction", "100%"], ["percent", "1%"]], v => ask.scale = v)),
+          q.dots && el("label", {className: "field"}, "An amount of 50.000 means", pick(ask.dots, [["", "Choose\u2026"], ["thousands", "50,000"], ["decimal", "50"]], v => ask.dots = v))),
+        q.unsure.length > 0 && el("div", {id: "unsure"}, el("h3", {style: "margin-top:22px"}, "Are these deals still open?"), el("p", {className: "note"}, "The stage names below do not say. A lost deal counted as won or open would change every total."), el("div", {className: "grid"}, q.unsure.map(stage))),
+        missing.length > 0 && el("p", {className: "caution", style: "margin-top:18px"}, "Not found: " + K.list(missing.map(f => f.label.toLowerCase())) + ". Choose the columns below."),
+        el("details", {open: notesOpen ?? missing.length > 0, ontoggle: e => { if (e.target.open !== (missing.length > 0) || notesOpen !== null) notesOpen = e.target.open; }}, el("summary", {}, "Columns and stages"), table(["Field", "Earlier file", "Later file"], [...C.FIELDS.map(f => [f, "map"]), ...K.EXTRA.map(f => [f, "extra"])].map(([f, kind]) => el("tr", {}, el("th", {scope: "row"}, f.label + (f.required ? "" : " (optional)")), files.map((x, i) => el("td", {}, pick(x[kind][f.key], [["", "Not in this file"], ...x.table.headers.filter(Boolean).map(h => [h, h])], v => { if (v) x[kind][f.key] = v; else delete x[kind][f.key]; }, f.label + (i ? ", later file" : ", earlier file"))))))),
+          q.stages.length > 40 ? el("p", {className: "note more"}, "More than 40 different stages. Check that the stage column is right.") : el("div", {className: "grid"}, q.stages.filter(s => C.guessStatus(s)).map(stage)))),
+      wrong.length > 0 && el("div", {className: "errors", role: "alert"}, el("strong", {}, "Fix these first"), el("ul", {}, wrong.map(p => el("li", {}, p)))),
+      ready() && el("p", {className: "more"}, el("button", {type: "button", className: "solid", onclick: () => busy(Math.max(...files.map(f => f.table.rows.length)), () => { const built = files.every(f => f.built); if (build(built ? data.forecast : null)) { simulated = built && data.simulated; at.filter = {}; at.back = null; go("overview"); } else { draw(); document.querySelector(".errors")?.scrollIntoView({block: "center"}); } })}, "Show what moved"))];
   };
 
   /* ---- Page ---- */
@@ -392,7 +436,7 @@
     document.title = (shell ? (SCREENS[at.screen] || "Briefing") + " \u00b7 " : "") + "Revenue Intelligence";
     if (shell) {
       const n = K.toCheck(model, at.filter).filter(urgent).length;
-      $("tabs").replaceChildren(...Object.entries(SCREENS).map(([k, t]) => { const q = new URLSearchParams(at.filter); const a = el("a", {href: "#" + k + (String(q) ? "?" + q : ""), onclick: e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(k); }}, t, k === "deals" && n > 0 && el("i", {}, n.toLocaleString("en-US"))); if (k === at.screen) a.setAttribute("aria-current", "page"); return a; }));
+      $("tabs").replaceChildren(...Object.entries(SCREENS).map(([k, t]) => { const q = new URLSearchParams(at.filter); const a = el("a", {href: "#" + k + (String(q) ? "?" + q : ""), onclick: e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(k); }}, el("span", {className: "long"}, t), el("span", {className: "brief"}, SHORT[k]), k === "deals" && n > 0 && el("i", {}, n.toLocaleString("en-US"))); if (k === at.screen) a.setAttribute("aria-current", "page"); return a; }));
       const tab = $("tabs").querySelector("[aria-current]"); if (tab) $("tabs").scrollLeft = tab.offsetLeft - $("tabs").offsetLeft - 16;
       for (const k of ["market", "owner"]) { const s = $(k); s.replaceChildren(new Option(k === "market" ? "All markets" : "All owners", ""), ...model[k + "s"].map(v => new Option(v, v))); s.value = at.filter[k] || ""; }
       $("market").parentElement.hidden = model.markets.length < 2;
@@ -404,7 +448,7 @@
   function demo() {
     if (!data.files) return false;
     data.files.forEach((f, i) => { accept(i, f.name, C.parse(f.text), f.date); files[i].built = true; });
-    Object.assign(ask, {order: "", scale: "", status: {}});
+    Object.assign(ask, {order: "", scale: "", dots: "", status: {}});
     if (!build(data.forecast)) return false;
     simulated = data.simulated; return true;
   }
@@ -415,6 +459,7 @@
   $("toDemo").onclick = () => { problems = []; if (demo()) { at.filter = {}; at.back = null; go("overview"); } };
   $("toBrief").onclick = () => go("briefing");
   $("panel").addEventListener("click", e => { if (e.target === $("panel")) $("panel").close(); });
+  for (const [event, on] of [["beforeprint", true], ["afterprint", false]]) addEventListener(event, () => { if (model && ["moved", "deals"].includes(at.screen)) { printing = on; draw(); } });
   addEventListener("popstate", () => { if ($("panel").open) $("panel").close(); pull(); draw(true); });
   const started = (() => { try { return demo(); } catch (e) { problems = ["The files in this page could not be read. " + e.message]; return false; } })();
   pull();

@@ -41,7 +41,7 @@ def shown(built):
       for(const market of ['',...M.markets]) for(const owner of ['',...M.owners]) {{
         const f={{}}; if(market) f.market=market; if(owner) f.owner=owner; const v=K.view(M,f), a=K.agreement(M,f);
         out.push({{market,owner,open:v.open,weighted:v.weighted,count:v.count,check:K.toCheck(M,f).map(x=>({{id:x.id,keys:x.reasons.map(r=>r.key),serious:x.reasons.some(r=>r.serious)}})),
-          quality:Object.fromEntries(K.quality(M,f).map(c=>[c.key,c.ids])), state:K.forecastFor(M,f).state, agree:a&&a.same, headline:K.headline(M,f)}});
+          urgency:K.urgency(M,f), due:K.due(M,f,'2027-02-16'), quality:Object.fromEntries(K.quality(M,f).map(c=>[c.key,c.ids])), state:K.forecastFor(M,f).state, agree:a&&a.same, headline:K.headline(M,f)}});
       }}
       console.log(JSON.stringify(out,(k,v)=>typeof v==='bigint'?String(v):v));"""
     done = subprocess.run([NODE, "-e", code], input=json.dumps({"files": files, "forecast": forecast}, default=float), capture_output=True, text=True, encoding="utf-8")
@@ -143,6 +143,17 @@ def test_every_filter_shows_numbers_that_a_second_calculation_agrees_with(built,
         here = {i: d for i, d in after.items() if d["status"] == "open" and inside(d)}
         assert v["count"]["end"] == len(here)
         assert {x["id"]: (set(x["keys"]), x["serious"]) for x in v["check"]} == {i: f for i, f in flagged.items() if i in here}
+        # Which urgent deals were already urgent a week earlier, by the same rule applied to the earlier file.
+        first_day = date.fromisoformat(app.DATES[0])
+        pressing = lambda d, day: d["status"] == "open" and (d["close"] < day or (not d["step"] and d["category"] in ("Commit", "Best Case")))
+        then = {i for i, d in before.items() if inside(d) and pressing(d, first_day)}
+        now = {i for i, d in here.items() if pressing(d, today)}
+        fresh = {i for i in now if i not in before or not pressing(before[i], first_day)}
+        assert set(v["urgency"]["fresh"]) == fresh and v["urgency"]["now"] == len(now) and v["urgency"]["repeated"] == len(now - fresh)
+        assert v["urgency"]["settled"] == sum(1 for i in then - now if i in here)
+        assert v["urgency"]["closed"] == sum(1 for i in then if i in after and after[i]["status"] != "open")
+        soon = [d for d in here.values() if d["close"] <= date(2027, 2, 16)]
+        assert v["due"]["count"] == len(soon) and abs(Fraction(int(v["due"]["weighted"]), 100) - sum((d["amount"] * d["chance"] for d in soon), Fraction(0))) <= CENT / 2
         urgent = [x["serious"] for x in v["check"]]
         assert urgent == sorted(urgent, reverse=True)
         q = v["quality"]
@@ -216,10 +227,23 @@ def expected_why(before, after, inside):
     lead = next((k for k in leaders if k != "won"), "won")
     deals = lambda k: f"{len(items[k])} deal" + ("" if len(items[k]) == 1 else "s")
     won = same_way.get("won", 0)
+
+    def named(k):
+        """The deal behind a cause, when one deal is at least half of it. Size and probability changes can pull both ways."""
+        if k in ("size", "odds"):
+            return ""
+        side = after if k in ("first", "in", "reopen") else before
+        worth = {str(i): half_up(side[i]["amount"] * side[i]["chance"] * 100) for i in items[k]}
+        top = min(worth, key=lambda i: (-worth[i], i))
+        name = next(side[i].get("name") or i for i in items[k] if str(i) == top)
+        if len(worth) == 1:
+            return f" It was “{name}”."
+        return f" One deal, “{name}”, was {in_words(worth[top])} of that." if 2 * worth[top] >= abs(cents[k]) else ""
+
     if lead == "won" and 2 * won >= abs(change):
         part = "more than the whole fall" if won > abs(change) else "the whole fall" if won == abs(change) else "more than half of the fall"
-        return [f"Winning {deals('won')} took {in_words(won)} out of the pipeline. That is {part}."]
-    out = [f"The largest cause was {CAUSE_WORDS[lead]}: {'+' if change > 0 else MINUS}{in_words(most)} across {deals(lead)}."]
+        return [f"Winning {deals('won')} took {in_words(won)} out of the pipeline. That is {part}." + named("won")]
+    out = [f"The largest cause was {CAUSE_WORDS[lead]}: {'+' if change > 0 else MINUS}{in_words(most)} across {deals(lead)}." + named(lead)]
     if won and 2 * won >= abs(change):
         out.append(f"Winning {deals('won')} took out another {in_words(won)}.")
     return out
@@ -262,21 +286,25 @@ def deal(stage, amount, chance="50%", owner="Ana"):
 @needs_node
 @pytest.mark.parametrize("before, after, why", [
     pytest.param({1: deal("Demo", 200_000)}, {1: deal("Closed Won", 200_000)},
-                 ["Winning 1 deal took AED 100k out of the pipeline. That is the whole fall."], id="only a win"),
+                 ["Winning 1 deal took AED 100k out of the pipeline. That is the whole fall. It was “1”."], id="only a win"),
     pytest.param({1: deal("Demo", 200_000), 2: deal("Demo", 100_000)}, {1: deal("Closed Won", 200_000), 2: deal("Closed Lost", 100_000)},
-                 ["Winning 1 deal took AED 100k out of the pipeline. That is more than half of the fall."], id="win larger than loss"),
+                 ["Winning 1 deal took AED 100k out of the pipeline. That is more than half of the fall. It was “1”."], id="win larger than loss"),
     pytest.param({1: deal("Demo", 100_000), 2: deal("Demo", 2_000_000)}, {1: deal("Closed Won", 100_000), 2: deal("Closed Lost", 2_000_000), 3: deal("Demo", 1_900_000)},
-                 ["The largest cause was deals lost: \u2212AED 1.00M across 1 deal.", "Winning 1 deal took out another AED 50k."], id="new deals hide a larger loss"),
+                 ["The largest cause was deals lost: \u2212AED 1.00M across 1 deal. It was “2”.", "Winning 1 deal took out another AED 50k."], id="new deals hide a larger loss"),
     pytest.param({1: deal("Demo", 100_000), 2: deal("Demo", 100_000)}, {1: deal("Closed Won", 100_000), 2: deal("Closed Lost", 100_000)},
-                 ["The largest cause was deals lost: \u2212AED 50k across 1 deal.", "Winning 1 deal took out another AED 50k."], id="a win never leads a tie"),
+                 ["The largest cause was deals lost: \u2212AED 50k across 1 deal. It was “2”.", "Winning 1 deal took out another AED 50k."], id="a win never leads a tie"),
     pytest.param({1: deal("Demo", 20_000), 2: deal("Demo", 100_000)}, {1: deal("Closed Won", 20_000), 2: deal("Closed Lost", 100_000)},
-                 ["The largest cause was deals lost: \u2212AED 50k across 1 deal."], id="a small win is left to the chart"),
+                 ["The largest cause was deals lost: \u2212AED 50k across 1 deal. It was “2”."], id="a small win is left to the chart"),
     pytest.param({1: deal("Demo", 100_000), 2: deal("Demo", 200_000, "80%")}, {1: deal("Closed Won", 100_000), 2: deal("Demo", 200_000, "50%")},
                  ["The largest cause was changes in CRM probability: \u2212AED 60k across 1 deal."], id="probability cut"),
     pytest.param({1: deal("Demo", 100_000), 2: deal("Demo", 120_000)}, {1: deal("Closed Won", 100_000), 3: deal("Demo", 40_000)},
-                 ["The largest cause was deals no longer in the export: \u2212AED 60k across 1 deal.", "Winning 1 deal took out another AED 50k."], id="missing deal"),
+                 ["The largest cause was deals no longer in the export: \u2212AED 60k across 1 deal. It was “2”.", "Winning 1 deal took out another AED 50k."], id="missing deal"),
     pytest.param({1: deal("Closed Lost", 80_000), 2: deal("Demo", 20_000)}, {1: deal("Demo", 80_000), 2: deal("Closed Won", 20_000)},
-                 ["The largest cause was reopened deals: +AED 40k across 1 deal."], id="a rise"),
+                 ["The largest cause was reopened deals: +AED 40k across 1 deal. It was “1”."], id="a rise"),
+    pytest.param({1: deal("Demo", 100_000), 2: deal("Demo", 60_000), 3: deal("Demo", 40_000)}, {i: deal("Closed Lost", 1) for i in (1, 2, 3)},
+                 ["The largest cause was deals lost: \u2212AED 100k across 3 deals. One deal, “1”, was AED 50k of that."], id="exactly half is named"),
+    pytest.param({1: deal("Demo", 99_000), 2: deal("Demo", 61_000), 3: deal("Demo", 40_000)}, {i: deal("Closed Lost", 1) for i in (1, 2, 3)},
+                 ["The largest cause was deals lost: \u2212AED 100k across 3 deals."], id="less than half is not"),
     pytest.param({1: deal("Demo", 100_000)}, {1: deal("Demo", 100_000)}, [], id="no change"),
     pytest.param({1: deal("Demo", 100_000)}, {1: deal("Closed Won", 100_000), 2: deal("Demo", 5, "")}, [], id="weighted value withheld"),
     pytest.param({}, {}, [], id="no deals"),

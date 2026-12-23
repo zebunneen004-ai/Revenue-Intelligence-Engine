@@ -49,7 +49,8 @@ footer{color:var(--sub);font-size:13px;padding:14px 0 50px}footer a{color:inheri
 <div class="scroll"><table><thead><tr><th>Field</th><th>Earlier file</th><th>Later file</th></tr></thead><tbody id="columns"></tbody></table></div>
 <div class="grid"><label class="field">Currency<select id="currency"></select></label>
 <label class="field" id="orderField">Date format<select id="order"><option value="">Choose…</option><option value="dmy">Day first (28/12/2026)</option><option value="mdy">Month first (12/28/2026)</option></select></label>
-<label class="field" id="scaleField" hidden>A probability of 1 means<select id="scale"><option value="">Choose…</option><option value="fraction">100%</option><option value="percent">1%</option></select></label></div>
+<label class="field" id="scaleField" hidden>A probability of 1 means<select id="scale"><option value="">Choose…</option><option value="fraction">100%</option><option value="percent">1%</option></select></label>
+<label class="field" id="dotsField" hidden>An amount of 50.000 means<select id="dots"><option value="">Choose…</option><option value="thousands">50,000</option><option value="decimal">50</option></select></label></div>
 <div id="stageBox"><h2 style="margin-top:22px">Which stages are closed?</h2><p class="muted">Everything else counts as open.</p><div class="grid" id="stages"></div></div>
 </section>
 <section class="card" id="problems" role="alert" hidden><h2>Fix these first</h2><ul id="errors"></ul></section>
@@ -106,22 +107,23 @@ function setup(){
 function details(){
   const kept=status();
   const values=[...new Set(state.flatMap(s=>C.stages(s.table,s.map.stage)))].sort();
-  const many=values.length>40;
-  $("stages").replaceChildren(...(many?[el("p",{className:"muted",textContent:"More than 40 different values. Check that the stage column is right."})]:values.map(v=>{
-    const pick=el("select",{},new Option("Open","open"),new Option("Won","won"),new Option("Lost","lost"));
-    pick.dataset.stage=v;pick.value=kept[v]||C.guessStatus(v);pick.onchange=()=>show([]);
+  const many=values.length>40, listed=many?C.unsureStages(values):values;
+  $("stages").replaceChildren(...(many?[el("p",{className:"muted",textContent:"More than 40 different values. Check that the stage column is right."})]:[]),...listed.map(v=>{
+    const known=C.guessStatus(v), pick=el("select",{},...(known?[]:[new Option("Choose…","")]),new Option("Open","open"),new Option("Won","won"),new Option("Lost","lost"));
+    pick.dataset.stage=v;pick.value=kept[v]||known||"";pick.onchange=()=>show([]);
     return el("label",{className:"field",textContent:v||"(blank)"},pick);
-  })));
+  }));
   let order=null;
   try{order=C.dateOrder(state.flatMap(s=>C.column(s.table,s.map,"close")||[]));}catch(e){show([e.message]);}
   $("orderField").hidden=order!==null;$("order").value=order||"";
   $("scaleField").hidden=!C.scales(state.map(s=>s.table),state.map(s=>s.map)).includes(null);
+  $("dotsField").hidden=!C.dotted(state.map(s=>s.table),state.map(s=>s.map));
 }
 const status=()=>Object.fromEntries([...document.querySelectorAll("[data-stage]")].map(p=>[p.dataset.stage,p.value]));
 $("go").onclick=()=>{
   if(!$("order").value)return show(["Choose the date format. These close dates could be read either way."]);
   let r;
-  try{r=C.review(state.map(s=>s.table),{maps:state.map(s=>s.map),dates:state.map(s=>s.date.value),currency:$("currency").value,status:status(),order:$("order").value,scale:$("scaleField").hidden?"":$("scale").value});}
+  try{r=C.review(state.map(s=>s.table),{maps:state.map(s=>s.map),dates:state.map(s=>s.date.value),currency:$("currency").value,status:status(),order:$("order").value,scale:$("scaleField").hidden?"":$("scale").value,dots:$("dotsField").hidden?"":$("dots").value});}
   catch(e){return show(["The totals did not reconcile, so no report was produced. "+e.message]);}
   show(r.errors);
   if(!r.data)return;

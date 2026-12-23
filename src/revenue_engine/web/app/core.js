@@ -4,7 +4,7 @@
 const Core = (() => {
   const C = typeof CsvReview !== "undefined" ? CsvReview : require("../csv_review.js");
   const EXTRA = [
-    {key: "name", label: "Deal name", names: ["opportunity name", "deal name", "name"]},
+    {key: "name", label: "Deal name", names: ["opportunity name", "deal name", "deal - title", "name", "topic"]},
     {key: "days", label: "Days in stage", names: ["stage duration", "days in stage", "time in stage"]},
     {key: "activity", label: "Last activity", names: ["last activity", "last activity date", "last contacted"]},
   ];
@@ -80,7 +80,7 @@ const Core = (() => {
     }
     const typical = Object.fromEntries(Object.entries(waits).map(([s, xs]) => [s, xs.sort((a, b) => a - b)[xs.length >> 1]]));
     const present = new Set(input.tables.flatMap((_, i) => Object.keys(input.maps[i]).filter(k => input.maps[i][k])));
-    const model = {currency: input.currency, previous, current, sides: result.sides, facts: read, notes: result.notes, typical, present,
+    const model = {currency: input.currency, previous, current, sides: result.sides, facts: read, notes: result.notes, alerts: result.alerts, typical, present,
       forecast: input.forecast || null, cache: new Map()};
     const names = k => [...new Set(result.sides.flatMap(s => [...s.values()].filter(isOpen).map(d => d[k])))].sort(byText);
     model.markets = present.has("market") ? names("market") : [];
@@ -158,6 +158,21 @@ const Core = (() => {
       .sort((a, b) => b.reasons.some(r => r.serious) - a.reasons.some(r => r.serious) || (b.amount > a.amount ? 1 : b.amount < a.amount ? -1 : 0) || byText(a.id, b.id));
   }
 
+  /* Was an urgent deal already urgent in the earlier export? `high` is the same rule, applied on that day. */
+  const wasUrgent = (model, id) => { const p = model.sides[0].get(id); return isOpen(p) && p.high; };
+  function urgency(model, filter = {}) {
+    const now = toCheck(model, filter).filter(x => x.reasons.some(r => r.serious)), fresh = now.filter(x => !wasUrgent(model, x.id));
+    const ids = new Set(now.map(x => x.id)), gone = [...model.sides[0]].filter(([id, d]) => isOpen(d) && d.high && matches(filter)(d) && !ids.has(id)).map(([id]) => model.sides[1].get(id));
+    const settled = gone.filter(d => isOpen(d) && matches(filter)(d) && !d.high).length;
+    return {now: now.length, fresh: fresh.map(x => x.id), repeated: now.length - fresh.length, settled, closed: gone.filter(d => d && !isOpen(d)).length};
+  }
+
+  /* What the CRM's own probabilities say about deals due by a date. Null when a probability is missing. */
+  function due(model, filter, until) {
+    const deals = openIds(model, filter).map(id => model.sides[1].get(id)).filter(d => d.close <= until);
+    return {count: deals.length, weighted: deals.some(d => d.rate === null) ? null : C.rounded(sum(deals.map(d => 2n * d.amount * BigInt(d.rate))))};
+  }
+
   /* ---- Data quality ---- */
   function quality(model, filter = {}) {
     const ids = openIds(model, filter), now = model.sides[1], read = model.facts[1], at = id => now.get(id), has = k => model.present.has(k);
@@ -206,6 +221,12 @@ const Core = (() => {
       : flip ? "Open pipeline " + verb(o) + ", but its weighted value " + verb(w)
       : o === 0n && w === 0n ? "The pipeline did not change" : "Open pipeline " + verb(o) + " and its weighted value " + verb(w);
     const why = [];
+    /* One deal that is at least half of its cause is worth a name. Size and probability changes can pull both ways, so they are left out. */
+    const single = cause => {
+      if (["size", "rate"].includes(cause.key) || !cause.items.length) return "";
+      const top = cause.items.reduce((a, b) => abs(b.amount) > abs(a.amount) || (abs(b.amount) === abs(a.amount) && b.id < a.id) ? b : a), name = deal(model, top.id).name;
+      return cause.items.length === 1 ? " It was \u201c" + name + "\u201d." : abs(top.amount) * 2n >= abs(cause.amount) ? " One deal, \u201c" + name + "\u201d, was " + cur + short(abs(top.amount)) + " of that." : "";
+    };
     if (w) {
       /* Causes that pushed the same way as the total, largest first. On a tie a win never leads. */
       const together = v.weighted.causes.filter(c => c.amount && c.amount > 0n === w > 0n)
@@ -214,9 +235,9 @@ const Core = (() => {
       const winning = won && "Winning " + plural(won.items.length, "deal") + " took ";
       if (large && main === won) {
         why.push(winning + cur + short(abs(won.amount)) + " out of the pipeline. That is "
-          + (abs(won.amount) > abs(w) ? "more than the whole fall." : abs(won.amount) === abs(w) ? "the whole fall." : "more than half of the fall."));
+          + (abs(won.amount) > abs(w) ? "more than the whole fall." : abs(won.amount) === abs(w) ? "the whole fall." : "more than half of the fall.") + single(won));
       } else if (main) {
-        why.push("The largest cause was " + CAUSE[main.key] + ": " + (main.amount > 0n ? "+" : "\u2212") + cur + short(abs(main.amount)) + " across " + plural(main.items.length, "deal") + ".");
+        why.push("The largest cause was " + CAUSE[main.key] + ": " + (main.amount > 0n ? "+" : "\u2212") + cur + short(abs(main.amount)) + " across " + plural(main.items.length, "deal") + "." + single(main));
         if (large) why.push(winning + "out another " + cur + short(abs(won.amount)) + ".");
       }
     }
@@ -244,7 +265,7 @@ const Core = (() => {
         reasons(model, id).map(r => r.text).join("; ")]; })].map(r => r.map(safe).join(",")).join("\r\n") + "\r\n";
   }
 
-  return {EXTRA, REASONS, CAUSES, open, view, deal, reasons, toCheck, quality, agreement, forecastFor, headline, slowest, guessExtra, facts, worth, csv, openIds, label,
+  return {EXTRA, REASONS, CAUSES, open, view, deal, reasons, toCheck, wasUrgent, urgency, due, quality, agreement, forecastFor, headline, slowest, guessExtra, facts, worth, csv, openIds, label,
     date, short, full, signed, percent, rate, plural, list, daysBetween, abs, sum, isOpen};
 })();
 if (typeof module !== "undefined") module.exports = Core;
