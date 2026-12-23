@@ -1,5 +1,16 @@
 # Data sources, attribution, and release boundaries
 
+## What the MIT licence covers
+
+The [MIT licence](../LICENSE) covers this project's own code, documents and simulated data. It does not cover the material below, which keeps the terms of its source.
+
+| Material | Where | Terms |
+|---|---|---|
+| Results and charts made from Olist data | `results/real_validation/`, `powerbi/olist/`, the Olist page of the Power BI report and its preview, and figures quoted in `docs/` | CC BY-NC-SA 4.0. Not for commercial use |
+| Weekly totals from the Dutch loan log | `results/real_process/`, `results/method_contest/loans.csv` and `loans_summary.json` | 4TU General Terms of Use |
+| Weekly totals from San Francisco permits | `results/permits/` | Public Domain Dedication and License |
+| Archivo typeface | `src/revenue_engine/web/app/archivo.woff2`, and embedded in `docs/index.html` | SIL Open Font License 1.1 |
+
 ## Real Olist Marketing Funnel dataset
 
 Source: **Olist**, *Marketing Funnel by Olist*, https://www.kaggle.com/datasets/olistbr/marketing-funnel-olist. License: **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International** (CC BY-NC-SA 4.0), per original Kaggle dataset listing.

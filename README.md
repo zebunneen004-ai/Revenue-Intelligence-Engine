@@ -193,4 +193,4 @@ The browser tests need Chrome and skip themselves without it. `constraints.txt` 
 
 ## Licence
 
-No open-source licence has been chosen yet, so please ask before reusing the code. The datasets have their own terms, and results derived from Olist follow CC BY-NC-SA 4.0. [Data sources and licences](docs/DATA_SOURCES_AND_LICENSES.md)
+The code, documents and simulated data are under the [MIT licence](LICENSE). It does not cover results and charts made from outside data, or the Archivo typeface. Those keep their own terms. Olist results, for example, are CC BY-NC-SA 4.0, so they cannot be used commercially. [What is covered by what](docs/DATA_SOURCES_AND_LICENSES.md)

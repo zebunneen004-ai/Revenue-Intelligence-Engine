@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "revenue-intelligence-engine"
 version = "0.5.0"
 description = "Explain pipeline changes, forecast 60-day revenue with tested ranges, and warn when the forecast stops working"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "src/revenue_engine/web/app/ARCHIVO-OFL.txt"]
 requires-python = ">=3.11"
 # The app and its three report commands need only NumPy. The studies need the rest.
 dependencies = ["numpy>=1.26,<3"]
