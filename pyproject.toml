@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "revenue-intelligence-engine"
-version = "0.2.0"
-description = "Explain pipeline changes, test revenue forecast ranges and measure when they fail"
+version = "0.3.0"
+description = "Explain pipeline changes, forecast 60-day revenue with tested ranges, and warn when the forecast stops working"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -24,6 +24,7 @@ dashboard = ["plotly>=5.20,<7"]
 [project.scripts]
 revenue-review = "revenue_engine.pipeline_review:main"
 revenue-ranges = "revenue_engine.forecast_ranges:main"
+revenue-outlook = "revenue_engine.outlook:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

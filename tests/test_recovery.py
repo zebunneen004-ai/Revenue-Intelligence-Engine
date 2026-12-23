@@ -74,3 +74,40 @@ def test_the_slow_clock_delays_only_what_is_still_to_come():
     assert out["amount_history"].effective_at.tolist() == [day(14)]
     same = study.slow_clock(raw, np.ones(20))
     assert same["opportunities"].equals(raw["opportunities"])
+
+
+def test_published_results_match_the_archived_weeks():
+    result = study.evaluate(ROOT / "results/recovery/weekly.csv")
+    assert result == json.loads((ROOT / "results/recovery/summary.json").read_text(encoding="utf-8"))
+    assert all(c["passed"] for c in result["checks"].values()) and len(result["checks"]) == 10
+    text = (ROOT / "docs/recovery.md").read_text(encoding="utf-8")
+    whole = lambda v: f"{100 * v:.0f}%".replace("-", "\u2212")
+    for check in ("right_date", "two_weeks_out", "four_weeks_out", "coverage"):
+        cells = [f"{whole(c['value'])} ({whole(c['interval_95'][0])} to {whole(c['interval_95'][1])})"
+                 for c in (result["checks"][f"{arm}/{check}"] for arm in study.ARMS)]
+        assert "| " + " | ".join(cells) + " | Pass |" in text
+    for arm, name in (("sudden", "Sudden recovery"), ("gradual", "Gradual recovery")):
+        assert "| " + " | ".join([name, *(f"{100 * result[arm]['error'][k]:.1f}%" for k in study.MEASURES)]) + " |" in text
+
+
+def test_permit_illustration():
+    with (ROOT / "results/permits/scenarios.csv").open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f, strict=True))
+    for by in ("value", "permits"):
+        mine = [r for r in rows if r["by"] == by]
+        assert len(mine) == 17
+        assert sum(float(r["low"]) <= float(r["actual"]) <= float(r["high"]) for r in mine) == 15
+
+
+def test_detection_limits():
+    import detection_limits as limits
+    rows = json.loads((ROOT / "results/detection_limits.json").read_text(encoding="utf-8"))
+    text = (ROOT / "docs/detection-limits.md").read_text(encoding="utf-8")
+    for r in rows:
+        cells = [str(r["expected"]), *(f"{100 * r['caught'][s]:.0f}%" for s in ("0.8", "0.6", "0.4", "0.2")), f"{r['false_cautions_per_year']:.2f}"]
+        assert "| " + " | ".join(cells) + " |" in text
+    # Half as deep a slowdown needs four times the deals.
+    assert 1 - limits.noticed_speed(80) == pytest.approx((1 - limits.noticed_speed(20)) / 2)
+    assert 1 - limits.noticed_speed(80, 2.0) == pytest.approx(1 - limits.noticed_speed(20))
+    caught = limits.states(20, 0.6, 1.0, np.random.default_rng(1), runs=2000)[:, 12:].any(1).mean()
+    assert caught > 0.97

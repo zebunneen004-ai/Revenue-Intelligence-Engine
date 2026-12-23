@@ -70,7 +70,7 @@ This fits what we knew. The lender had no sharp slowdown, so live corrections ha
 ## Which should you use?
 
 - **Selling conditions may be changing gradually:** the flow model.
-- **Work has suddenly stopped:** none of these alone. In a [real shutdown](permit-test.md) every method missed badly until the recovery was under way.
+- **Work has suddenly stopped:** none of these alone. In a [real shutdown](permit-test.md) every method missed badly until the recovery was under way. Use [recovery scenarios](recovery.md).
 - **Conditions are steady and you have plenty of history:** simple stage rates or a plain chain may do as well.
 - **You need something to check by hand:** pace.
 

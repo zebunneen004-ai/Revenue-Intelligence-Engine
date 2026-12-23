@@ -1,0 +1,146 @@
+[
+ {
+  "spread": 1.0,
+  "expected": 5,
+  "false_cautions_per_year": 0.14,
+  "noticed_speed": 0.499,
+  "caught": {
+   "0.8": 0.15,
+   "0.6": 0.568,
+   "0.4": 0.965,
+   "0.2": 1.0
+  }
+ },
+ {
+  "spread": 1.0,
+  "expected": 10,
+  "false_cautions_per_year": 0.17,
+  "noticed_speed": 0.646,
+  "caught": {
+   "0.8": 0.328,
+   "0.6": 0.922,
+   "0.4": 1.0,
+   "0.2": 1.0
+  }
+ },
+ {
+  "spread": 1.0,
+  "expected": 20,
+  "false_cautions_per_year": 0.27,
+  "noticed_speed": 0.75,
+  "caught": {
+   "0.8": 0.682,
+   "0.6": 1.0,
+   "0.4": 1.0,
+   "0.2": 1.0
+  }
+ },
+ {
+  "spread": 1.0,
+  "expected": 40,
+  "false_cautions_per_year": 0.24,
+  "noticed_speed": 0.823,
+  "caught": {
+   "0.8": 0.918,
+   "0.6": 1.0,
+   "0.4": 1.0,
+   "0.2": 1.0
+  }
+ },
+ {
+  "spread": 1.0,
+  "expected": 80,
+  "false_cautions_per_year": 0.25,
+  "noticed_speed": 0.875,
+  "caught": {
+   "0.8": 0.998,
+   "0.6": 1.0,
+   "0.4": 1.0,
+   "0.2": 1.0
+  }
+ },
+ {
+  "spread": 1.0,
+  "expected": 160,
+  "false_cautions_per_year": 0.27,
+  "noticed_speed": 0.912,
+  "caught": {
+   "0.8": 1.0,
+   "0.6": 1.0,
+   "0.4": 1.0,
+   "0.2": 1.0
+  }
+ },
+ {
+  "spread": 2.0,
+  "expected": 5,
+  "false_cautions_per_year": 0.0,
+  "noticed_speed": 0.0,
+  "caught": {
+   "0.8": 0.0,
+   "0.6": 0.0,
+   "0.4": 0.0,
+   "0.2": 0.0
+  }
+ },
+ {
+  "spread": 2.0,
+  "expected": 10,
+  "false_cautions_per_year": 0.04,
+  "noticed_speed": 0.292,
+  "caught": {
+   "0.8": 0.028,
+   "0.6": 0.12,
+   "0.4": 0.532,
+   "0.2": 0.989
+  }
+ },
+ {
+  "spread": 2.0,
+  "expected": 20,
+  "false_cautions_per_year": 0.12,
+  "noticed_speed": 0.499,
+  "caught": {
+   "0.8": 0.124,
+   "0.6": 0.579,
+   "0.4": 0.99,
+   "0.2": 1.0
+  }
+ },
+ {
+  "spread": 2.0,
+  "expected": 40,
+  "false_cautions_per_year": 0.15,
+  "noticed_speed": 0.646,
+  "caught": {
+   "0.8": 0.309,
+   "0.6": 0.949,
+   "0.4": 1.0,
+   "0.2": 1.0
+  }
+ },
+ {
+  "spread": 2.0,
+  "expected": 80,
+  "false_cautions_per_year": 0.19,
+  "noticed_speed": 0.75,
+  "caught": {
+   "0.8": 0.63,
+   "0.6": 1.0,
+   "0.4": 1.0,
+   "0.2": 1.0
+  }
+ },
+ {
+  "spread": 2.0,
+  "expected": 160,
+  "false_cautions_per_year": 0.21,
+  "noticed_speed": 0.823,
+  "caught": {
+   "0.8": 0.931,
+   "0.6": 1.0,
+   "0.4": 1.0,
+   "0.2": 1.0
+  }
+ }
+]

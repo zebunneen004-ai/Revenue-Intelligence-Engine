@@ -1,0 +1,111 @@
+{
+  "businesses": 60,
+  "checks": {
+    "sudden/right_date": {
+      "value": -0.4467,
+      "interval_95": [
+        -0.4892,
+        -0.4017
+      ],
+      "passed": true
+    },
+    "sudden/two_weeks_out": {
+      "value": -0.3686,
+      "interval_95": [
+        -0.4037,
+        -0.329
+      ],
+      "passed": true
+    },
+    "sudden/four_weeks_out": {
+      "value": -0.2284,
+      "interval_95": [
+        -0.2605,
+        -0.1901
+      ],
+      "passed": true
+    },
+    "sudden/coverage": {
+      "value": 0.8873,
+      "interval_95": [
+        0.8519,
+        0.9207
+      ],
+      "passed": true
+    },
+    "sudden/width": {
+      "value": 1.4924,
+      "passed": true
+    },
+    "gradual/right_date": {
+      "value": -0.5162,
+      "interval_95": [
+        -0.5563,
+        -0.4743
+      ],
+      "passed": true
+    },
+    "gradual/two_weeks_out": {
+      "value": -0.4647,
+      "interval_95": [
+        -0.5011,
+        -0.4254
+      ],
+      "passed": true
+    },
+    "gradual/four_weeks_out": {
+      "value": -0.3536,
+      "interval_95": [
+        -0.3888,
+        -0.3124
+      ],
+      "passed": true
+    },
+    "gradual/coverage": {
+      "value": 0.9123,
+      "interval_95": [
+        0.8838,
+        0.9393
+      ],
+      "passed": true
+    },
+    "gradual/width": {
+      "value": 1.498,
+      "passed": true
+    }
+  },
+  "sudden": {
+    "weeks": 568,
+    "businesses_cautioned": 60,
+    "error": {
+      "original": 0.4152,
+      "chain_recent": 0.4056,
+      "flow": 0.4519,
+      "right_date": 0.25,
+      "two_weeks_out": 0.2853,
+      "four_weeks_out": 0.3487
+    },
+    "coverage": {
+      "scenarios": 0.8873,
+      "flow": 0.581
+    },
+    "width_against_flow": 1.4924
+  },
+  "gradual": {
+    "weeks": 821,
+    "businesses_cautioned": 60,
+    "error": {
+      "original": 0.5645,
+      "chain_recent": 0.4905,
+      "flow": 0.4892,
+      "right_date": 0.2367,
+      "two_weeks_out": 0.2619,
+      "four_weeks_out": 0.3162
+    },
+    "coverage": {
+      "scenarios": 0.9123,
+      "flow": 0.6139
+    },
+    "width_against_flow": 1.498
+  }
+}

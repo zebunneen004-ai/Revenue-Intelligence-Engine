@@ -1,0 +1,55 @@
+# Run the forecast on your own CRM history
+
+One command reads your CRM's stage history and writes a one-page report. It shows how fast deals are moving, whether the caution is open, and the revenue forecast for the next 60 days.
+
+```bash
+revenue-outlook --demo --output build/outlook
+```
+
+Open `build/outlook/outlook.html`. The example is a simulated business whose deals have just slowed down.
+
+![The outlook report during a slowdown](../screenshots/outlook.png)
+
+## With your own data
+
+You need a CSV with **one row for every stage or amount change**. CRMs usually offer this as a history report, such as Salesforce's Opportunity History. It needs four columns:
+
+| Column | Names it recognises |
+|---|---|
+| Deal ID | Opportunity ID, Deal ID, Record ID, ID |
+| Stage after the change | To Stage, Stage, Deal Stage, New Value |
+| Date of the change | Last Modified, Last Modified Date, Date, Edit Date |
+| Amount at that time | Amount, Deal Amount, Value, To Amount |
+
+```bash
+revenue-outlook --history stage-history.csv \
+  --stages "Discovery,Demo+Trial,Proposal,Negotiation" \
+  --won "Closed Won" --lost "Closed Lost" \
+  --date-order dmy --currency AED --output build/my-outlook
+```
+
+- **`--stages`** lists your open stages in order, at most four. Join extra ones with `+` to treat them as one stage.
+- **`--date-order`** is needed only for dates such as 03/04/2026.
+- **`--columns id="Deal Ref" date="Changed"`** names columns it does not recognise.
+- **`--as-of 2026-11-27`** reports for an earlier Friday, using only what was known then. Without it, the report is for the last Friday the file covers.
+
+## What it needs
+
+- **At least 74 weeks of history.** The first 8 let the pipeline fill, at least 40 define normal, and the last 26 are checked against it.
+- **Enough deals.** With fewer than about 10 moving forward each week, only a severe slowdown shows. [Is your team big enough?](detection-limits.md)
+- **Stages updated when things happen.** If reps update the CRM once a month, that looks like a slowdown.
+
+## What it does with the forecast
+
+- **No caution:** one forecast from the [flow model](method-contest.md), with an 80% range from its own recent misses.
+- **Caution open:** one forecast for each [recovery date](recovery.md). A single number would hide the main question.
+
+## Your data
+
+It runs on your computer and makes no network calls. The report and the JSON file beside it hold totals and stage names, with no deal names or IDs. Follow your employer's rules before using real CRM data.
+
+## Is it the method that was tested?
+
+Yes. A test sends one of the study's businesses through a CSV file and this command's own code. All 60 weekly forecasts, every scenario and the state of the caution match the [published study](recovery.md) to the nearest dirham.
+
+It has been run on simulated data only. If a real export fails, an issue with the column names and a made-up row would help.

@@ -1,6 +1,7 @@
 """After the fact: where the shutdown errors came from. None of this was in the published plan.
 
   python scripts/permit_review.py analyse --permits i98e-djp9.csv --output results/permits/after_the_fact.json
+  python scripts/permit_review.py scenarios --permits i98e-djp9.csv --output results/permits/scenarios.csv
   python scripts/permit_review.py plot
 """
 import argparse
@@ -66,6 +67,40 @@ def analyse(path):
     return out
 
 
+def scenario_rows(path):
+    """Recovery scenarios for full-review permits on every Friday in 2020 with an open caution."""
+    import pandas as pd
+    from revenue_engine.early_warning import CLOSE_AT, OPEN_AT, WINDOW, caution, recent_score, shortfall
+    from revenue_engine.flow_forecast import FORWARD, LOST, weekly_table
+    from revenue_engine.recovery import scenario_range, scenarios, speed_now, usual_miss
+    start, monitor, score, last, until = study.PERIODS["shutdown"]
+    permits, rows = study.load(path, until), []
+    permits = permits[permits.kind.isin(study.REVIEW)]
+    for by in ("value", "permits"):
+        f = study.weekly_flows(permits, start, last, by)
+        first = f["fridays"].get_loc(pd.Timestamp(monitor))
+        # Shutdown forecasts have no matured errors of their own yet, so the usual miss comes from 2019.
+        s2, m2, _, l2, u2 = study.PERIODS["steady"]
+        past = study.load(path, u2)
+        g = study.weekly_flows(past[past.kind.isin(study.REVIEW)], s2, l2, by)
+        k = g["fridays"].get_loc(pd.Timestamp(m2))
+        miss = usual_miss(study.forecasts(g, k)["flow"], g["actual"][k:])
+        table = weekly_table(f["flows"][:first - 1].sum(0))
+        moved, expected, variance = study.progress(f, first)
+        lost = f["flows"][..., LOST].sum((1, 2)), (f["open"] * table[..., LOST]).sum((1, 2))
+        z = [shortfall(*r) for r in zip(moved, expected, variance)]
+        spread = max(1.0, float(np.std(z[:first - 1], ddof=1)))
+        state = caution(recent_score([v / spread for v in z[first - 1:]], WINDOW), OPEN_AT, CLOSE_AT)
+        for t in range(first, len(f["fridays"])):
+            if state[t - first] and f["fridays"][t] >= pd.Timestamp(score):
+                paths = scenarios(table, f["value"][t], speed_now(moved[:t], expected[:t]), speed_now(lost[0][:t], lost[1][:t]))
+                low, high = scenario_range(paths, miss)
+                rows.append(dict(by=by, friday=f["fridays"][t].date().isoformat(), actual=round(f["actual"][t]),
+                                 **{n: round(v, 1) for n, v in zip(("back_0", "back_2", "back_4", "back_6", "not_yet"), paths)},
+                                 low=round(low, 1), high=round(high, 1)))
+    return rows
+
+
 def plot():
     import matplotlib
     matplotlib.use("Agg")
@@ -110,7 +145,7 @@ def plot():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("analyse", "plot"))
+    parser.add_argument("command", choices=("analyse", "scenarios", "plot"))
     parser.add_argument("--permits", type=Path)
     parser.add_argument("--output", type=Path)
     a = parser.parse_args(argv)
@@ -118,7 +153,18 @@ def main(argv=None):
         plot()
         return
     if not a.permits:
-        parser.error("analyse needs --permits")
+        parser.error(f"{a.command} needs --permits")
+    if a.command == "scenarios":
+        rows = scenario_rows(a.permits)
+        for by in ("value", "permits"):
+            mine = [r for r in rows if r["by"] == by]
+            print(by, len(mine), "weeks,", sum(r["low"] <= r["actual"] <= r["high"] for r in mine), "inside the range")
+        if a.output:
+            with a.output.open("w", encoding="utf-8", newline="") as f:
+                writer = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
+                writer.writeheader()
+                writer.writerows(rows)
+        return
     text = json.dumps(analyse(a.permits), indent=2) + "\n"
     print(text)
     if a.output:

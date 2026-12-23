@@ -50,7 +50,7 @@ Error is the total absolute gap between forecast and actual revenue, divided by 
 
 **Discounting.** When deals moved at normal speed but closed 20% cheaper, the method saw nothing and corrected nothing. This was predicted in the protocol. Deal progress carries no information about price, so watch average deal value separately.
 
-**Modest slowdowns.** Fewer than half of medium slowdowns were flagged within 8 weeks. With about 150 open deals, a modest drop looks much like ordinary variation. The pace adjustment still helped, because it does not wait for a flag.
+**Modest slowdowns.** Fewer than half of medium slowdowns were flagged within 8 weeks. With about 150 open deals, a modest drop looks much like ordinary variation. The [detection limits](detection-limits.md) show how team size changes this. The pace adjustment still helped, because it does not wait for a flag.
 
 **Quiet periods.** With no slowdown, the adjustment made the forecast worse in 62% of stable businesses. The changes were small and the total error was level. In seasonal businesses without a slowdown, total error rose slightly, from 23.5% to 24.5%.
 

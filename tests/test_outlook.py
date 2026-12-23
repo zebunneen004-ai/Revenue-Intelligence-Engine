@@ -1,0 +1,170 @@
+"""The outlook command: same forecasts as the published study, and clear answers to untidy files."""
+from datetime import date, timedelta
+import json
+from pathlib import Path
+import re
+import sys
+
+import numpy as np
+import pytest
+
+from revenue_engine import outlook as o
+from revenue_engine.flow_forecast import LOST, WON, flow_model
+from revenue_engine.outlook_html import money, render
+from revenue_engine.recovery import scenarios, speed_now
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+STAGES = o.DEMO_STAGES
+FRIDAY = date(2026, 1, 2)
+
+
+@pytest.fixture(scope="module")
+def demo():
+    events, labels, notes = o.read_history(o.DEMO, STAGES)
+    return events, labels, {**o.outlook(events, labels), "currency": "AED", "simulated": True, "notes": notes}
+
+
+def save(tmp_path, body, head="Opportunity ID,Last Modified,To Stage,Amount"):
+    path = tmp_path / "h.csv"
+    path.write_text(head + "\n" + body, encoding="utf-8")
+    return path
+
+
+def test_the_command_reproduces_the_published_study(tmp_path, monkeypatch):
+    """Send one test business through a CSV and compare every monitored Friday with the study's own code."""
+    import contest_study as contest
+    import make_outlook_demo as maker
+    import recovery_study as study
+    monkeypatch.chdir(ROOT)
+    seed, first = 94003, contest.FIRST_MONITORED
+    raw = study.slow_clock(maker.business(seed), study.weekly_speed(seed, "sudden"))
+    maker.write(maker.history(raw), tmp_path / "h.csv")
+    events, _, _ = o.read_history(tmp_path / "h.csv", STAGES)
+    f = o.weekly(events, date(2023, 6, 2) + timedelta(weeks=contest.WEEKS - 1))
+    skip = len(f["open"]) - contest.WEEKS
+    expected = contest.count_flows(raw)
+    for mine, theirs in (("open", "open"), ("value", "value"), ("flows", "flows"), ("actual", "actual"),
+                         ("won_before", "won_before"), ("won_final", "won_final")):
+        # The study starts counting on its first Friday, so wins in the week before are not in it.
+        assert np.allclose(f[mine][skip + 1:], expected[theirs][1:], atol=0.01), mine
+    f = {k: v[skip:].copy() for k, v in f.items() if k != "start"}
+    f["won_before"][0], f["won_final"][0] = expected["won_before"][0], expected["won_final"][0]
+    quarter = [o.quarter_week(date(2023, 6, 2) + timedelta(weeks=i)) for i in range(contest.WEEKS)]
+    assert quarter == contest.quarter_weeks().tolist()
+    s = o.signal(f, first, quarter)
+    live = flow_model(f["open"], f["value"], f["flows"], f["won_before"], f["won_final"], first, calendar=quarter)
+    archived = [r for r in study.rows_for(seed) if r[1] == "sudden"]
+    for i, row in enumerate(archived):
+        t = first + i
+        speeds = [speed_now(s["seen"][k, :t], s["expected"][k, :t]) for k in (0, 1)]
+        paths = scenarios(s["table"], f["value"][t], *speeds, live[i]["price"])
+        assert int(s["state"][i]) == row[3]
+        assert np.allclose([live[i]["forecast"], *paths], row[9:], atol=0.51)
+
+
+def test_a_small_history_by_hand(monkeypatch):
+    monkeypatch.setattr(o, "WARM_UP", 0)
+    monkeypatch.setattr(o, "HISTORY", 1)
+    monkeypatch.setattr(o, "WATCHED", 1)
+    d = lambda n: FRIDAY + timedelta(days=n)
+    f = o.weekly([("a", d(0), 2, 100.0), ("a", d(9), 3, 120.0), ("a", d(15), WON, 90.0),
+                  ("b", d(3), 3, 50.0), ("b", d(16), LOST, 50.0)], d(21))
+    assert f["open"].sum((1, 2)).tolist() == [1, 2, 2, 0]
+    assert f["open"][1, 2, 1] == 1 and f["open"][2, 3, 0] == 1 and f["open"][2, 3, 1] == 1
+    assert f["flows"][1, 2, 1, 3] == 1 and f["flows"][2, 3, 0, WON] == 1 and f["flows"][2, 3, 1, LOST] == 1
+    assert (f["won_before"][3], f["won_final"][3]) == (120, 90)
+    assert f["actual"].tolist() == [90, 90, 90, 0]
+
+
+def test_later_changes_never_alter_an_earlier_outlook(demo):
+    events, labels, _ = demo
+    friday = date(2026, 8, 14)
+    whole = o.outlook(events, labels, friday)
+    cut = o.outlook([e for e in events if e[1] <= friday], labels, friday)
+    del whole["newest_change"], cut["newest_change"]
+    assert whole == cut
+    assert whole["as_of"] == friday.isoformat()
+
+
+def test_demo_figures_and_report(demo):
+    _, _, data = demo
+    assert data["caution"] and data["caution_since"] == "2026-11-13"
+    amounts = [s["forecast"] for s in data["scenarios"]]
+    assert amounts == sorted(amounts, reverse=True)
+    assert data["scenario_range"]["low"] < amounts[-1] and data["scenario_range"]["high"] > amounts[0]
+    assert sum(s["open"] for s in data["stages"]) == data["open_deals"]
+    page = render(data)
+    assert "Simulated example" in page and "recovery date" in page and "<script" not in page
+    assert not re.search(r"(?:src|href)=", page)
+    assert (ROOT / "examples/v2/outlook.html").read_text(encoding="utf-8") == page
+
+
+def test_calm_report_gives_one_number(demo):
+    events, labels, base = demo
+    page = render({**base, **o.outlook(events, labels, date(2026, 10, 30))})
+    assert "moving at a normal pace" in page and "80% range" in page and "by recovery date" not in page
+
+
+def test_names_cannot_inject_markup(demo):
+    _, _, data = demo
+    stages = [{**data["stages"][0], "name": "<img src=x onerror=alert(1)>"}]
+    page = render({**data, "stages": stages, "currency": "<b>"})
+    assert "<img" not in page and "<b> " not in page
+
+
+def test_untidy_but_usable_files(tmp_path):
+    path = save(tmp_path, "D1;28/12/2025;Demo;AED 1,200,000.00\nD1;30/12/2025;Trial;\nD1;05/01/2026;Closed Won;1,000,000\n"
+                          "D1;05/01/2026;Closed Won;900000\nD1;09/01/2026;Demo;5\n\nTotal\n", "Deal ID;Date;Stage;Amount")
+    events, labels, notes = o.read_history(path, "Demo+Trial,Proposal", order="dmy")
+    assert labels == ["Demo+Trial", "Proposal"]
+    assert events == [("D1", date(2025, 12, 28), 2, 1_200_000.0), ("D1", date(2025, 12, 30), 2, 1_200_000.0),
+                      ("D1", date(2026, 1, 5), WON, 900_000.0)]
+    assert notes == {"rows": 5, "short_rows": 1, "blank_amounts": 1, "changes_after_closing": 1}
+
+
+@pytest.mark.parametrize("body,options,message", [
+    ("D1,03/04/2026,Demo,5", {}, "two ways"),
+    ("D1,31/04/2026,Demo,5", {"order": "dmy"}, "not a real date"),
+    ("D1,soon,Demo,5", {}, "Line 2: Cannot read the date"),
+    ("D1,2026-01-02,Demo,five", {}, "Cannot read the amount"),
+    ("D1,2026-01-02,Legal,5", {}, "Legal"),
+    ("", {}, "No usable rows"),
+])
+def test_problems_are_explained(tmp_path, body, options, message):
+    with pytest.raises(o.InputError, match=message):
+        o.read_history(save(tmp_path, body), "Demo,Proposal", **options)
+
+
+def test_options_are_checked(tmp_path, capsys):
+    with pytest.raises(o.InputError, match="No amount column"):
+        o.read_history(save(tmp_path, "D1,2026-01-02,Demo", "Deal ID,Date,Stage"), "Demo")
+    with pytest.raises(o.InputError, match="1 to 4 open stages"):
+        o.stage_numbers("a,b,c,d,e", "Won", "Lost")
+    with pytest.raises(o.InputError, match="listed twice"):
+        o.stage_numbers("a,b,a", "Won", "Lost")
+    events, labels, _ = o.read_history(save(tmp_path, "D1,2026-01-02,Demo,5\nD1,2026-03-02,Closed Won,5"), "Demo")
+    with pytest.raises(o.InputError, match="at least 74 weeks"):
+        o.outlook(events, labels)
+    with pytest.raises(SystemExit):
+        o.main(["--history", str(tmp_path / "h.csv"), "--output", str(tmp_path / "out")])
+    assert "--stages" in capsys.readouterr().err
+
+
+def test_missing_weeks_are_not_read_as_a_standstill(demo):
+    events, labels, _ = demo
+    with pytest.raises(o.InputError, match="The file ends on 2026-12-04"):
+        o.outlook(events, labels, date(2026, 12, 25))
+
+
+def test_command_writes_both_files(tmp_path, capsys):
+    out = tmp_path / "report"
+    assert o.main(["--demo", "--output", str(out)]) == 0
+    assert "Caution is open" in capsys.readouterr().out
+    assert json.loads((out / "outlook.json").read_text(encoding="utf-8"))["simulated"] is True
+    with pytest.raises(SystemExit):
+        o.main(["--demo", "--output", str(out)])
+
+
+def test_money():
+    assert [money(x) for x in (0, 950, 1500, 999_600, 1_234_000, 2.5e9)] == ["0", "950", "2k", "1.00M", "1.23M", "2.50bn"]

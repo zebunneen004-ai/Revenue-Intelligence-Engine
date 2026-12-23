@@ -1,23 +1,32 @@
 # Documentation
 
-## Start here
+## Use it
 
 - [Review your own CRM exports](browser-tool.md)
+- [Run the forecast on your own CRM history](outlook.md)
 - [How to run a weekly pipeline review](pipeline-review.md)
+- [Is your team big enough for the alarm?](detection-limits.md)
+
+## The evidence
+
 - [How reliable was the 60-day forecast?](forecast-ranges.md)
 - [When a revenue range stops covering outcomes](range-stress-test.md)
 - [Forecasting study and Power BI report](forecasting-study.md)
 - [Catching a failing forecast early](early-warning.md)
-- [Early warning test: pass marks set in advance](early-warning-protocol.md)
 - [Which forecasting method holds up best?](method-contest.md)
-- [What a slowdown does to a 60-day forecast](slowdown-theory.md)
-- [Method contest: plan published in advance](method-contest-protocol.md)
-- [Has this been done before?](related-work.md)
-- [What happened on real data](real-data-test.md)
-- [Real data test: plan published in advance](real-data-protocol.md)
-- [Recovery scenarios: plan published in advance](recovery-protocol.md)
+- [What happened on real loan data](real-data-test.md)
 - [A real shutdown: what the flow model could and could not do](permit-test.md)
-- [Real slowdown test: plan published in advance](permit-protocol.md)
+- [Forecasting through a sudden stop](recovery.md)
+- [The maths: what a slowdown does to a 60-day forecast](slowdown-theory.md)
+- [Has this been done before?](related-work.md)
+
+## Plans published before each test
+
+- [Early warning](early-warning-protocol.md)
+- [Loan data](real-data-protocol.md)
+- [Method contest](method-contest-protocol.md)
+- [Real shutdown](permit-protocol.md)
+- [Recovery scenarios](recovery-protocol.md)
 
 ## Reference
 

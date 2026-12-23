@@ -18,7 +18,8 @@ jobs:
       - run: python -m pip install -c constraints.txt -e '.[test,dashboard]'
       - run: pytest -q
       - run: python scripts/audit_release.py
-      - name: Build both offline reports
+      - name: Build the offline reports
         run: |
           revenue-review --demo --output build/review
           revenue-ranges --output build/ranges
+          revenue-outlook --demo --output build/outlook

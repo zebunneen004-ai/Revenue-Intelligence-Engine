@@ -6,7 +6,7 @@
 
 A Python toolkit for sales operations. It explains week-to-week pipeline changes deal by deal, puts tested ranges around a 60-day revenue forecast, and warns when that forecast is going wrong before the results arrive.
 
-[**Try it on your own CRM exports**](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/docs/index.html) · [Example review](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/pipeline-review.html) · [Forecast replay](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/forecast-ranges.html)
+[**Try it on your own CRM exports**](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/docs/index.html) · [Example review](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/pipeline-review.html) · [Example outlook](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/outlook.html) · [Forecast replay](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/forecast-ranges.html)
 
 Each is one HTML file. Right-click a link, choose **Save link as**, then open the saved file in a browser. The first one compares two CSV exports without uploading them anywhere, and has sample files built in. [What it accepts](docs/browser-tool.md)
 
@@ -46,11 +46,11 @@ The **flow model** steps the pipeline forward stage by stage, then corrects it w
 
 The [plan was published before the test](docs/method-contest-protocol.md), and every pass mark was met. The ideas behind it are [established](docs/related-work.md), mostly in insurance. What is offered here is the combination and the evidence. [Results, scenario by scenario](docs/method-contest.md) · [The maths: why a slowdown compounds, and when it does not](docs/slowdown-theory.md)
 
-A simpler alarm based on deal pace flagged 83% of large slowdowns within 8 weeks, with 0.4 false alarms per year in stable businesses. It missed most modest slowdowns that early. [How the alarm works](docs/early-warning.md)
+A simpler alarm based on deal pace flagged 83% of large slowdowns within 8 weeks, with 0.4 false alarms per year in stable businesses. It missed most modest slowdowns that early. [How the alarm works](docs/early-warning.md) · [Is your team big enough for it?](docs/detection-limits.md)
 
 ## 4. Does any of this hold on real data?
 
-The alarm did. The corrected forecast has not proved itself.
+The alarm did, in one real shutdown. The corrected forecast has not proved itself.
 
 **A real shutdown.** San Francisco's building department closed on 17 March 2020. On its permit records, with the [plan published first](docs/permit-protocol.md):
 
@@ -59,11 +59,24 @@ The alarm did. The corrected forecast has not proved itself.
 
 ![Weekly permit activity, and 60-day forecasts against what happened](screenshots/permit-shutdown.png)
 
-The model could see how fast work was moving, but not when the offices would reopen. After a sudden stop, a few forecasts with stated reopening dates would be more honest than one corrected number. [Full results and what went wrong](docs/permit-test.md)
+The model could see how fast work was moving, but not when the offices would reopen. [Full results and what went wrong](docs/permit-test.md)
 
 **Steady conditions.** On 27 weeks of real loan applications to a Dutch lender, the simple stage-rate forecast was off by 5.1% on average. The flow model did better for all loans together, at 3.9%, but the difference could be chance, and for home improvement loans it did clearly worse. [Loan results](docs/real-data-test.md) · [All methods on the loans](docs/method-contest.md#real-loan-data)
 
-## 5. Does a more complex model help?
+## 5. So what should you do after a sudden stop?
+
+Stop asking for one number. No forecast can read the recovery date from past data, but a sales leader often has a view on it. So when the alarm opens, the report gives a forecast for each date.
+
+![The outlook report during a simulated slowdown](screenshots/outlook.png)
+
+This idea came from the failure above, so it needed a new test, again with the [plan published first](docs/recovery-protocol.md). On 60 unseen simulated shutdowns:
+
+- The right date cut the flow model's error by 45% to 52%. **A date two weeks wrong still cut it by 37% to 46%.**
+- The full range held **89% to 91% of outcomes**. The flow model's own 80% range held about 60%.
+
+All ten pass marks were met. A blind test on a second real shock is still to come. [Results](docs/recovery.md) · [Run it on your own CRM history](docs/outlook.md)
+
+## 6. Does a more complex model help?
 
 There was no consistent winner. Simple historical stage rates had the lowest error in the main 20,000-deal simulation. A richer logistic model beat them in 13 of 20 separate simulations, but the interval for the difference included zero. [Six methods, calibration checks and a six-page Power BI report](docs/forecasting-study.md)
 
@@ -77,11 +90,12 @@ cd Revenue-Intelligence-Engine
 python -m pip install -e .
 revenue-review --demo --output build/review
 revenue-ranges --output build/ranges
+revenue-outlook --demo --output build/outlook
 ```
 
-Then open `build/review/review.html` and `build/ranges/forecast-ranges.html`. Use a new output folder each time.
+Then open the HTML file in each folder. Use a new output folder each time.
 
-These two reports need only the Python standard library and make no network calls. On a machine where you cannot install packages, set `PYTHONPATH=src` and run `python -m revenue_engine.pipeline_review` with the same options.
+No report makes network calls. The first two need only the Python standard library. On a machine where you cannot install packages, set `PYTHONPATH=src` and run `python -m revenue_engine.pipeline_review` with the same options.
 
 To run the checks:
 
@@ -97,15 +111,15 @@ python scripts/audit_release.py
 - **The simulated slowdowns are tidy.** They start once and stay, and movement and revenue fall together. The [real shutdown](docs/permit-test.md) was deeper, partly reversed within months, and the flow model struggled with it.
 - **The simulator is simplified.** Segment, industry and deal size have little effect on who wins, which limits what a richer model can learn.
 - **No real B2B sales data has been tested.** The real datasets cover building permits, loan applications and [lead conversion](results/real_validation/olist_real_data_findings.md).
-- **The browser tool has only been tested on fictional exports.**
+- **The browser tool and the outlook command have only been run on fictional or simulated exports.**
 
 ## Next
 
-1. **Recovery scenarios:** when the alarm opens, show the forecast under several stated recovery dates. Test it on a shock not used here.
-2. **Detection limits:** work out how many deals a team needs before a slowdown can be told apart from chance.
-3. **The flow model in the browser tool:** upload several months of exports and see the corrected forecast.
-4. **Written briefing:** let an AI model draft the weekly summary, and have code reject any number that is not in the ledger.
-5. **Feedback from sales operations teams** on the browser tool.
+The planned work is finished. Three things would add the most, and all of them need other people's data or time:
+
+1. **A sales team's own history**, with a known slowdown in it.
+2. **A second real shock**, to test the recovery scenarios blind.
+3. **Feedback from sales operations teams** on the browser tool and the outlook report.
 
 ## Find your way around
 
