@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Compare two CRM exports and see which deals moved your pipeline. Runs entirely in your browser.">
+<title>Why did the pipeline move? · Revenue Intelligence</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{--ink:#18222d;--sub:#526170;--line:#dce1e6;--red:#b62339;--green:#006c5a}
+body{margin:0;background:#f4f6f8;color:var(--ink);font:15px/1.5 "Segoe UI",Arial,sans-serif}
+header{background:var(--ink);color:white;padding:15px 0}
+.wrap{width:min(980px,92%);margin:auto}.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.between{justify-content:space-between}
+.brand{font-size:18px;font-weight:700;letter-spacing:-.4px}
+header a{color:#e0e6ec}
+h1{font-size:clamp(28px,4.4vw,42px);line-height:1.12;letter-spacing:-1.4px;margin:44px 0 12px}
+h2{font-size:19px;letter-spacing:-.4px;margin:0}p{margin:0}.lead{font-size:17px;color:var(--sub);max-width:62ch}
+.safe{border-left:3px solid var(--green);padding-left:12px;margin:20px 0 26px;max-width:70ch}
+.card{border:1px solid var(--line);background:white;border-radius:12px;padding:20px;margin-bottom:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.drop{border:2px dashed #a5b1ba;border-radius:10px;padding:22px 16px;text-align:center;display:block;cursor:pointer;margin:12px 0;overflow-wrap:anywhere}
+.drop:hover,.drop.over{border-color:var(--green);background:#eef6f4}.drop.done{border-style:solid;border-color:var(--green)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}.drop:focus-within{outline:3px solid #1366b2;outline-offset:2px}
+.drop strong{display:block}small,.muted{color:var(--sub);font-size:13px}
+label.field{display:block;font-weight:600;font-size:13px}
+button,select,input[type=date]{font:inherit;color:inherit;border:1px solid #bcc6cf;border-radius:7px;padding:9px 12px;background:white;max-width:100%}
+label.field select,label.field input{display:block;width:100%;margin-top:4px;font-weight:400}
+button{cursor:pointer;font-weight:600}button:hover{background:#e9eef3}
+.primary{background:var(--green);border-color:var(--green);color:white;padding:11px 20px}.primary:hover{background:#00584a}
+.link{border:0;background:none;padding:0;color:var(--green);text-decoration:underline}
+:focus-visible{outline:3px solid #1366b2;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}td select{width:100%}
+.scroll{overflow-x:auto}
+#problems{border-color:var(--red)}#problems h2{color:var(--red)}ul{margin:8px 0 0;padding-left:20px}
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;background:#f4f6f8}
+#stage .bar{background:white;border-bottom:1px solid var(--line);padding:9px 3%}
+iframe{flex:1;border:0;width:100%}
+footer{color:var(--sub);font-size:13px;padding:14px 0 50px}footer a{color:inherit}
+@media(max-width:680px){.two{grid-template-columns:1fr}h1{margin-top:28px}}
+</style></head><body>
+<header><div class="wrap row between"><span class="brand">Revenue Intelligence</span><a href="https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine">Source and method</a></div></header>
+<main class="wrap" id="setup">
+<h1>Why did the pipeline move?</h1>
+<p class="lead">Add two exports of the same CRM report, an earlier one and a later one. See which deals moved your weighted pipeline, and what to check before the next call.</p>
+<p class="safe"><strong>Your files stay in this browser tab.</strong> This page has no upload feature, and its security policy blocks requests to other servers. It also works offline once saved.</p>
+<div class="two" id="files"></div>
+<p class="row" style="margin-bottom:20px"><button id="sample">Try it with sample exports</button><small>Fictional deals from a Gulf sales team, with the untidy formatting real reports have.</small></p>
+<section class="card" id="mapping" hidden><h2>Check the columns</h2><p class="muted">Matched by name. Change any that are wrong.</p>
+<div class="scroll"><table><thead><tr><th>Field</th><th>Earlier file</th><th>Later file</th></tr></thead><tbody id="columns"></tbody></table></div>
+<div class="grid"><label class="field">Currency<select id="currency"></select></label>
+<label class="field" id="orderField">Date format<select id="order"><option value="">Choose…</option><option value="dmy">Day first (28/12/2026)</option><option value="mdy">Month first (12/28/2026)</option></select></label></div>
+<div id="stageBox"><h2 style="margin-top:22px">Which stages are closed?</h2><p class="muted">Everything else counts as open.</p><div class="grid" id="stages"></div></div>
+</section>
+<section class="card" id="problems" role="alert" hidden><h2>Fix these first</h2><ul id="errors"></ul></section>
+<p class="row"><button class="primary" id="go" hidden>Build the review</button></p>
+</main>
+<footer class="wrap" id="foot">Your CRM's probabilities are used as recorded. This explains what changed. It does not predict revenue.</footer>
+<div id="stage" hidden><div class="bar row between"><button id="back">← Change files</button><div class="row"><small id="saved" aria-live="polite">Saved reports contain your deal data.</small><button id="save">Save report</button></div></div><iframe id="report" title="Pipeline review"></iframe></div>
+<script type="application/json" id="assets">__ASSETS__</script>
+<script>
+__ENGINE__
+"use strict";
+const $=id=>document.getElementById(id), C=CsvReview, assets=JSON.parse($("assets").textContent);
+const sides=["Earlier","Later"], state=[{},{}];
+let html="", stamp="";
+const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;};
+sides.forEach((name,i)=>{
+  const input=el("input",{type:"file",accept:".csv,.txt,.tsv,text/csv"}), title=el("strong",{textContent:"Choose a CSV file"}), info=el("small",{textContent:"or drop it here"});
+  const drop=el("label",{className:"drop"},input,title,info), date=el("input",{type:"date"});
+  Object.assign(state[i],{title,info,drop,date});
+  input.onchange=()=>{if(input.files[0])load(i,input.files[0]);input.value="";};
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add("over");};
+  drop.ondragleave=()=>drop.classList.remove("over");
+  drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");if(e.dataTransfer.files[0])load(i,e.dataTransfer.files[0]);};
+  date.onchange=()=>show([]);
+  $("files").append(el("section",{className:"card"},el("h2",{textContent:name+" export"}),drop,el("label",{className:"field",textContent:"Date this was exported"},date)));
+});
+C.CURRENCIES.forEach(c=>$("currency").add(new Option(c,c)));
+const show=errors=>{$("problems").hidden=!errors.length;$("errors").replaceChildren(...errors.map(e=>el("li",{textContent:e})));if(errors.length)$("problems").scrollIntoView({block:"nearest"});};
+async function load(i,file){
+  try{accept(i,file.name,C.parse(C.decode(await file.arrayBuffer())));}
+  catch(e){state[i].table=null;state[i].drop.classList.remove("done");state[i].title.textContent="Choose a CSV file";state[i].info.textContent="or drop it here";setup();show([file.name+": "+(e instanceof C.InputError?e.message:"This file could not be read.")]);}
+}
+function accept(i,name,table){
+  const s=state[i];s.table=table;s.map=C.guess(table.headers);
+  s.title.textContent=name;s.info.textContent=table.rows.length.toLocaleString("en-US")+" rows. Click to replace.";s.drop.classList.add("done");
+  const d=/(20\d\d)[-_.]?(\d\d)[-_.]?(\d\d)/.exec(name);
+  if(d&&C.isoDate(d.slice(1).join("-")))s.date.value=d.slice(1).join("-");
+  show([]);setup();
+}
+function setup(){
+  const ready=state.every(s=>s.table);
+  $("mapping").hidden=$("go").hidden=!ready;
+  if(!ready)return;
+  $("columns").replaceChildren(...C.FIELDS.map(f=>el("tr",{},el("th",{textContent:f.label+(f.required?"":" (optional)"),scope:"row"}),...state.map((s,i)=>{
+    const pick=el("select",{ariaLabel:f.label+", "+sides[i].toLowerCase()+" file"},new Option("Not in this file",""),...s.table.headers.filter(Boolean).map(h=>new Option(h,h)));
+    pick.value=s.map[f.key]||"";
+    pick.onchange=()=>{s.map[f.key]=pick.value;show([]);details();};
+    return el("td",{},pick);
+  }))));
+  const seen=state.flatMap(s=>C.column(s.table,s.map,"currency")||[]).map(v=>v.trim().toUpperCase()).find(v=>C.CURRENCIES.includes(v));
+  if(seen)$("currency").value=seen;
+  details();
+}
+function details(){
+  const kept=status();
+  const values=[...new Set(state.flatMap(s=>C.stages(s.table,s.map.stage)))].sort();
+  const many=values.length>40;
+  $("stages").replaceChildren(...(many?[el("p",{className:"muted",textContent:"More than 40 different values. Check that the stage column is right."})]:values.map(v=>{
+    const pick=el("select",{},new Option("Open","open"),new Option("Won","won"),new Option("Lost","lost"));
+    pick.dataset.stage=v;pick.value=kept[v]||C.guessStatus(v);pick.onchange=()=>show([]);
+    return el("label",{className:"field",textContent:v||"(blank)"},pick);
+  })));
+  let order=null;
+  try{order=C.dateOrder(state.flatMap(s=>C.column(s.table,s.map,"close")||[]));}catch(e){show([e.message]);}
+  $("orderField").hidden=order!==null;$("order").value=order||"";
+}
+const status=()=>Object.fromEntries([...document.querySelectorAll("[data-stage]")].map(p=>[p.dataset.stage,p.value]));
+$("go").onclick=()=>{
+  if(!$("order").value)return show(["Choose the date format. These close dates could be read either way."]);
+  let r;
+  try{r=C.review(state.map(s=>s.table),{maps:state.map(s=>s.map),dates:state.map(s=>s.date.value),currency:$("currency").value,status:status(),order:$("order").value});}
+  catch(e){return show(["The totals did not reconcile, so no report was produced. "+e.message]);}
+  show(r.errors);
+  if(!r.data)return;
+  const payload=JSON.stringify(r.data).replace(/</g,"\\u003c");
+  html=assets.report.split("__PAYLOAD__").join(payload);stamp=r.data.previous+"-to-"+r.data.current;
+  $("report").srcdoc=html;$("setup").hidden=$("foot").hidden=true;$("stage").hidden=false;$("back").focus();
+};
+$("back").onclick=()=>{$("stage").hidden=true;$("setup").hidden=$("foot").hidden=false;$("report").srcdoc="";$("go").focus();};
+$("save").onclick=()=>{
+  const url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+  el("a",{href:url,download:"pipeline-review-"+stamp+".html"}).click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$("sample").onclick=()=>{assets.samples.forEach((s,i)=>accept(i,s.name,C.parse(s.text)));$("mapping").scrollIntoView({behavior:"smooth"});};
+</script></body></html>

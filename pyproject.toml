@@ -28,5 +28,8 @@ revenue-ranges = "revenue_engine.forecast_ranges:main"
 [tool.setuptools]
 package-dir = {"" = "src"}
 
+[tool.setuptools.package-data]
+revenue_engine = ["web/*"]
+
 [tool.setuptools.packages.find]
 where = ["src"]

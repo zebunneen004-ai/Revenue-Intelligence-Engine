@@ -1,0 +1,316 @@
+"use strict";
+/* Read two CRM exports and rebuild the pipeline review. No dependencies, no network.
+   Money is held in hundredths and probability in millionths of a percent, as BigInt.
+   tests/test_csv_review.py checks every total against the Python implementation. */
+const CsvReview = (() => {
+  const TICKS = 200000000n, HALF = 100000000n;
+  const LABELS = {first: "Newly observed", reopen: "Reopened", in: "Transfers in", size: "Deal size",
+    rate: "CRM probability", won: "Closed won", lost: "Closed lost", out: "Transfers out", missing: "No longer visible"};
+  const CURRENCIES = ["AED", "SAR", "QAR", "USD", "EUR", "GBP", "INR"];
+  const FIELDS = [
+    {key: "id", label: "Deal ID", required: true, names: ["opportunity id", "deal id", "record id", "id", "opportunity name", "deal name"]},
+    {key: "amount", label: "Amount", required: true, names: ["amount", "deal value", "value", "opportunity amount", "total amount", "amount converted"]},
+    {key: "stage", label: "Stage or status", required: true, names: ["stage", "stage name", "stagename", "deal stage", "status"]},
+    {key: "close", label: "Close date", required: true, names: ["close date", "closedate", "expected close date", "expected close"]},
+    {key: "owner", label: "Owner", required: true, names: ["opportunity owner", "deal owner", "owner", "owner name", "owner id", "ownerid", "sales rep"]},
+    {key: "probability", label: "Probability", names: ["probability", "probability (%)", "deal probability", "win probability", "probability %"]},
+    {key: "market", label: "Market or country", names: ["billing country", "billing country/territory", "country", "market", "region", "territory"]},
+    {key: "category", label: "Forecast category", names: ["forecast category", "forecastcategoryname", "forecast category name"]},
+    {key: "next", label: "Next step", names: ["next step", "nextstep", "next activity", "next action"]},
+    {key: "currency", label: "Currency", names: ["currency", "opportunity currency", "deal currency", "amount currency", "currencyisocode"]},
+  ];
+  const abs = n => n < 0n ? -n : n;
+  const rounded = t => t === null ? null : (t >= 0n ? 1n : -1n) * ((abs(t) + HALF) / TICKS);
+  const byText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+  const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+  const listed = ids => ids.slice(0, 5).join(", ") + (ids.length > 5 ? " and " + (ids.length - 5) + " more" : "");
+
+  class InputError extends Error {}
+
+  function decode(bytes) {
+    const b = new Uint8Array(bytes);
+    if (b[0] === 0x50 && b[1] === 0x4b) throw new InputError("This is an Excel workbook. In Excel, choose Save As and pick CSV.");
+    if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder("utf-16le").decode(b);
+    try { return new TextDecoder("utf-8", {fatal: true}).decode(b); }
+    catch { return new TextDecoder("windows-1252").decode(b); }
+  }
+
+  function parse(text) {
+    text = text.replace(/^\ufeff/, "");
+    const first = text.slice(0, (text + "\n").search(/[\r\n]/));
+    const count = c => first.split(c).length;
+    const sep = [",", ";", "\t"].reduce((a, b) => count(b) > count(a) ? b : a);
+    const rows = []; let row = [], cell = "", quoted = false, wasQuoted = false;
+    const endCell = () => { row.push(wasQuoted ? cell : cell.trim()); cell = ""; wasQuoted = false; };
+    const endRow = () => { endCell(); rows.push(row); row = []; };
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c !== '"') cell += c;
+        else if (text[i + 1] === '"') { cell += '"'; i++; }
+        else quoted = false;
+      } else if (c === '"' && !cell.trim()) { cell = ""; quoted = wasQuoted = true; }
+      else if (c === sep) endCell();
+      else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; endRow(); }
+      else cell += c;
+    }
+    if (quoted) throw new InputError("A quoted value is never closed. The file may be cut off.");
+    if (cell || row.length) endRow();
+    const filled = rows.filter(r => r.some(c => c.trim()));
+    if (filled.length < 2) throw new InputError("No data rows found.");
+    const headers = filled[0].map(h => h.trim());
+    const repeat = headers.find((h, i) => h && headers.indexOf(h) !== i);
+    if (repeat) throw new InputError('Two columns are both called "' + repeat + '". Remove or rename one.');
+    const body = filled.slice(1);
+    // Report exports end with lines such as "Confidential Information" in one cell.
+    let footer = 0;
+    while (headers.length > 2 && body.length && body[body.length - 1].filter(c => c.trim()).length < 2) { body.pop(); footer++; }
+    const long = body.findIndex(r => r.length > headers.length && r.slice(headers.length).some(c => c.trim()));
+    if (long >= 0) throw new InputError("Data row " + (long + 1) + " has more values than there are columns.");
+    if (!body.length) throw new InputError("No data rows found.");
+    return {headers, footer, rows: body.map(r => headers.map((_, i) => r[i] ?? ""))};
+  }
+
+  const clean = s => s.toLowerCase().replace(/[_\s]+/g, " ").trim();
+  function guess(headers) {
+    const out = {}, used = new Set();
+    for (const f of FIELDS) {
+      const hit = f.names.map(n => headers.findIndex((h, i) => !used.has(i) && clean(h) === n)).find(i => i >= 0);
+      if (hit !== undefined) { out[f.key] = headers[hit]; used.add(hit); }
+    }
+    return out;
+  }
+
+  const guessStatus = v => /\bwon\b/i.test(v) ? "won" : /\b(lost|disqualified|cancell?ed|abandoned)\b/i.test(v) ? "lost" : "open";
+  const stages = (table, column) => {
+    const i = table.headers.indexOf(column);
+    return i < 0 ? [] : [...new Set(table.rows.map(r => r[i].trim()))].sort(byText);
+  };
+
+  function money(raw) {
+    const s = raw.replace(/[\s\u00a0]/g, "").replace(/^(?:[A-Za-z]{3}|[$€£₹])|(?:[A-Za-z]{3}|[$€£₹])$/g, "");
+    if (!s) return null;
+    const m = /^(\d{1,3}(?:,\d{3})+|\d{1,13})(?:\.(\d+))?$/.exec(s);
+    if (!m) return undefined;
+    const digits = (m[2] || "").padEnd(3, "0");
+    return BigInt(m[1].replace(/,/g, "")) * 100n + BigInt(digits.slice(0, 2)) + (digits[2] >= "5" ? 1n : 0n);
+  }
+
+  function percent(raw, fraction) {
+    const s = raw.trim().replace(/\s*%$/, "");
+    if (!s) return null;
+    const m = /^(\d{1,3})(?:\.(\d+))?$/.exec(s);
+    if (!m) return undefined;
+    const places = fraction ? 8 : 6, digits = (m[2] || "").padEnd(places + 1, "0");
+    const v = BigInt(m[1] + digits.slice(0, places)) + (digits[places] >= "5" ? 1n : 0n);
+    return v <= 100000000n ? Number(v) : undefined;
+  }
+
+  const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+  function isoDate(raw, order) {
+    const s = raw.trim(); let y, m, d, p;
+    if ((p = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ].*)?$/.exec(s))) [, y, m, d] = p.map(Number);
+    else if ((p = /^(\d{1,2})[-/ ]([A-Za-z]{3})[a-z]*[-/ ,]+(\d{4})$/.exec(s))) { d = +p[1]; m = MONTHS.indexOf(p[2].toLowerCase()) + 1; y = +p[3]; }
+    else if ((p = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:[ ,].*)?$/.exec(s))) { [d, m] = order === "mdy" ? [+p[2], +p[1]] : [+p[1], +p[2]]; y = +p[3]; }
+    else return undefined;
+    const t = new Date(Date.UTC(y, m - 1, d));
+    if (t.getUTCFullYear() !== y || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return undefined;
+    return t.toISOString().slice(0, 10);
+  }
+
+  /* Day-first or month-first? Returns null when the dates alone cannot settle it. */
+  function dateOrder(values) {
+    let day = false, month = false, numeric = false;
+    for (const v of values) {
+      const p = /^(\d{1,2})[-/.](\d{1,2})[-/.]\d{4}/.exec(v.trim());
+      if (!p) continue;
+      numeric = true;
+      if (+p[1] > 12) day = true;
+      if (+p[2] > 12) month = true;
+    }
+    if (day && month) throw new InputError("Close dates mix day-first and month-first formats.");
+    return !numeric || day ? "dmy" : month ? "mdy" : null;
+  }
+
+  function column(table, map, key) {
+    const i = map[key] ? table.headers.indexOf(map[key]) : -1;
+    return i < 0 ? null : table.rows.map(r => r[i]);
+  }
+
+  /* One export to deals. Nothing is dropped or repaired without a note. */
+  function normalise(table, map, options, asOf) {
+    const errors = [], notes = [], col = {};
+    for (const f of FIELDS) {
+      col[f.key] = column(table, map, f.key);
+      if (f.required && !col[f.key]) errors.push("Choose a column for " + f.label + ".");
+    }
+    if (errors.length) return {errors, notes, deals: new Map()};
+    if (table.footer) notes.push("Ignored " + plural(table.footer, "footer line") + " at the end of the file.");
+    const problem = {}, add = (k, id) => (problem[k] ||= []).push(id);
+    const deals = new Map(), raw = new Map(), seen = new Set();
+    const day = Date.parse(asOf);
+    table.rows.forEach((cells, i) => {
+      const id = col.id[i].trim(), at = id || "row " + (i + 2);
+      if (!id) return add("noId", at);
+      const same = JSON.stringify(cells);
+      if (deals.has(id)) return add(raw.get(id) === same ? "copy" : "clash", id);
+      const status = options.status[col.stage[i].trim()] ?? guessStatus(col.stage[i]);
+      const open = status === "open";
+      let amount = money(col.amount[i]);
+      if (amount === undefined) { add("amount", at); amount = 0n; }
+      if (amount === null) { if (open) add("blankAmount", at); amount = 0n; }
+      let rate = col.probability ? percent(col.probability[i], options.fraction) : null;
+      if (rate === undefined) { add("probability", at); rate = null; }
+      if (rate === null && open && col.probability) add("blankProbability", at);
+      const close = isoDate(col.close[i], options.order);
+      if (close === undefined) add("close", at);
+      const owner = col.owner[i].trim() || "No owner";
+      const market = col.market ? col.market[i].trim() || "No market" : "Not provided";
+      const category = col.category ? col.category[i].trim() || "Not set" : "Not provided";
+      const next = col.next ? col.next[i].trim() !== "" : null;
+      if (col.currency) seen.add(col.currency[i].trim().toUpperCase());
+      const days = close ? (Date.parse(close) - day) / 864e5 : 0;
+      deals.set(id, {market, owner, status, amount, rate, close, category,
+        due_without_step: open && next === false && days >= 0 && days <= 30, next,
+        high: open && (days < 0 || (next === false && /^(commit|best case)$/i.test(category)))});
+      raw.set(id, same);
+    });
+    seen.delete("");
+    const say = (list, k, text) => { if (problem[k]) list.push(text(plural(problem[k].length, "deal"), listed(problem[k]))); };
+    say(errors, "noId", (_, l) => "Some rows have no deal ID: " + l + ".");
+    say(errors, "clash", (_, l) => "These deals appear more than once with different details: " + l + ". Export one row per deal.");
+    say(errors, "amount", (_, l) => "Cannot read the amount for " + l + ". Use plain numbers such as 120000 or 120,000.50.");
+    say(errors, "probability", (_, l) => "Cannot read the probability for " + l + ". Use 0 to 100.");
+    say(errors, "close", (_, l) => "Cannot read the close date for " + l + ".");
+    if (seen.size > 1) errors.push("The file mixes currencies (" + [...seen].sort().join(", ") + "). Export one currency, or a converted amount.");
+    if (seen.size === 1 && !seen.has(options.currency)) errors.push("The file is in " + [...seen][0] + " but the review is set to " + options.currency + ".");
+    say(notes, "copy", (n, l) => "Ignored identical repeated rows for " + n + ": " + l + ".");
+    say(notes, "blankAmount", (n, l) => n + " open with no amount, counted as zero: " + l + ".");
+    say(notes, "blankProbability", (n, l) => n + " open with no probability: " + l + ". Weighted totals that include them are withheld.");
+    if (!col.probability) notes.push("No probability column, so weighted totals are withheld.");
+    if (!col.next) notes.push("No next step column, so missing next steps are not checked.");
+    if (!col.category) notes.push("No forecast category column, so high priority means overdue only.");
+    return {errors, notes, deals};
+  }
+
+  function scopes(d) {
+    return d && d.status === "open" ? ["portfolio\u0000All markets", "market\u0000" + d.market, "owner\u0000" + d.owner] : [];
+  }
+
+  function boundary(a, b, insideBefore) {
+    if (insideBefore) return !b ? "missing" : b.status === "open" ? "out" : b.status;
+    return !a ? "first" : a.status === "open" ? "in" : "reopen";
+  }
+
+  function summarise(records, key, ids) {
+    const ends = [0, 1].map(() => ({count: 0, open: 0n, covered: 0, ticks: 0n}));
+    const high = {amount: 0n, count: 0}, totals = {}, counts = {}, rows = [];
+    for (const k in LABELS) { totals[k] = 0n; counts[k] = 0; }
+    for (const id of ids) {
+      const pair = records.get(id), inside = pair.map(d => scopes(d).includes(key)), values = [0n, 0n];
+      pair.forEach((d, i) => {
+        if (!inside[i]) return;
+        const e = ends[i];
+        e.count++; e.open += d.amount;
+        if (d.rate === null) { values[i] = null; return; }
+        values[i] = 2n * d.amount * BigInt(d.rate);
+        e.covered++; e.ticks += values[i];
+      });
+      if (inside[1] && pair[1].high) { high.amount += pair[1].amount; high.count++; }
+      let effects = null;
+      if (values[0] !== null && values[1] !== null) {
+        const [a, b] = pair, change = values[1] - values[0];
+        effects = {};
+        if (inside[0] && inside[1]) {
+          const p = BigInt(a.rate), q = BigInt(b.rate);
+          const size = (b.amount - a.amount) * (p + q), rate = (q - p) * (a.amount + b.amount);
+          if (size) effects.size = size;
+          if (rate) effects.rate = rate;
+        } else effects[boundary(a, b, inside[0])] = change;
+        if (Object.values(effects).reduce((s, x) => s + x, 0n) !== change) throw new Error("Deal attribution does not balance");
+        for (const k in effects) { totals[k] += effects[k]; counts[k]++; }
+      }
+      const net = effects && rounded(Object.values(effects).reduce((s, x) => s + x, 0n));
+      rows.push({id, inside, effects: effects && Object.fromEntries(Object.entries(effects).map(([k, x]) => [k, String(rounded(x))])),
+        net: net === null ? null : String(net)});
+    }
+    const [a, b] = ends;
+    for (const e of ends) { if (e.covered !== e.count) e.ticks = null; e.weighted = rounded(e.ticks); }
+    const known = a.ticks !== null && b.ticks !== null;
+    let drivers = null, split = null, delta = null, adjustment = null;
+    if (known) {
+      const sum = Object.values(totals).reduce((s, x) => s + x, 0n);
+      if (a.ticks + sum !== b.ticks) throw new Error("Scope attribution does not balance");
+      const used = Object.keys(LABELS).filter(k => counts[k]);
+      drivers = used.map(k => ({key: k, label: LABELS[k], count: counts[k], amount: String(rounded(totals[k]))}));
+      delta = b.weighted - a.weighted;
+      adjustment = Number(delta - used.reduce((s, k) => s + rounded(totals[k]), 0n));
+      const won = rounded(totals.won), other = rounded(sum - totals.won);
+      split = {won: String(won), other: String(other), rounding: String(delta - won - other)};
+    }
+    const show = e => ({count: e.count, open: String(e.open), covered: e.covered, weighted: e.weighted === null ? null : String(e.weighted)});
+    const [kind, name] = key.split("\u0000");
+    return {ends, view: {kind, name, start: show(a), end: show(b), open_delta: String(b.open - a.open),
+      weighted_delta: delta === null ? null : String(delta), rounding: adjustment, drivers, exit_split: split,
+      high: {amount: String(high.amount), count: high.count}, rows}};
+  }
+
+  /* Same payload that the Python report writer produces. */
+  function build(before, after, meta) {
+    const records = new Map(), groups = new Map([["portfolio\u0000All markets", []]]);
+    for (const id of [...new Set([...before.keys(), ...after.keys()])].sort(byText)) {
+      const pair = [before.get(id) ?? null, after.get(id) ?? null];
+      const keys = new Set([...scopes(pair[0]), ...scopes(pair[1])]);
+      if (!keys.size) continue;
+      records.set(id, pair);
+      for (const k of keys) { if (!groups.has(k)) groups.set(k, []); groups.get(k).push(id); }
+    }
+    const [all, ...rest] = [...groups.keys()];
+    const results = [all, ...rest.sort(byText)].map(k => summarise(records, k, groups.get(k)));
+    for (const i of [0, 1]) for (const kind of ["market", "owner"]) {
+      const parts = results.filter(r => r.view.kind === kind).map(r => r.ends[i]), whole = results[0].ends[i];
+      if (parts.reduce((s, e) => s + e.open, 0n) !== whole.open) throw new Error("Segments do not reconcile");
+    }
+    const plain = Object.create(null);
+    for (const [id, pair] of records) plain[id] = pair.map(d => d && {...d, amount: String(d.amount)});
+    return {version: 1, currency: meta.currency, previous: meta.previous, current: meta.current, ticks_per_minor_unit: Number(TICKS),
+      records: plain, views: results.map(r => r.view), sources: [], source: "csv_export", notes: meta.notes, labels: LABELS};
+  }
+
+  /* Checks that need both files. */
+  function compareFiles(before, after) {
+    const notes = [], open = [...before].filter(([, d]) => d.status === "open").map(([id]) => id);
+    const gone = open.filter(id => !after.has(id)), closed = [...after.values()].some(d => d.status !== "open");
+    if (open.length && gone.length * 2 > open.length) notes.push("More than half of the earlier open deals are missing from the later file. Check that both exports use the same report and filters.");
+    if (gone.length && !closed) notes.push("The later file has no won or lost deals. If your report filters them out, wins will show as no longer visible.");
+    return notes;
+  }
+
+  /* files: [{table}, {table}], options: {maps, dates, currency, status, order} */
+  function review(tables, options) {
+    const errors = [], notes = [], [previous, current] = options.dates;
+    if (!isoDate(previous || "") || !isoDate(current || "")) errors.push("Enter the date each file was exported.");
+    else if (previous >= current) errors.push("The later export must have a later date than the earlier one.");
+    if (!CURRENCIES.includes(options.currency)) errors.push("Choose a supported currency.");
+    const sides = tables.map((t, i) => {
+      const values = column(t, options.maps[i], "probability"), numbers = (values || []).map(v => v.trim()).filter(Boolean);
+      // 0.8 in every row means 80%. A percent sign or any value above 1 settles it the other way.
+      const fraction = numbers.some(v => /^0?\.\d*[1-9]/.test(v)) && numbers.every(v => /^(0|1|0?\.\d+|[01]\.0+)$/.test(v));
+      const side = normalise(t, options.maps[i], {...options, fraction}, options.dates[i]);
+      const name = i ? "Later file: " : "Earlier file: ";
+      errors.push(...side.errors.map(e => name + e));
+      if (fraction) side.notes.unshift("Probabilities look like fractions, so 0.8 is read as 80%.");
+      notes.push(...side.notes.map(n => name + n));
+      return side.deals;
+    });
+    if (options.maps.length === 2) for (const f of FIELDS) {
+      if (!f.required && !!options.maps[0][f.key] !== !!options.maps[1][f.key]) errors.push(f.label + " is matched in only one file. Match it in both or neither.");
+    }
+    if (errors.length) return {errors, notes, data: null};
+    notes.push(...compareFiles(...sides));
+    return {errors, notes, data: build(...sides, {previous, current, currency: options.currency, notes})};
+  }
+
+  return {FIELDS, CURRENCIES, InputError, decode, parse, guess, guessStatus, stages, dateOrder, column, review, build, money, percent, isoDate};
+})();
+if (typeof module !== "undefined") module.exports = CsvReview;

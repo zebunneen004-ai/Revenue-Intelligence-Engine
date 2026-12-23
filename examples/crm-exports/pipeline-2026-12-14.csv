@@ -1,0 +1,30 @@
+Opportunity ID,Opportunity Owner,Billing Country,Stage,Amount,Probability (%),Forecast Category,Close Date,Next Step
+DEAL-001,REP-A,United Arab Emirates,Proposal,"AED 1,000,000.00",35%,Pipeline,15/01/2027,Follow-up agreed
+DEAL-002,REP-B,Saudi Arabia,Proposal,"AED 600,000.00",25%,Pipeline,10/12/2026,Follow-up agreed
+DEAL-003,REP-C,Kuwait,Proposal,"AED 450,000.00",60%,Best Case,15/01/2027,
+DEAL-004,REP-D,Oman,Proposal,"AED 400,000.00",60%,Best Case,28/12/2026,Follow-up agreed
+DEAL-005,REP-A,Qatar,Closed Won,"AED 420,000.00",100%,Closed,12/12/2026,Follow-up agreed
+DEAL-006,REP-B,Bahrain,Closed Lost,"AED 300,000.00",0%,Closed,12/12/2026,Follow-up agreed
+DEAL-008,REP-D,Saudi Arabia,Proposal,"AED 220,000.00",50%,Pipeline,28/12/2026,Follow-up agreed
+DEAL-009,REP-A,Kuwait,Proposal,"AED 1,200,000.00",20%,Pipeline,28/12/2026,
+DEAL-010,REP-B,Oman,Proposal,"AED 350,000.00",30%,Pipeline,28/12/2026,Follow-up agreed
+DEAL-011,REP-D,Qatar,Proposal,"AED 400,000.00",55%,Best Case,28/12/2026,Follow-up agreed
+DEAL-012,REP-D,United Arab Emirates,Proposal,"AED 250,000.00",45%,Pipeline,28/12/2026,Follow-up agreed
+DEAL-013,REP-A,United Arab Emirates,Proposal,"AED 230,000.00",80%,Commit,28/12/2026,Follow-up agreed
+DEAL-014,REP-B,Saudi Arabia,Proposal,"AED 240,000.00",20%,Pipeline,10/12/2026,Follow-up agreed
+DEAL-015,REP-C,Kuwait,Proposal,"AED 250,000.00",30%,Pipeline,28/12/2026,Follow-up agreed
+DEAL-016,REP-D,Oman,Proposal,"AED 260,000.00",40%,Pipeline,28/12/2026,Follow-up agreed
+DEAL-017,REP-A,Qatar,Proposal,"AED 270,000.00",50%,Pipeline,15/01/2027,Follow-up agreed
+DEAL-018,REP-B,Bahrain,Proposal,"AED 280,000.00",60%,Best Case,28/12/2026,Follow-up agreed
+DEAL-019,REP-C,United Arab Emirates,Proposal,"AED 290,000.00",70%,Best Case,28/12/2026,
+DEAL-020,REP-D,Saudi Arabia,Proposal,"AED 300,000.00",80%,Commit,28/12/2026,Follow-up agreed
+DEAL-021,REP-A,Kuwait,Proposal,"AED 310,000.00",20%,Pipeline,28/12/2026,Follow-up agreed
+DEAL-022,REP-B,Oman,Proposal,"AED 320,000.00",30%,Pipeline,28/12/2026,Follow-up agreed
+DEAL-023,REP-C,Qatar,Proposal,"AED 330,000.00",40%,Pipeline,28/12/2026,Follow-up agreed
+DEAL-024,REP-D,Bahrain,Proposal,"AED 340,000.00",50%,Pipeline,28/12/2026,
+DEAL-025,REP-A,United Arab Emirates,Proposal,"AED 350,000.00",60%,Best Case,28/12/2026,Follow-up agreed
+DEAL-026,REP-B,Saudi Arabia,Proposal,"AED 360,000.00",70%,Best Case,28/12/2026,Follow-up agreed
+DEAL-027,REP-C,Kuwait,Proposal,"AED 370,000.00",80%,Commit,28/12/2026,Follow-up agreed
+DEAL-028,REP-D,Oman,Proposal,"AED 380,000.00",20%,Pipeline,28/12/2026,Follow-up agreed
+
+Confidential Information - Do Not Distribute

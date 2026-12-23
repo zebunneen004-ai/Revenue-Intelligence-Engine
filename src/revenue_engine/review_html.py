@@ -120,6 +120,7 @@ details{margin-top:16px}details p{margin-top:10px;max-width:98ch}
 <p>Newly observed may include changes in visibility. Missing deals require investigation. Won and lost remove prior weighted value from open pipeline. Scope transfers enter at closing value or leave at opening value. Market means account billing country. Owner IDs can change.</p>
 <p>High priority means overdue or missing a recorded next step in Commit or Best Case. The separate due list includes all open categories without a next step from today through day 30. These are review flags. A later close date is a change between two observations. Intermediate changes and the causes of movement are unknown. The source may be incomplete.</p>
 <p id="source"></p></details>
+<details id="fileNotes" hidden><summary>Notes about these files</summary><ul id="noteList"></ul></details>
 </main>
 <script type="application/json" id="data">__PAYLOAD__</script>
 <script>
@@ -138,9 +139,13 @@ const share=(a,b)=>BigInt(b)===0n?"Share unavailable":(Number((BigInt(a)*1000n+B
 const direction=x=>x===null?"is unavailable":BigInt(x)>0n?"rose":BigInt(x)<0n?"fell":"held steady";
 const synthetic=["offline_demo","scale_demo"].includes(data.source);
 $("tag").textContent=synthetic?"Synthetic demo   /   Offline":"Synthetic captures   /   Private";
+const exported=data.source==="csv_export";
+if(exported)$("tag").textContent="Your export   /   Private";
 if(data.source==="scale_demo")$("tag").textContent="Synthetic scale test   /   Offline";
-$("source").textContent=synthetic?"Generated example using fictional accounts and owners.":"Operator-confirmed comparable synthetic captures. Keep these files private. No source completeness guarantee.";
-$("dates").textContent="Pipeline review   /   "+data.previous+"   →   "+data.current+" GST   /   "+data.currency;
+$("source").textContent=synthetic?"Generated example using fictional accounts and owners.":exported?"Built in the browser from two CSV exports. This file contains your deal data, so share it with care.":"Operator-confirmed comparable synthetic captures. Keep these files private. No source completeness guarantee.";
+(data.notes||[]).forEach(n=>{const li=document.createElement("li");li.textContent=n;$("noteList").append(li);});
+$("fileNotes").hidden=!data.notes?.length;
+$("dates").textContent="Pipeline review   /   "+data.previous+"   →   "+data.current+(exported?"":" GST")+"   /   "+data.currency;
 data.views.forEach((v,i)=>$("scope").add(new Option((i?v.kind==="market"?"Market · ":"Owner · ":"")+v.name,i)));
 let v,lists;
 function selectList(key){
@@ -230,7 +235,7 @@ function evidence(start=0){
     const [x,y]=data.records[r.id];
     const effects=r.effects===null?"Unavailable":Object.entries(r.effects).map(([k,z])=>data.labels[k]+" "+delta(z)).join("<br>")||"Unchanged";
     const dates=transition(x?.close,y?.close)+(y?"":" (prior)");
-    const next=r.inside[1]?esc(y.category)+" · "+(y.next?"Recorded":"Missing"):"Outside closing scope";
+    const next=r.inside[1]?esc(y.category)+" · "+(y.next===null?"Not provided":y.next?"Recorded":"Missing"):"Outside closing scope";
     return "<tr><td><strong>"+esc(r.id)+"</strong><small>"+transition(x?.owner,y?.owner)+"</small></td><td>"+transition(x?.market,y?.market)+
       "</td><td>"+endpoint(x,r.inside[0])+"</td><td>"+endpoint(y,r.inside[1])+"</td><td>"+effects+"</td><td>"+delta(r.net)+
       "</td><td>"+dates+"<small>"+next+"</small></td></tr>";

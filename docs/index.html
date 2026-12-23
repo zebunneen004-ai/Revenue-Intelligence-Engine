@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Compare two CRM exports and see which deals moved your pipeline. Runs entirely in your browser.">
+<title>Why did the pipeline move? · Revenue Intelligence</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{--ink:#18222d;--sub:#526170;--line:#dce1e6;--red:#b62339;--green:#006c5a}
+body{margin:0;background:#f4f6f8;color:var(--ink);font:15px/1.5 "Segoe UI",Arial,sans-serif}
+header{background:var(--ink);color:white;padding:15px 0}
+.wrap{width:min(980px,92%);margin:auto}.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.between{justify-content:space-between}
+.brand{font-size:18px;font-weight:700;letter-spacing:-.4px}
+header a{color:#e0e6ec}
+h1{font-size:clamp(28px,4.4vw,42px);line-height:1.12;letter-spacing:-1.4px;margin:44px 0 12px}
+h2{font-size:19px;letter-spacing:-.4px;margin:0}p{margin:0}.lead{font-size:17px;color:var(--sub);max-width:62ch}
+.safe{border-left:3px solid var(--green);padding-left:12px;margin:20px 0 26px;max-width:70ch}
+.card{border:1px solid var(--line);background:white;border-radius:12px;padding:20px;margin-bottom:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.drop{border:2px dashed #a5b1ba;border-radius:10px;padding:22px 16px;text-align:center;display:block;cursor:pointer;margin:12px 0;overflow-wrap:anywhere}
+.drop:hover,.drop.over{border-color:var(--green);background:#eef6f4}.drop.done{border-style:solid;border-color:var(--green)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}.drop:focus-within{outline:3px solid #1366b2;outline-offset:2px}
+.drop strong{display:block}small,.muted{color:var(--sub);font-size:13px}
+label.field{display:block;font-weight:600;font-size:13px}
+button,select,input[type=date]{font:inherit;color:inherit;border:1px solid #bcc6cf;border-radius:7px;padding:9px 12px;background:white;max-width:100%}
+label.field select,label.field input{display:block;width:100%;margin-top:4px;font-weight:400}
+button{cursor:pointer;font-weight:600}button:hover{background:#e9eef3}
+.primary{background:var(--green);border-color:var(--green);color:white;padding:11px 20px}.primary:hover{background:#00584a}
+.link{border:0;background:none;padding:0;color:var(--green);text-decoration:underline}
+:focus-visible{outline:3px solid #1366b2;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}td select{width:100%}
+.scroll{overflow-x:auto}
+#problems{border-color:var(--red)}#problems h2{color:var(--red)}ul{margin:8px 0 0;padding-left:20px}
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;background:#f4f6f8}
+#stage .bar{background:white;border-bottom:1px solid var(--line);padding:9px 3%}
+iframe{flex:1;border:0;width:100%}
+footer{color:var(--sub);font-size:13px;padding:14px 0 50px}footer a{color:inherit}
+@media(max-width:680px){.two{grid-template-columns:1fr}h1{margin-top:28px}}
+</style></head><body>
+<header><div class="wrap row between"><span class="brand">Revenue Intelligence</span><a href="https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine">Source and method</a></div></header>
+<main class="wrap" id="setup">
+<h1>Why did the pipeline move?</h1>
+<p class="lead">Add two exports of the same CRM report, an earlier one and a later one. See which deals moved your weighted pipeline, and what to check before the next call.</p>
+<p class="safe"><strong>Your files stay in this browser tab.</strong> This page has no upload feature, and its security policy blocks requests to other servers. It also works offline once saved.</p>
+<div class="two" id="files"></div>
+<p class="row" style="margin-bottom:20px"><button id="sample">Try it with sample exports</button><small>Fictional deals from a Gulf sales team, with the untidy formatting real reports have.</small></p>
+<section class="card" id="mapping" hidden><h2>Check the columns</h2><p class="muted">Matched by name. Change any that are wrong.</p>
+<div class="scroll"><table><thead><tr><th>Field</th><th>Earlier file</th><th>Later file</th></tr></thead><tbody id="columns"></tbody></table></div>
+<div class="grid"><label class="field">Currency<select id="currency"></select></label>
+<label class="field" id="orderField">Date format<select id="order"><option value="">Choose…</option><option value="dmy">Day first (28/12/2026)</option><option value="mdy">Month first (12/28/2026)</option></select></label></div>
+<div id="stageBox"><h2 style="margin-top:22px">Which stages are closed?</h2><p class="muted">Everything else counts as open.</p><div class="grid" id="stages"></div></div>
+</section>
+<section class="card" id="problems" role="alert" hidden><h2>Fix these first</h2><ul id="errors"></ul></section>
+<p class="row"><button class="primary" id="go" hidden>Build the review</button></p>
+</main>
+<footer class="wrap" id="foot">Your CRM's probabilities are used as recorded. This explains what changed. It does not predict revenue.</footer>
+<div id="stage" hidden><div class="bar row between"><button id="back">← Change files</button><div class="row"><small id="saved" aria-live="polite">Saved reports contain your deal data.</small><button id="save">Save report</button></div></div><iframe id="report" title="Pipeline review"></iframe></div>
+<script type="application/json" id="assets">{"report": "\u003c!doctype html>\n\u003chtml lang=\"en\">\u003chead>\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\u003cmeta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n\u003ctitle>Pipeline review · Revenue Intelligence\u003c/title>\n\u003cstyle>\n*{box-sizing:border-box}\n:root{--ink:#18222d;--sub:#526170;--line:#dce1e6;--red:#b62339;--green:#006c5a}\nbody{margin:0;background:#f4f6f8;color:var(--ink);font:14px/1.45 \"Segoe UI\",Arial,sans-serif;font-variant-numeric:tabular-nums}\nmain,nav{width:min(1180px,94%);margin:auto}\nheader{background:var(--ink);color:white}\nnav,.flex,.controls,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}\nnav{padding:15px 0}\n.brand{font-size:18px;font-weight:700;letter-spacing:-.4px}\n.mark{display:flex;align-items:flex-end;margin-right:10px;transform:skew(-12deg);padding-left:3px}\n.mark i{width:7px;background:#ff5264;height:13px}\n.mark i+i{height:20px;margin-left:3px}.mark i:last-child{height:27px}\n.tag,.kicker{font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase}\n.tag{color:#e0e6ec}.kicker{color:var(--red)}\nmain{padding:26px 0 45px}\nh1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,34px);line-height:1.2;letter-spacing:-1.1px;margin-top:5px}\nh2{font-size:19px;letter-spacing:-.5px}p,small,.muted{color:var(--sub)}small{font-size:12px}\nbutton,input,select{color:inherit;font:inherit;border:1px solid #bcc6cf;border-radius:7px;padding:9px 12px;background:white;max-width:100%}\nbutton,select,summary{cursor:pointer;font-weight:600}\nbutton:hover,button[aria-pressed=true]{background:#e9eef3}\n:focus-visible{outline:3px solid #1366b2;outline-offset:1px}\n#scope{min-width:205px;font-size:14px;margin-top:5px;display:block}\n.cards,.panels{display:grid;gap:16px;margin:20px 0 16px;grid-template-columns:repeat(3,minmax(0,1fr))}\n.panels{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);margin:0 0 16px}\narticle,details{border:1px solid var(--line);background:white;border-radius:12px;padding:20px;min-width:0;overflow-wrap:anywhere}\n.cards article{padding:16px 20px}\n.cards p{font-weight:600}.number{font-size:clamp(24px,2.4vw,32px);letter-spacing:-1px;font-weight:700;margin:3px 0}\n.up{color:var(--green)}.down{color:var(--red)}\n.note{font-size:13px;margin:4px 0 12px}\n.driver{width:100%;border:0;display:grid;grid-template-columns:153px 1fr minmax(100px,auto);text-align:left;gap:12px;align-items:center;padding:7px 5px}\n.driver b{text-align:right}.driver small{font-weight:400;margin-left:5px}\n.track{height:21px;display:block;position:relative;background:linear-gradient(90deg,transparent 49.7%,#b9c3cc 49.7%,#b9c3cc 50.3%,transparent 50.3%)}\n.track i{height:13px;position:absolute;top:4px;border-radius:3px;background:#128875;left:50%}\n.track i.neg.win{background:#5b7286}.track i.neg{background:#ce3d50;left:auto;right:50%}\n.sum{border-top:1px solid var(--line);padding:13px 5px 0;margin-top:10px;font-weight:bold;font-size:16px}\n#queue button{display:block;width:100%;text-align:left;padding:12px;margin-top:10px;border-color:var(--line)}\n#queue small{display:block;margin-top:4px;font-weight:400;font-size:13px}\n#queue b{color:var(--red);float:right}\n#queue p{font-size:13px;margin-top:13px}\n#pages[hidden]{display:none}#pages{margin:10px 0}button:disabled{color:var(--sub);cursor:default}#proof{scroll-margin-top:12px}#affected{display:block;font-size:16px;color:var(--ink);margin-top:8px}\n.scroll{overflow:auto;max-height:490px;margin-top:12px}\ntable{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font-size:13px}\ntd,th{padding:10px;border-bottom:1px solid var(--line)}\nth{position:sticky;top:0;background:#eff2f5;color:#425363}td small{display:block}\n#filter,input{font-size:13px}#filter{margin-right:6px}\ndetails{margin-top:16px}details p{margin-top:10px;max-width:98ch}\n#split{font-size:15px;margin-top:10px;color:var(--ink)}#split b{color:#185e58}#scopeLabel{font-size:12px;font-weight:600;color:var(--sub)}\n@media(max-width:860px){\n.kicker{font-size:10px;letter-spacing:.7px}.tag{margin-top:5px}#scopeLabel{margin-top:8px}.cards,.panels{grid-template-columns:1fr}.cards,.panels{gap:9px}.cards article,article{padding:14px}\n.driver{grid-template-columns:minmax(105px,1.5fr) 1fr minmax(72px,auto);font-size:12px;gap:5px;padding:9px 0}\n.driver small{margin:0 0 0 3px}#filter{margin-bottom:6px}.controls,#filter,input,#scopeLabel,#scope{width:100%}\n}\n@media print{body{background:white}.scroll{max-height:none;overflow:visible}table{white-space:normal;font-size:9px}td,th{padding:4px}tr,article:not(#proof){break-inside:avoid}}\n\u003c/style>\u003c/head>\u003cbody>\n\u003cheader>\u003cnav>\u003cdiv class=\"brand\">\u003cspan class=\"mark\" aria-hidden=\"true\">\u003ci>\u003c/i>\u003ci>\u003c/i>\u003ci>\u003c/i>\u003c/span>Revenue Intelligence\u003c/div>\n\u003cspan id=\"tag\" class=\"tag\">\u003c/span>\u003c/nav>\u003c/header>\n\u003cmain>\u003cnoscript>Open this file in a browser with JavaScript enabled.\u003c/noscript>\n\u003cdiv class=\"flex\">\u003cdiv>\u003cdiv class=\"kicker\" id=\"dates\">\u003c/div>\u003ch1 id=\"headline\">\u003c/h1>\u003c/div>\n\u003clabel id=\"scopeLabel\">Review scope\u003cselect id=\"scope\">\u003c/select>\u003c/label>\u003c/div>\n\u003cp id=\"split\" aria-live=\"polite\">\u003c/p>\n\u003csection class=\"cards\" id=\"cards\" aria-live=\"polite\">\u003c/section>\n\u003csection class=\"panels\">\n\u003carticle>\u003cdiv class=\"flex\">\u003ch2>What moved weighted pipeline?\u003c/h2>\u003csmall id=\"check\">\u003c/small>\u003c/div>\n\u003cp class=\"note\">Select a driver to inspect its deals. A deal can contribute to two drivers.\u003c/p>\n\u003cdiv id=\"bridge\">\u003c/div>\u003c/article>\n\u003carticle>\u003ch2>Manager review\u003c/h2>\u003cp class=\"note\">Inspect these lists before the next pipeline call.\u003c/p>\u003cdiv id=\"queue\">\u003c/div>\u003c/article>\n\u003c/section>\n\u003carticle id=\"proof\">\u003cdiv class=\"flex\">\u003ch2 tabindex=\"-1\" id=\"evidence\">Deal evidence\u003c/h2>\u003cdiv class=\"controls\">\n\u003cselect id=\"filter\" aria-label=\"Evidence filter\">\u003c/select>\u003cinput type=\"search\" placeholder=\"Find deal, market or owner\" aria-label=\"Search evidence\" id=\"search\">\u003c/div>\u003c/div>\n\u003cdiv aria-live=\"polite\">\u003cstrong id=\"affected\">\u003c/strong>\u003cp class=\"note\" id=\"matches\">\u003c/p>\u003c/div>\n\u003cdiv id=\"pages\" class=\"flex\" hidden>\n\u003cbutton id=\"prevPage\">← Previous\u003c/button>\u003cspan aria-live=\"polite\" id=\"pageRange\">\u003c/span>\u003cbutton id=\"nextPage\">Next →\u003c/button>\n\u003c/div>\n\u003cdiv class=\"scroll\" role=\"region\" aria-label=\"Opportunity changes\" tabindex=\"0\">\n\u003ctable>\u003cthead>\u003ctr>\u003cth>Deal / owner\u003c/th>\u003cth>Billing country\u003c/th>\u003cth>Opening / CRM %\u003c/th>\u003cth>Closing / CRM %\u003c/th>\u003cth>Weighted effects\u003c/th>\u003cth>Net weighted\u003c/th>\u003cth>Close date / next step\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody id=\"rows\">\u003c/tbody>\u003c/table>\n\u003c/div>\u003c/article>\n\u003cdetails>\u003csummary>How to read the numbers\u003c/summary>\n\u003cp>CRM-weighted value sums open amounts multiplied by recorded probabilities. These probabilities are uncalibrated. The result does not predict booked revenue. A missing probability blocks the affected total and its bridge. Zero is a valid probability.\u003c/p>\n\u003cp>For deals open at both dates in scope, the size effect uses the amount change times the average probability. The probability effect uses the probability change times the average amount. This splits their interaction equally. The ledger retains exact values. Displayed effects round independently to minor units.\u003c/p>\n\u003cp>Newly observed may include changes in visibility. Missing deals require investigation. Won and lost remove prior weighted value from open pipeline. Scope transfers enter at closing value or leave at opening value. Market means account billing country. Owner IDs can change.\u003c/p>\n\u003cp>High priority means overdue or missing a recorded next step in Commit or Best Case. The separate due list includes all open categories without a next step from today through day 30. These are review flags. A later close date is a change between two observations. Intermediate changes and the causes of movement are unknown. The source may be incomplete.\u003c/p>\n\u003cp id=\"source\">\u003c/p>\u003c/details>\n\u003cdetails id=\"fileNotes\" hidden>\u003csummary>Notes about these files\u003c/summary>\u003cul id=\"noteList\">\u003c/ul>\u003c/details>\n\u003c/main>\n\u003cscript type=\"application/json\" id=\"data\">__PAYLOAD__\u003c/script>\n\u003cscript>\n\"use strict\";\nconst $=id=>document.getElementById(id), data=JSON.parse($(\"data\").textContent);\nconst esc=s=>String(s).replace(/&/g,\"&amp;\").replace(/\u003c/g,\"&lt;\").replace(/>/g,\"&gt;\");\nconst abs=n=>n\u003c0n?-n:n;\nfunction cash(x,signed=false){\n  if(x===null)return \"Unavailable\";\n  const n=BigInt(x), m=abs(n), cents=m%100n;\n  return (n\u003c0n?\"−\":signed&&n>0n?\"+\":\"\")+(m/100n).toLocaleString(\"en-US\")+(cents?\".\"+String(cents).padStart(2,\"0\"):\"\");\n}\nconst color=x=>x===null?\"\":BigInt(x)>0n?\"up\":BigInt(x)\u003c0n?\"down\":\"\";\nconst delta=x=>'\u003cb class=\"'+color(x)+'\">'+cash(x,true)+'\u003c/b>';\nconst share=(a,b)=>BigInt(b)===0n?\"Share unavailable\":(Number((BigInt(a)*1000n+BigInt(b)/2n)/BigInt(b))/10).toFixed(1)+\"% of open value\";\nconst direction=x=>x===null?\"is unavailable\":BigInt(x)>0n?\"rose\":BigInt(x)\u003c0n?\"fell\":\"held steady\";\nconst synthetic=[\"offline_demo\",\"scale_demo\"].includes(data.source);\n$(\"tag\").textContent=synthetic?\"Synthetic demo   /   Offline\":\"Synthetic captures   /   Private\";\nconst exported=data.source===\"csv_export\";\nif(exported)$(\"tag\").textContent=\"Your export   /   Private\";\nif(data.source===\"scale_demo\")$(\"tag\").textContent=\"Synthetic scale test   /   Offline\";\n$(\"source\").textContent=synthetic?\"Generated example using fictional accounts and owners.\":exported?\"Built in the browser from two CSV exports. This file contains your deal data, so share it with care.\":\"Operator-confirmed comparable synthetic captures. Keep these files private. No source completeness guarantee.\";\n(data.notes||[]).forEach(n=>{const li=document.createElement(\"li\");li.textContent=n;$(\"noteList\").append(li);});\n$(\"fileNotes\").hidden=!data.notes?.length;\n$(\"dates\").textContent=\"Pipeline review   /   \"+data.previous+\"   →   \"+data.current+(exported?\"\":\" GST\")+\"   /   \"+data.currency;\ndata.views.forEach((v,i)=>$(\"scope\").add(new Option((i?v.kind===\"market\"?\"Market · \":\"Owner · \":\"\")+v.name,i)));\nlet v,lists;\nfunction selectList(key){\n  $(\"filter\").value=key;$(\"search\").value=\"\";evidence();\n  $(\"evidence\").focus({preventScroll:true});$(\"proof\").scrollIntoView();\n}\nfunction draw(){\n  v=data.views[$(\"scope\").value];\n  const a=v.start,b=v.end;\n  $(\"headline\").textContent=\"Open pipeline \"+direction(v.open_delta)+\" · Weighted value \"+direction(v.weighted_delta);\n  const split=v.exit_split;\n  $(\"split\").innerHTML=!split?\"Weighted change unavailable until probability coverage is complete.\":\n    (v.drivers.some(d=>d.key===\"won\")?\n      \"\u003cb>Won deals left open pipeline\u003c/b> &nbsp;\"+data.currency+\" \"+cash(split.won,true)+\n      \" &nbsp; · &nbsp; All other movements &nbsp;\"+data.currency+\" \"+cash(split.other,true)+\n      (BigInt(split.rounding)!==0n?\" · Rounding \"+cash(split.rounding,true):\"\"):\"\");\n  function card(label,amount,line){\n    return '\u003carticle>\u003cp>'+label+'\u003c/p>\u003cdiv class=\"number\">'+cash(amount)+'\u003c/div>'+line+'\u003c/article>';\n  }\n  $(\"cards\").innerHTML=card(\"Open pipeline\",b.open,delta(v.open_delta)+\" · \"+b.count+\" open deal\"+(b.count===1?\"\":\"s\"))+\n    card(\"CRM-weighted pipeline\",b.weighted,delta(v.weighted_delta)+\" · \"+b.covered+\"/\"+b.count+\" probabilities\")+\n    card(\"High-priority open value\",v.high.amount,\"\u003cb>\"+v.high.count+\" deal\"+(v.high.count===1?\"\":\"s\")+\"\u003c/b> · \"+share(v.high.amount,b.open));\n  $(\"check\").textContent=v.drivers?\"✓ Reconciled to both dates\":\"Incomplete coverage\";\n  const scale=(v.drivers||[]).reduce((m,d)=>abs(BigInt(d.amount))>m?abs(BigInt(d.amount)):m,1n);\n  $(\"bridge\").innerHTML=v.drivers===null?\n    \"\u003cp>Weighted change withheld. Probability coverage was \"+a.covered+\"/\"+a.count+\" at opening and \"+b.covered+\"/\"+b.count+\" at closing.\u003c/p>\":\n    v.drivers.map(d=>{\n      const width=Number(abs(BigInt(d.amount))*5000n/scale)/100;\n      const value=d.key===\"won\"?\"\u003cb>\"+cash(d.amount,true)+\"\u003c/b>\":delta(d.amount);\n      return '\u003cbutton class=\"driver\" data-list=\"'+d.key+'\">\u003cspan>'+d.label+' \u003csmall>'+d.count+'\u003c/small>\u003c/span>'+\n        '\u003cspan class=\"track\">\u003ci class=\"'+(d.key===\"won\"?\"neg win\":BigInt(d.amount)\u003c0n?\"neg\":\"\")+'\" style=\"width:'+width+'%\">\u003c/i>\u003c/span>'+value+'\u003c/button>';\n    }).join(\"\")+(v.drivers.length?\"\":\"\u003cp>No weighted movements in this scope.\u003c/p>\")+\n    (v.rounding?'\u003cdiv class=\"flex\">Display rounding '+delta(v.rounding)+'\u003c/div>':\"\")+\n    '\u003cdiv class=\"flex sum\">Net weighted change '+delta(v.weighted_delta)+'\u003c/div>'+\n    '\u003csmall>Opening '+cash(a.weighted)+' &nbsp; → &nbsp; Closing '+cash(b.weighted)+'\u003c/small>';\n  const actions=[\n    [\"high\",\"High priority\",\"Check overdue dates and missing next steps.\",(r,x,y)=>r.inside[1]&&y.high],\n    [\"due\",\"Due without a next step\",\"Due today through day 30 in any category. Review largest first.\",(r,x,y)=>r.inside[1]&&y.due_without_step],\n    [\"push\",\"Close date moved later\",\"Confirm the revised timing with each owner.\",(r,x,y)=>r.inside[1]&&x?.status===\"open\"&&y.close>x.close],\n    [\"absent\",\"No longer visible\",\"Check visibility before inferring a loss.\",(r,x,y)=>!y],\n    [\"gap\",\"Missing probability\",\"Resolve gaps before comparing totals.\",(r,x,y)=>r.effects===null]\n  ];\n  lists=new Map([[\"all\",[\"All deals\",v.rows]]]);\n  $(\"queue\").innerHTML=actions.map(([key,title,desc,test])=>{\n    const rows=v.rows.filter(r=>test(r,...data.records[r.id]));\n    lists.set(key,[title,rows]);\n    if(key===\"gap\"&&!rows.length)return \"\";\n    return '\u003cbutton data-list=\"'+key+'\">\u003cb>'+rows.length+' →\u003c/b>'+title+'\u003csmall>'+desc+'\u003c/small>\u003c/button>';\n  }).join(\"\")+\"\u003cp>Lists may overlap. A won deal leaves the open pipeline. Its prior weighted value does not measure booked revenue.\u003c/p>\";\n  for(const d of v.drivers||[]){\n    if(d.key!==\"missing\")lists.set(d.key,[d.label,v.rows.filter(r=>Object.prototype.hasOwnProperty.call(r.effects,d.key))]);\n  }\n  $(\"filter\").options.length=0;\n  lists.forEach(([label,rows],k)=>$(\"filter\").add(new Option(label+\" (\"+rows.length+\")\",k)));\n  document.querySelectorAll(\"[data-list]\").forEach(btn=>btn.onclick=()=>selectList(btn.dataset.list===\"missing\"?\"absent\":btn.dataset.list));\n  $(\"search\").value=\"\";evidence();\n}\nconst pageSize=50;\nlet offset=0;\nfunction evidence(start=0){\n  const key=$(\"filter\").value, query=$(\"search\").value.toLowerCase().trim();\n  const [label,list]=lists.get(key);\n  const rows=query?list.filter(r=>[r.id,...data.records[r.id].flatMap(d=>d?[d.owner,d.market]:[])].some(s=>s.toLowerCase().includes(query))):list.slice();\n  const score=r=>[\"high\",\"push\",\"due\"].includes(key)?BigInt(data.records[r.id][1].amount):abs(BigInt(r.effects?.[key]??r.net??0));\n  const scores=new Map(rows.map(r=>[r,score(r)]));\n  rows.sort((a,b)=>scores.get(a)>scores.get(b)?-1:scores.get(a)\u003cscores.get(b)?1:0);\n  offset=Math.min(Math.max(0,start),Math.max(0,Math.floor((rows.length-1)/pageSize)*pageSize));\n  $(\"pages\").hidden=rows.length\u003c=pageSize;\n  $(\"prevPage\").disabled=offset===0;\n  $(\"nextPage\").disabled=offset+pageSize>=rows.length;\n  $(\"pageRange\").textContent=(offset+1)+\"–\"+Math.min(offset+pageSize,rows.length)+\" of \"+rows.length;\n  const opened=rows.filter(r=>r.inside[1]);\n  const affected=opened.reduce((total,r)=>total+BigInt(data.records[r.id][1].amount),0n);\n  $(\"affected\").textContent=data.currency+\" \"+cash(affected)+\" open in selection · \"+opened.length+\" open deal\"+(opened.length===1?\"\":\"s\")+\" · \"+share(affected,v.end.open);\n  $(\"matches\").textContent=v.name+\" · \"+label+\" · \"+rows.length+\" of \"+list.length+\" shown · Selection reflects closing scope. Filters leave the totals above unchanged.\";\n  document.querySelectorAll(\"[data-list]\").forEach(btn=>btn.setAttribute(\"aria-pressed\",(btn.dataset.list===\"missing\"?\"absent\":btn.dataset.list)===key));\n  const transition=(x,y)=>x&&y&&x!==y?esc(x)+\" → \"+esc(y):esc(y||x);\n  function endpoint(d,inside){\n    if(!d)return \"Unobserved\";\n    if(!inside)return d.status===\"open\"?\"Outside scope\":\"Closed \"+esc(d.status);\n    return cash(d.amount)+\"\u003csmall>\"+(d.rate===null?\"No probability\":d.rate/1000000+\"%\")+\"\u003c/small>\";\n  }\n  if(!$(\"pages\").hidden){\n    $(\"matches\").textContent=v.name+\" · \"+label+\" · \"+rows.length+\" of \"+list.length+\" match · Selection totals cover all matching pages in closing scope.\";\n  }\n  $(\"rows\").innerHTML=rows.slice(offset,offset+pageSize).map(r=>{\n    const [x,y]=data.records[r.id];\n    const effects=r.effects===null?\"Unavailable\":Object.entries(r.effects).map(([k,z])=>data.labels[k]+\" \"+delta(z)).join(\"\u003cbr>\")||\"Unchanged\";\n    const dates=transition(x?.close,y?.close)+(y?\"\":\" (prior)\");\n    const next=r.inside[1]?esc(y.category)+\" · \"+(y.next===null?\"Not provided\":y.next?\"Recorded\":\"Missing\"):\"Outside closing scope\";\n    return \"\u003ctr>\u003ctd>\u003cstrong>\"+esc(r.id)+\"\u003c/strong>\u003csmall>\"+transition(x?.owner,y?.owner)+\"\u003c/small>\u003c/td>\u003ctd>\"+transition(x?.market,y?.market)+\n      \"\u003c/td>\u003ctd>\"+endpoint(x,r.inside[0])+\"\u003c/td>\u003ctd>\"+endpoint(y,r.inside[1])+\"\u003c/td>\u003ctd>\"+effects+\"\u003c/td>\u003ctd>\"+delta(r.net)+\n      \"\u003c/td>\u003ctd>\"+dates+\"\u003csmall>\"+next+\"\u003c/small>\u003c/td>\u003c/tr>\";\n  }).join(\"\")||'\u003ctr>\u003ctd colspan=\"7\">No matching deals in this scope.\u003c/td>\u003c/tr>';\n  document.querySelector(\".scroll\").scrollTop=0;\n}\n$(\"prevPage\").onclick=()=>evidence(offset-pageSize);\n$(\"nextPage\").onclick=()=>evidence(offset+pageSize);\n$(\"scope\").onchange=draw;\n$(\"filter\").onchange=()=>evidence();\n$(\"search\").oninput=()=>evidence();\ndraw();\n\u003c/script>\u003c/body>\u003c/html>", "samples": [{"name": "pipeline-2026-12-07.csv", "text": "Opportunity ID,Opportunity Owner,Billing Country,Stage,Amount,Probability (%),Forecast Category,Close Date,Next Step\r\nDEAL-001,REP-A,United Arab Emirates,Proposal,\"AED 800,000.00\",80%,Commit,28/12/2026,Follow-up agreed\r\nDEAL-002,REP-B,Saudi Arabia,Proposal,\"AED 600,000.00\",65%,Best Case,10/12/2026,Follow-up agreed\r\nDEAL-003,REP-C,Kuwait,Proposal,\"AED 300,000.00\",50%,Pipeline,28/12/2026,\r\nDEAL-004,REP-D,Oman,Proposal,\"AED 500,000.00\",60%,Best Case,28/12/2026,Follow-up agreed\r\nDEAL-005,REP-A,Qatar,Proposal,\"AED 420,000.00\",85%,Commit,28/12/2026,Follow-up agreed\r\nDEAL-006,REP-B,Bahrain,Proposal,\"AED 300,000.00\",40%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-007,REP-C,United Arab Emirates,Proposal,\"AED 150,000.00\",40%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-008,REP-D,Saudi Arabia,Closed Lost,\"AED 220,000.00\",0%,Closed,04/12/2026,Follow-up agreed\r\nDEAL-011,REP-C,Qatar,Proposal,\"AED 400,000.00\",55%,Best Case,28/12/2026,Follow-up agreed\r\nDEAL-012,REP-D,Bahrain,Proposal,\"AED 250,000.00\",45%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-013,REP-A,United Arab Emirates,Proposal,\"AED 230,000.00\",80%,Commit,28/12/2026,Follow-up agreed\r\nDEAL-014,REP-B,Saudi Arabia,Proposal,\"AED 240,000.00\",20%,Pipeline,10/12/2026,Follow-up agreed\r\nDEAL-015,REP-C,Kuwait,Proposal,\"AED 250,000.00\",30%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-016,REP-D,Oman,Proposal,\"AED 260,000.00\",40%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-017,REP-A,Qatar,Proposal,\"AED 270,000.00\",50%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-018,REP-B,Bahrain,Proposal,\"AED 280,000.00\",60%,Best Case,28/12/2026,Follow-up agreed\r\nDEAL-019,REP-C,United Arab Emirates,Proposal,\"AED 290,000.00\",70%,Best Case,28/12/2026,\r\nDEAL-020,REP-D,Saudi Arabia,Proposal,\"AED 300,000.00\",80%,Commit,28/12/2026,Follow-up agreed\r\nDEAL-021,REP-A,Kuwait,Proposal,\"AED 310,000.00\",20%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-022,REP-B,Oman,Proposal,\"AED 320,000.00\",30%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-023,REP-C,Qatar,Proposal,\"AED 330,000.00\",40%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-024,REP-D,Bahrain,Proposal,\"AED 340,000.00\",50%,Pipeline,28/12/2026,\r\nDEAL-025,REP-A,United Arab Emirates,Proposal,\"AED 350,000.00\",60%,Best Case,28/12/2026,Follow-up agreed\r\nDEAL-026,REP-B,Saudi Arabia,Proposal,\"AED 360,000.00\",70%,Best Case,28/12/2026,Follow-up agreed\r\nDEAL-027,REP-C,Kuwait,Proposal,\"AED 370,000.00\",80%,Commit,28/12/2026,Follow-up agreed\r\nDEAL-028,REP-D,Oman,Proposal,\"AED 380,000.00\",20%,Pipeline,28/12/2026,Follow-up agreed\r\n\r\nConfidential Information - Do Not Distribute\r\n"}, {"name": "pipeline-2026-12-14.csv", "text": "Opportunity ID,Opportunity Owner,Billing Country,Stage,Amount,Probability (%),Forecast Category,Close Date,Next Step\r\nDEAL-001,REP-A,United Arab Emirates,Proposal,\"AED 1,000,000.00\",35%,Pipeline,15/01/2027,Follow-up agreed\r\nDEAL-002,REP-B,Saudi Arabia,Proposal,\"AED 600,000.00\",25%,Pipeline,10/12/2026,Follow-up agreed\r\nDEAL-003,REP-C,Kuwait,Proposal,\"AED 450,000.00\",60%,Best Case,15/01/2027,\r\nDEAL-004,REP-D,Oman,Proposal,\"AED 400,000.00\",60%,Best Case,28/12/2026,Follow-up agreed\r\nDEAL-005,REP-A,Qatar,Closed Won,\"AED 420,000.00\",100%,Closed,12/12/2026,Follow-up agreed\r\nDEAL-006,REP-B,Bahrain,Closed Lost,\"AED 300,000.00\",0%,Closed,12/12/2026,Follow-up agreed\r\nDEAL-008,REP-D,Saudi Arabia,Proposal,\"AED 220,000.00\",50%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-009,REP-A,Kuwait,Proposal,\"AED 1,200,000.00\",20%,Pipeline,28/12/2026,\r\nDEAL-010,REP-B,Oman,Proposal,\"AED 350,000.00\",30%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-011,REP-D,Qatar,Proposal,\"AED 400,000.00\",55%,Best Case,28/12/2026,Follow-up agreed\r\nDEAL-012,REP-D,United Arab Emirates,Proposal,\"AED 250,000.00\",45%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-013,REP-A,United Arab Emirates,Proposal,\"AED 230,000.00\",80%,Commit,28/12/2026,Follow-up agreed\r\nDEAL-014,REP-B,Saudi Arabia,Proposal,\"AED 240,000.00\",20%,Pipeline,10/12/2026,Follow-up agreed\r\nDEAL-015,REP-C,Kuwait,Proposal,\"AED 250,000.00\",30%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-016,REP-D,Oman,Proposal,\"AED 260,000.00\",40%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-017,REP-A,Qatar,Proposal,\"AED 270,000.00\",50%,Pipeline,15/01/2027,Follow-up agreed\r\nDEAL-018,REP-B,Bahrain,Proposal,\"AED 280,000.00\",60%,Best Case,28/12/2026,Follow-up agreed\r\nDEAL-019,REP-C,United Arab Emirates,Proposal,\"AED 290,000.00\",70%,Best Case,28/12/2026,\r\nDEAL-020,REP-D,Saudi Arabia,Proposal,\"AED 300,000.00\",80%,Commit,28/12/2026,Follow-up agreed\r\nDEAL-021,REP-A,Kuwait,Proposal,\"AED 310,000.00\",20%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-022,REP-B,Oman,Proposal,\"AED 320,000.00\",30%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-023,REP-C,Qatar,Proposal,\"AED 330,000.00\",40%,Pipeline,28/12/2026,Follow-up agreed\r\nDEAL-024,REP-D,Bahrain,Proposal,\"AED 340,000.00\",50%,Pipeline,28/12/2026,\r\nDEAL-025,REP-A,United Arab Emirates,Proposal,\"AED 350,000.00\",60%,Best Case,28/12/2026,Follow-up agreed\r\nDEAL-026,REP-B,Saudi Arabia,Proposal,\"AED 360,000.00\",70%,Best Case,28/12/2026,Follow-up agreed\r\nDEAL-027,REP-C,Kuwait,Proposal,\"AED 370,000.00\",80%,Commit,28/12/2026,Follow-up agreed\r\nDEAL-028,REP-D,Oman,Proposal,\"AED 380,000.00\",20%,Pipeline,28/12/2026,Follow-up agreed\r\n\r\nConfidential Information - Do Not Distribute\r\n"}]}</script>
+<script>
+"use strict";
+/* Read two CRM exports and rebuild the pipeline review. No dependencies, no network.
+   Money is held in hundredths and probability in millionths of a percent, as BigInt.
+   tests/test_csv_review.py checks every total against the Python implementation. */
+const CsvReview = (() => {
+  const TICKS = 200000000n, HALF = 100000000n;
+  const LABELS = {first: "Newly observed", reopen: "Reopened", in: "Transfers in", size: "Deal size",
+    rate: "CRM probability", won: "Closed won", lost: "Closed lost", out: "Transfers out", missing: "No longer visible"};
+  const CURRENCIES = ["AED", "SAR", "QAR", "USD", "EUR", "GBP", "INR"];
+  const FIELDS = [
+    {key: "id", label: "Deal ID", required: true, names: ["opportunity id", "deal id", "record id", "id", "opportunity name", "deal name"]},
+    {key: "amount", label: "Amount", required: true, names: ["amount", "deal value", "value", "opportunity amount", "total amount", "amount converted"]},
+    {key: "stage", label: "Stage or status", required: true, names: ["stage", "stage name", "stagename", "deal stage", "status"]},
+    {key: "close", label: "Close date", required: true, names: ["close date", "closedate", "expected close date", "expected close"]},
+    {key: "owner", label: "Owner", required: true, names: ["opportunity owner", "deal owner", "owner", "owner name", "owner id", "ownerid", "sales rep"]},
+    {key: "probability", label: "Probability", names: ["probability", "probability (%)", "deal probability", "win probability", "probability %"]},
+    {key: "market", label: "Market or country", names: ["billing country", "billing country/territory", "country", "market", "region", "territory"]},
+    {key: "category", label: "Forecast category", names: ["forecast category", "forecastcategoryname", "forecast category name"]},
+    {key: "next", label: "Next step", names: ["next step", "nextstep", "next activity", "next action"]},
+    {key: "currency", label: "Currency", names: ["currency", "opportunity currency", "deal currency", "amount currency", "currencyisocode"]},
+  ];
+  const abs = n => n < 0n ? -n : n;
+  const rounded = t => t === null ? null : (t >= 0n ? 1n : -1n) * ((abs(t) + HALF) / TICKS);
+  const byText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+  const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+  const listed = ids => ids.slice(0, 5).join(", ") + (ids.length > 5 ? " and " + (ids.length - 5) + " more" : "");
+
+  class InputError extends Error {}
+
+  function decode(bytes) {
+    const b = new Uint8Array(bytes);
+    if (b[0] === 0x50 && b[1] === 0x4b) throw new InputError("This is an Excel workbook. In Excel, choose Save As and pick CSV.");
+    if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder("utf-16le").decode(b);
+    try { return new TextDecoder("utf-8", {fatal: true}).decode(b); }
+    catch { return new TextDecoder("windows-1252").decode(b); }
+  }
+
+  function parse(text) {
+    text = text.replace(/^\ufeff/, "");
+    const first = text.slice(0, (text + "\n").search(/[\r\n]/));
+    const count = c => first.split(c).length;
+    const sep = [",", ";", "\t"].reduce((a, b) => count(b) > count(a) ? b : a);
+    const rows = []; let row = [], cell = "", quoted = false, wasQuoted = false;
+    const endCell = () => { row.push(wasQuoted ? cell : cell.trim()); cell = ""; wasQuoted = false; };
+    const endRow = () => { endCell(); rows.push(row); row = []; };
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c !== '"') cell += c;
+        else if (text[i + 1] === '"') { cell += '"'; i++; }
+        else quoted = false;
+      } else if (c === '"' && !cell.trim()) { cell = ""; quoted = wasQuoted = true; }
+      else if (c === sep) endCell();
+      else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; endRow(); }
+      else cell += c;
+    }
+    if (quoted) throw new InputError("A quoted value is never closed. The file may be cut off.");
+    if (cell || row.length) endRow();
+    const filled = rows.filter(r => r.some(c => c.trim()));
+    if (filled.length < 2) throw new InputError("No data rows found.");
+    const headers = filled[0].map(h => h.trim());
+    const repeat = headers.find((h, i) => h && headers.indexOf(h) !== i);
+    if (repeat) throw new InputError('Two columns are both called "' + repeat + '". Remove or rename one.');
+    const body = filled.slice(1);
+    // Report exports end with lines such as "Confidential Information" in one cell.
+    let footer = 0;
+    while (headers.length > 2 && body.length && body[body.length - 1].filter(c => c.trim()).length < 2) { body.pop(); footer++; }
+    const long = body.findIndex(r => r.length > headers.length && r.slice(headers.length).some(c => c.trim()));
+    if (long >= 0) throw new InputError("Data row " + (long + 1) + " has more values than there are columns.");
+    if (!body.length) throw new InputError("No data rows found.");
+    return {headers, footer, rows: body.map(r => headers.map((_, i) => r[i] ?? ""))};
+  }
+
+  const clean = s => s.toLowerCase().replace(/[_\s]+/g, " ").trim();
+  function guess(headers) {
+    const out = {}, used = new Set();
+    for (const f of FIELDS) {
+      const hit = f.names.map(n => headers.findIndex((h, i) => !used.has(i) && clean(h) === n)).find(i => i >= 0);
+      if (hit !== undefined) { out[f.key] = headers[hit]; used.add(hit); }
+    }
+    return out;
+  }
+
+  const guessStatus = v => /\bwon\b/i.test(v) ? "won" : /\b(lost|disqualified|cancell?ed|abandoned)\b/i.test(v) ? "lost" : "open";
+  const stages = (table, column) => {
+    const i = table.headers.indexOf(column);
+    return i < 0 ? [] : [...new Set(table.rows.map(r => r[i].trim()))].sort(byText);
+  };
+
+  function money(raw) {
+    const s = raw.replace(/[\s\u00a0]/g, "").replace(/^(?:[A-Za-z]{3}|[$€£₹])|(?:[A-Za-z]{3}|[$€£₹])$/g, "");
+    if (!s) return null;
+    const m = /^(\d{1,3}(?:,\d{3})+|\d{1,13})(?:\.(\d+))?$/.exec(s);
+    if (!m) return undefined;
+    const digits = (m[2] || "").padEnd(3, "0");
+    return BigInt(m[1].replace(/,/g, "")) * 100n + BigInt(digits.slice(0, 2)) + (digits[2] >= "5" ? 1n : 0n);
+  }
+
+  function percent(raw, fraction) {
+    const s = raw.trim().replace(/\s*%$/, "");
+    if (!s) return null;
+    const m = /^(\d{1,3})(?:\.(\d+))?$/.exec(s);
+    if (!m) return undefined;
+    const places = fraction ? 8 : 6, digits = (m[2] || "").padEnd(places + 1, "0");
+    const v = BigInt(m[1] + digits.slice(0, places)) + (digits[places] >= "5" ? 1n : 0n);
+    return v <= 100000000n ? Number(v) : undefined;
+  }
+
+  const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+  function isoDate(raw, order) {
+    const s = raw.trim(); let y, m, d, p;
+    if ((p = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ].*)?$/.exec(s))) [, y, m, d] = p.map(Number);
+    else if ((p = /^(\d{1,2})[-/ ]([A-Za-z]{3})[a-z]*[-/ ,]+(\d{4})$/.exec(s))) { d = +p[1]; m = MONTHS.indexOf(p[2].toLowerCase()) + 1; y = +p[3]; }
+    else if ((p = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:[ ,].*)?$/.exec(s))) { [d, m] = order === "mdy" ? [+p[2], +p[1]] : [+p[1], +p[2]]; y = +p[3]; }
+    else return undefined;
+    const t = new Date(Date.UTC(y, m - 1, d));
+    if (t.getUTCFullYear() !== y || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return undefined;
+    return t.toISOString().slice(0, 10);
+  }
+
+  /* Day-first or month-first? Returns null when the dates alone cannot settle it. */
+  function dateOrder(values) {
+    let day = false, month = false, numeric = false;
+    for (const v of values) {
+      const p = /^(\d{1,2})[-/.](\d{1,2})[-/.]\d{4}/.exec(v.trim());
+      if (!p) continue;
+      numeric = true;
+      if (+p[1] > 12) day = true;
+      if (+p[2] > 12) month = true;
+    }
+    if (day && month) throw new InputError("Close dates mix day-first and month-first formats.");
+    return !numeric || day ? "dmy" : month ? "mdy" : null;
+  }
+
+  function column(table, map, key) {
+    const i = map[key] ? table.headers.indexOf(map[key]) : -1;
+    return i < 0 ? null : table.rows.map(r => r[i]);
+  }
+
+  /* One export to deals. Nothing is dropped or repaired without a note. */
+  function normalise(table, map, options, asOf) {
+    const errors = [], notes = [], col = {};
+    for (const f of FIELDS) {
+      col[f.key] = column(table, map, f.key);
+      if (f.required && !col[f.key]) errors.push("Choose a column for " + f.label + ".");
+    }
+    if (errors.length) return {errors, notes, deals: new Map()};
+    if (table.footer) notes.push("Ignored " + plural(table.footer, "footer line") + " at the end of the file.");
+    const problem = {}, add = (k, id) => (problem[k] ||= []).push(id);
+    const deals = new Map(), raw = new Map(), seen = new Set();
+    const day = Date.parse(asOf);
+    table.rows.forEach((cells, i) => {
+      const id = col.id[i].trim(), at = id || "row " + (i + 2);
+      if (!id) return add("noId", at);
+      const same = JSON.stringify(cells);
+      if (deals.has(id)) return add(raw.get(id) === same ? "copy" : "clash", id);
+      const status = options.status[col.stage[i].trim()] ?? guessStatus(col.stage[i]);
+      const open = status === "open";
+      let amount = money(col.amount[i]);
+      if (amount === undefined) { add("amount", at); amount = 0n; }
+      if (amount === null) { if (open) add("blankAmount", at); amount = 0n; }
+      let rate = col.probability ? percent(col.probability[i], options.fraction) : null;
+      if (rate === undefined) { add("probability", at); rate = null; }
+      if (rate === null && open && col.probability) add("blankProbability", at);
+      const close = isoDate(col.close[i], options.order);
+      if (close === undefined) add("close", at);
+      const owner = col.owner[i].trim() || "No owner";
+      const market = col.market ? col.market[i].trim() || "No market" : "Not provided";
+      const category = col.category ? col.category[i].trim() || "Not set" : "Not provided";
+      const next = col.next ? col.next[i].trim() !== "" : null;
+      if (col.currency) seen.add(col.currency[i].trim().toUpperCase());
+      const days = close ? (Date.parse(close) - day) / 864e5 : 0;
+      deals.set(id, {market, owner, status, amount, rate, close, category,
+        due_without_step: open && next === false && days >= 0 && days <= 30, next,
+        high: open && (days < 0 || (next === false && /^(commit|best case)$/i.test(category)))});
+      raw.set(id, same);
+    });
+    seen.delete("");
+    const say = (list, k, text) => { if (problem[k]) list.push(text(plural(problem[k].length, "deal"), listed(problem[k]))); };
+    say(errors, "noId", (_, l) => "Some rows have no deal ID: " + l + ".");
+    say(errors, "clash", (_, l) => "These deals appear more than once with different details: " + l + ". Export one row per deal.");
+    say(errors, "amount", (_, l) => "Cannot read the amount for " + l + ". Use plain numbers such as 120000 or 120,000.50.");
+    say(errors, "probability", (_, l) => "Cannot read the probability for " + l + ". Use 0 to 100.");
+    say(errors, "close", (_, l) => "Cannot read the close date for " + l + ".");
+    if (seen.size > 1) errors.push("The file mixes currencies (" + [...seen].sort().join(", ") + "). Export one currency, or a converted amount.");
+    if (seen.size === 1 && !seen.has(options.currency)) errors.push("The file is in " + [...seen][0] + " but the review is set to " + options.currency + ".");
+    say(notes, "copy", (n, l) => "Ignored identical repeated rows for " + n + ": " + l + ".");
+    say(notes, "blankAmount", (n, l) => n + " open with no amount, counted as zero: " + l + ".");
+    say(notes, "blankProbability", (n, l) => n + " open with no probability: " + l + ". Weighted totals that include them are withheld.");
+    if (!col.probability) notes.push("No probability column, so weighted totals are withheld.");
+    if (!col.next) notes.push("No next step column, so missing next steps are not checked.");
+    if (!col.category) notes.push("No forecast category column, so high priority means overdue only.");
+    return {errors, notes, deals};
+  }
+
+  function scopes(d) {
+    return d && d.status === "open" ? ["portfolio\u0000All markets", "market\u0000" + d.market, "owner\u0000" + d.owner] : [];
+  }
+
+  function boundary(a, b, insideBefore) {
+    if (insideBefore) return !b ? "missing" : b.status === "open" ? "out" : b.status;
+    return !a ? "first" : a.status === "open" ? "in" : "reopen";
+  }
+
+  function summarise(records, key, ids) {
+    const ends = [0, 1].map(() => ({count: 0, open: 0n, covered: 0, ticks: 0n}));
+    const high = {amount: 0n, count: 0}, totals = {}, counts = {}, rows = [];
+    for (const k in LABELS) { totals[k] = 0n; counts[k] = 0; }
+    for (const id of ids) {
+      const pair = records.get(id), inside = pair.map(d => scopes(d).includes(key)), values = [0n, 0n];
+      pair.forEach((d, i) => {
+        if (!inside[i]) return;
+        const e = ends[i];
+        e.count++; e.open += d.amount;
+        if (d.rate === null) { values[i] = null; return; }
+        values[i] = 2n * d.amount * BigInt(d.rate);
+        e.covered++; e.ticks += values[i];
+      });
+      if (inside[1] && pair[1].high) { high.amount += pair[1].amount; high.count++; }
+      let effects = null;
+      if (values[0] !== null && values[1] !== null) {
+        const [a, b] = pair, change = values[1] - values[0];
+        effects = {};
+        if (inside[0] && inside[1]) {
+          const p = BigInt(a.rate), q = BigInt(b.rate);
+          const size = (b.amount - a.amount) * (p + q), rate = (q - p) * (a.amount + b.amount);
+          if (size) effects.size = size;
+          if (rate) effects.rate = rate;
+        } else effects[boundary(a, b, inside[0])] = change;
+        if (Object.values(effects).reduce((s, x) => s + x, 0n) !== change) throw new Error("Deal attribution does not balance");
+        for (const k in effects) { totals[k] += effects[k]; counts[k]++; }
+      }
+      const net = effects && rounded(Object.values(effects).reduce((s, x) => s + x, 0n));
+      rows.push({id, inside, effects: effects && Object.fromEntries(Object.entries(effects).map(([k, x]) => [k, String(rounded(x))])),
+        net: net === null ? null : String(net)});
+    }
+    const [a, b] = ends;
+    for (const e of ends) { if (e.covered !== e.count) e.ticks = null; e.weighted = rounded(e.ticks); }
+    const known = a.ticks !== null && b.ticks !== null;
+    let drivers = null, split = null, delta = null, adjustment = null;
+    if (known) {
+      const sum = Object.values(totals).reduce((s, x) => s + x, 0n);
+      if (a.ticks + sum !== b.ticks) throw new Error("Scope attribution does not balance");
+      const used = Object.keys(LABELS).filter(k => counts[k]);
+      drivers = used.map(k => ({key: k, label: LABELS[k], count: counts[k], amount: String(rounded(totals[k]))}));
+      delta = b.weighted - a.weighted;
+      adjustment = Number(delta - used.reduce((s, k) => s + rounded(totals[k]), 0n));
+      const won = rounded(totals.won), other = rounded(sum - totals.won);
+      split = {won: String(won), other: String(other), rounding: String(delta - won - other)};
+    }
+    const show = e => ({count: e.count, open: String(e.open), covered: e.covered, weighted: e.weighted === null ? null : String(e.weighted)});
+    const [kind, name] = key.split("\u0000");
+    return {ends, view: {kind, name, start: show(a), end: show(b), open_delta: String(b.open - a.open),
+      weighted_delta: delta === null ? null : String(delta), rounding: adjustment, drivers, exit_split: split,
+      high: {amount: String(high.amount), count: high.count}, rows}};
+  }
+
+  /* Same payload that the Python report writer produces. */
+  function build(before, after, meta) {
+    const records = new Map(), groups = new Map([["portfolio\u0000All markets", []]]);
+    for (const id of [...new Set([...before.keys(), ...after.keys()])].sort(byText)) {
+      const pair = [before.get(id) ?? null, after.get(id) ?? null];
+      const keys = new Set([...scopes(pair[0]), ...scopes(pair[1])]);
+      if (!keys.size) continue;
+      records.set(id, pair);
+      for (const k of keys) { if (!groups.has(k)) groups.set(k, []); groups.get(k).push(id); }
+    }
+    const [all, ...rest] = [...groups.keys()];
+    const results = [all, ...rest.sort(byText)].map(k => summarise(records, k, groups.get(k)));
+    for (const i of [0, 1]) for (const kind of ["market", "owner"]) {
+      const parts = results.filter(r => r.view.kind === kind).map(r => r.ends[i]), whole = results[0].ends[i];
+      if (parts.reduce((s, e) => s + e.open, 0n) !== whole.open) throw new Error("Segments do not reconcile");
+    }
+    const plain = Object.create(null);
+    for (const [id, pair] of records) plain[id] = pair.map(d => d && {...d, amount: String(d.amount)});
+    return {version: 1, currency: meta.currency, previous: meta.previous, current: meta.current, ticks_per_minor_unit: Number(TICKS),
+      records: plain, views: results.map(r => r.view), sources: [], source: "csv_export", notes: meta.notes, labels: LABELS};
+  }
+
+  /* Checks that need both files. */
+  function compareFiles(before, after) {
+    const notes = [], open = [...before].filter(([, d]) => d.status === "open").map(([id]) => id);
+    const gone = open.filter(id => !after.has(id)), closed = [...after.values()].some(d => d.status !== "open");
+    if (open.length && gone.length * 2 > open.length) notes.push("More than half of the earlier open deals are missing from the later file. Check that both exports use the same report and filters.");
+    if (gone.length && !closed) notes.push("The later file has no won or lost deals. If your report filters them out, wins will show as no longer visible.");
+    return notes;
+  }
+
+  /* files: [{table}, {table}], options: {maps, dates, currency, status, order} */
+  function review(tables, options) {
+    const errors = [], notes = [], [previous, current] = options.dates;
+    if (!isoDate(previous || "") || !isoDate(current || "")) errors.push("Enter the date each file was exported.");
+    else if (previous >= current) errors.push("The later export must have a later date than the earlier one.");
+    if (!CURRENCIES.includes(options.currency)) errors.push("Choose a supported currency.");
+    const sides = tables.map((t, i) => {
+      const values = column(t, options.maps[i], "probability"), numbers = (values || []).map(v => v.trim()).filter(Boolean);
+      // 0.8 in every row means 80%. A percent sign or any value above 1 settles it the other way.
+      const fraction = numbers.some(v => /^0?\.\d*[1-9]/.test(v)) && numbers.every(v => /^(0|1|0?\.\d+|[01]\.0+)$/.test(v));
+      const side = normalise(t, options.maps[i], {...options, fraction}, options.dates[i]);
+      const name = i ? "Later file: " : "Earlier file: ";
+      errors.push(...side.errors.map(e => name + e));
+      if (fraction) side.notes.unshift("Probabilities look like fractions, so 0.8 is read as 80%.");
+      notes.push(...side.notes.map(n => name + n));
+      return side.deals;
+    });
+    if (options.maps.length === 2) for (const f of FIELDS) {
+      if (!f.required && !!options.maps[0][f.key] !== !!options.maps[1][f.key]) errors.push(f.label + " is matched in only one file. Match it in both or neither.");
+    }
+    if (errors.length) return {errors, notes, data: null};
+    notes.push(...compareFiles(...sides));
+    return {errors, notes, data: build(...sides, {previous, current, currency: options.currency, notes})};
+  }
+
+  return {FIELDS, CURRENCIES, InputError, decode, parse, guess, guessStatus, stages, dateOrder, column, review, build, money, percent, isoDate};
+})();
+if (typeof module !== "undefined") module.exports = CsvReview;
+
+"use strict";
+const $=id=>document.getElementById(id), C=CsvReview, assets=JSON.parse($("assets").textContent);
+const sides=["Earlier","Later"], state=[{},{}];
+let html="", stamp="";
+const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;};
+sides.forEach((name,i)=>{
+  const input=el("input",{type:"file",accept:".csv,.txt,.tsv,text/csv"}), title=el("strong",{textContent:"Choose a CSV file"}), info=el("small",{textContent:"or drop it here"});
+  const drop=el("label",{className:"drop"},input,title,info), date=el("input",{type:"date"});
+  Object.assign(state[i],{title,info,drop,date});
+  input.onchange=()=>{if(input.files[0])load(i,input.files[0]);input.value="";};
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add("over");};
+  drop.ondragleave=()=>drop.classList.remove("over");
+  drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");if(e.dataTransfer.files[0])load(i,e.dataTransfer.files[0]);};
+  date.onchange=()=>show([]);
+  $("files").append(el("section",{className:"card"},el("h2",{textContent:name+" export"}),drop,el("label",{className:"field",textContent:"Date this was exported"},date)));
+});
+C.CURRENCIES.forEach(c=>$("currency").add(new Option(c,c)));
+const show=errors=>{$("problems").hidden=!errors.length;$("errors").replaceChildren(...errors.map(e=>el("li",{textContent:e})));if(errors.length)$("problems").scrollIntoView({block:"nearest"});};
+async function load(i,file){
+  try{accept(i,file.name,C.parse(C.decode(await file.arrayBuffer())));}
+  catch(e){state[i].table=null;state[i].drop.classList.remove("done");state[i].title.textContent="Choose a CSV file";state[i].info.textContent="or drop it here";setup();show([file.name+": "+(e instanceof C.InputError?e.message:"This file could not be read.")]);}
+}
+function accept(i,name,table){
+  const s=state[i];s.table=table;s.map=C.guess(table.headers);
+  s.title.textContent=name;s.info.textContent=table.rows.length.toLocaleString("en-US")+" rows. Click to replace.";s.drop.classList.add("done");
+  const d=/(20\d\d)[-_.]?(\d\d)[-_.]?(\d\d)/.exec(name);
+  if(d&&C.isoDate(d.slice(1).join("-")))s.date.value=d.slice(1).join("-");
+  show([]);setup();
+}
+function setup(){
+  const ready=state.every(s=>s.table);
+  $("mapping").hidden=$("go").hidden=!ready;
+  if(!ready)return;
+  $("columns").replaceChildren(...C.FIELDS.map(f=>el("tr",{},el("th",{textContent:f.label+(f.required?"":" (optional)"),scope:"row"}),...state.map((s,i)=>{
+    const pick=el("select",{ariaLabel:f.label+", "+sides[i].toLowerCase()+" file"},new Option("Not in this file",""),...s.table.headers.filter(Boolean).map(h=>new Option(h,h)));
+    pick.value=s.map[f.key]||"";
+    pick.onchange=()=>{s.map[f.key]=pick.value;show([]);details();};
+    return el("td",{},pick);
+  }))));
+  const seen=state.flatMap(s=>C.column(s.table,s.map,"currency")||[]).map(v=>v.trim().toUpperCase()).find(v=>C.CURRENCIES.includes(v));
+  if(seen)$("currency").value=seen;
+  details();
+}
+function details(){
+  const kept=status();
+  const values=[...new Set(state.flatMap(s=>C.stages(s.table,s.map.stage)))].sort();
+  const many=values.length>40;
+  $("stages").replaceChildren(...(many?[el("p",{className:"muted",textContent:"More than 40 different values. Check that the stage column is right."})]:values.map(v=>{
+    const pick=el("select",{},new Option("Open","open"),new Option("Won","won"),new Option("Lost","lost"));
+    pick.dataset.stage=v;pick.value=kept[v]||C.guessStatus(v);pick.onchange=()=>show([]);
+    return el("label",{className:"field",textContent:v||"(blank)"},pick);
+  })));
+  let order=null;
+  try{order=C.dateOrder(state.flatMap(s=>C.column(s.table,s.map,"close")||[]));}catch(e){show([e.message]);}
+  $("orderField").hidden=order!==null;$("order").value=order||"";
+}
+const status=()=>Object.fromEntries([...document.querySelectorAll("[data-stage]")].map(p=>[p.dataset.stage,p.value]));
+$("go").onclick=()=>{
+  if(!$("order").value)return show(["Choose the date format. These close dates could be read either way."]);
+  let r;
+  try{r=C.review(state.map(s=>s.table),{maps:state.map(s=>s.map),dates:state.map(s=>s.date.value),currency:$("currency").value,status:status(),order:$("order").value});}
+  catch(e){return show(["The totals did not reconcile, so no report was produced. "+e.message]);}
+  show(r.errors);
+  if(!r.data)return;
+  const payload=JSON.stringify(r.data).replace(/</g,"\\u003c");
+  html=assets.report.split("__PAYLOAD__").join(payload);stamp=r.data.previous+"-to-"+r.data.current;
+  $("report").srcdoc=html;$("setup").hidden=$("foot").hidden=true;$("stage").hidden=false;$("back").focus();
+};
+$("back").onclick=()=>{$("stage").hidden=true;$("setup").hidden=$("foot").hidden=false;$("report").srcdoc="";$("go").focus();};
+$("save").onclick=()=>{
+  const url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+  el("a",{href:url,download:"pipeline-review-"+stamp+".html"}).click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$("sample").onclick=()=>{assets.samples.forEach((s,i)=>accept(i,s.name,C.parse(s.text)));$("mapping").scrollIntoView({behavior:"smooth"});};
+</script></body></html>
