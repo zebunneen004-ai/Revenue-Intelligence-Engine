@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from revenue_engine import outlook as o
-from revenue_engine.flow_forecast import LOST, WON, flow_model
+from revenue_engine.flow_forecast import LOST, WON, flow_model, win_chance
 from revenue_engine.outlook_html import money, render
 from revenue_engine.recovery import scenarios, speed_now
 
@@ -75,6 +75,23 @@ def test_a_small_history_by_hand(monkeypatch):
     assert f["flows"][1, 2, 1, 3] == 1 and f["flows"][2, 3, 0, WON] == 1 and f["flows"][2, 3, 1, LOST] == 1
     assert (f["won_before"][3], f["won_final"][3]) == (120, 90)
     assert f["actual"].tolist() == [90, 90, 90, 0]
+
+
+def test_forecasts_are_corrected_only_when_history_was_clearly_off(demo, tmp_path):
+    """Halve what every deal closes for. The caution must not change, and forecasts must follow the money."""
+    events, labels, base = demo
+    assert base["level"] == 1
+    # Large deals that win at the last moment for much less than their recorded value, all through the history.
+    cheap = [(d, day, stage, amount * 0.6 if stage == WON else amount) for d, day, stage, amount in events]
+    data = o.outlook(cheap, labels)
+    f = o.weekly(cheap, date.fromisoformat(data["as_of"]))
+    first = len(f["open"]) - o.WATCHED
+    table = o.signal(f, first, [o.quarter_week(f["start"] + timedelta(weeks=i)) for i in range(len(f["open"]))])["table"]
+    done = range(first - 8)
+    made = sum(float((f["value"][t] * win_chance(table)).sum()) for t in done)
+    assert data["level"] == pytest.approx(sum(f["actual"][t] for t in done) / made, abs=1e-4) and data["level"] < 0.9
+    assert data["caution"] == base["caution"] and data["speed"] == base["speed"]
+    assert "multiplied by" in render({**base, **data}) and "multiplied by" not in render(base)
 
 
 def test_later_changes_never_alter_an_earlier_outlook(demo):

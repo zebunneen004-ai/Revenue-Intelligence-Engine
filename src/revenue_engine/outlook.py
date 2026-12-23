@@ -17,7 +17,7 @@ import re
 import numpy as np
 
 from .early_warning import CLOSE_AT, OPEN_AT, WINDOW, caution, recent_score, shortfall
-from .flow_forecast import (AGES, CALENDAR_PRIOR, FORWARD, HORIZON_WEEKS, LOST, STAGES, WON, flow_model, weekly_table)
+from .flow_forecast import (AGES, CALENDAR_PRIOR, FORWARD, HORIZON_WEEKS, LOST, STAGES, WON, flow_model, level, weekly_table)
 from .recovery import BACK_IN, scenario_range, scenarios, speed_now, usual_miss
 
 WARM_UP, HISTORY, WATCHED = 8, 40, 26  # weeks: pipeline fills, normal is learned, recent weeks are checked against it
@@ -320,12 +320,15 @@ def outlook(events, labels, as_of=None):
     quarter = [quarter_week(d) for d in days]
     s = signal(f, first, quarter)
     live = flow_model(f["open"], f["value"], f["flows"], f["won_before"], f["won_final"], first, calendar=quarter)
+    scale = level(f["value"], f["actual"], s["table"], first)
+    for x in live:
+        x["forecast"] *= scale
     t, now = n - 1, live[-1]
     done = range(first, n - MATURE)
     made, actual = [live[i - first]["forecast"] for i in done], [float(f["actual"][i]) for i in done]
     radius = sorted(abs(a - m) for a, m in zip(actual, made))[-(-(len(made) + 1) * 4 // 5) - 1]
     speeds = [speed_now(s["seen"][k, :t], s["expected"][k, :t]) for k in (0, 1)]
-    paths = scenarios(s["table"], f["value"][t], *speeds, now["price"])
+    paths = scenarios(s["table"], f["value"][t], *speeds, now["price"] * scale)
     miss = usual_miss(made, actual)
     low, high = scenario_range(paths, miss)
     state = s["state"]
@@ -343,7 +346,7 @@ def outlook(events, labels, as_of=None):
         "as_of": last.isoformat(), "until": (last + timedelta(days=60)).isoformat(), "newest_change": newest.isoformat(),
         "open_deals": int(f["open"][t].sum()), "open_value": round(float(f["value"][t].sum())),
         "caution": bool(state[-1]), "caution_since": since,
-        "speed": round(float(speeds[0]), 4), "loss_speed": round(float(speeds[1]), 4), "price": round(float(now["price"]), 4),
+        "speed": round(float(speeds[0]), 4), "loss_speed": round(float(speeds[1]), 4), "price": round(float(now["price"]), 4), "level": round(scale, 4),
         "forecast": {"point": round(now["forecast"]), "low": round(max(0, now["forecast"] - radius)), "high": round(now["forecast"] + radius)},
         "scenarios": [{"weeks": b, "normal_from": None if b is None else (last + timedelta(weeks=b)).isoformat(), "forecast": round(p)}
                       for b, p in zip(BACK_IN, paths)],

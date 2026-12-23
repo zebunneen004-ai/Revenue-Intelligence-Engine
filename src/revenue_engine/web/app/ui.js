@@ -530,6 +530,16 @@
       }[f.state],
     ];
   }
+  /* Say when the forecast was scaled to fit its own history, and by how much. */
+  const corrected = d =>
+    !d.level || d.level === 1
+      ? ""
+      : " Over the earlier history, uncorrected forecasts ran " +
+        K.percent(Math.abs(1 / d.level - 1)) +
+        (d.level < 1 ? " too high" : " too low") +
+        ", so every forecast here is multiplied by " +
+        d.level.toFixed(2) +
+        ".";
   /* A caution can open by chance. Say how often it has been open, so one line on the chart is not read as proof. */
   function pastCautions(d) {
     const weeks = d.weekly_speed.filter(x => x.caution).length;
@@ -1190,7 +1200,8 @@
                 : "Added up, they " + leaning.words + ".") +
               (leaning.large && leaning.share > 0
                 ? " The forecast counts deals, so it runs high when large deals win less often or more slowly than small ones. Allow for that before you use it."
-                : ""),
+                : "") +
+              corrected(d),
             recordChart(d),
           ),
           section(
