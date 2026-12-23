@@ -54,7 +54,7 @@ The last column gives the same model the actual weekly speeds for the 60 days ah
 - **Knowing that something is wrong is easier than knowing the new number.** The caution opened within ten days. The corrected forecast was off by 120% on average from 20 March to 8 May.
 - **After a sudden stop, one corrected number is the wrong output.** A better answer is a few forecasts, each tied to a stated reopening date.
 - **Simulated slowdowns were too kind.** They started once and stayed. The real one was far deeper, and activity was back to about 80% of normal by August.
-- **The plan's warning was right.** It said a quick recovery would favour the original forecast, and that one shock could rarely separate the best methods.
+- **One shock cannot rank the best methods,** as the plan warned. It also warned that a recovery would favour the original forecast. By number of permits it did from August, with half the flow model's error.
 
 ## Over-the-counter permits
 
