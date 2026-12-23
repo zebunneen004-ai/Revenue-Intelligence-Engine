@@ -1,0 +1,144 @@
+{
+  "runs": 200,
+  "weekly_spread_beyond_chance": 0.307,
+  "No slowdown": {
+    "error": {
+      "original": 0.11,
+      "results": 0.136,
+      "refreshed": 0.121,
+      "chain": 0.11,
+      "chain_recent": 0.122,
+      "pace": 0.138,
+      "flow": 0.124
+    },
+    "flow_ahead": {
+      "original": 0.24,
+      "results": 0.66,
+      "refreshed": 0.39,
+      "chain": 0.25,
+      "chain_recent": 0.38,
+      "pace": 0.86
+    },
+    "flow_ahead_with_interval": {
+      "original": 0.04,
+      "results": 0.21,
+      "refreshed": 0.07,
+      "chain": 0.04,
+      "chain_recent": 0.05,
+      "pace": 0.35
+    },
+    "main_mark_met": 0.04
+  },
+  "Steady at 80%": {
+    "error": {
+      "original": 0.307,
+      "results": 0.172,
+      "refreshed": 0.186,
+      "chain": 0.295,
+      "chain_recent": 0.164,
+      "pace": 0.164,
+      "flow": 0.153
+    },
+    "flow_ahead": {
+      "original": 0.96,
+      "results": 0.76,
+      "refreshed": 0.8,
+      "chain": 0.96,
+      "chain_recent": 0.66,
+      "pace": 0.74
+    },
+    "flow_ahead_with_interval": {
+      "original": 0.8,
+      "results": 0.2,
+      "refreshed": 0.31,
+      "chain": 0.8,
+      "chain_recent": 0.2,
+      "pace": 0.28
+    },
+    "main_mark_met": 0.8
+  },
+  "Steady at 60%": {
+    "error": {
+      "original": 0.803,
+      "results": 0.26,
+      "refreshed": 0.374,
+      "chain": 0.777,
+      "chain_recent": 0.293,
+      "pace": 0.216,
+      "flow": 0.231
+    },
+    "flow_ahead": {
+      "original": 1.0,
+      "results": 0.82,
+      "refreshed": 1.0,
+      "chain": 1.0,
+      "chain_recent": 0.98,
+      "pace": 0.36
+    },
+    "flow_ahead_with_interval": {
+      "original": 1.0,
+      "results": 0.1,
+      "refreshed": 0.75,
+      "chain": 1.0,
+      "chain_recent": 0.44,
+      "pace": 0.06
+    },
+    "main_mark_met": 1.0
+  },
+  "25% for 8 weeks, then 75%": {
+    "error": {
+      "original": 0.498,
+      "results": 0.303,
+      "refreshed": 0.273,
+      "chain": 0.48,
+      "chain_recent": 0.237,
+      "pace": 0.252,
+      "flow": 0.203
+    },
+    "flow_ahead": {
+      "original": 1.0,
+      "results": 1.0,
+      "refreshed": 0.88,
+      "chain": 1.0,
+      "chain_recent": 0.8,
+      "pace": 0.98
+    },
+    "flow_ahead_with_interval": {
+      "original": 0.86,
+      "results": 0.66,
+      "refreshed": 0.32,
+      "chain": 0.84,
+      "chain_recent": 0.24,
+      "pace": 0.42
+    },
+    "main_mark_met": 0.86
+  },
+  "25% for 6 weeks, then normal": {
+    "error": {
+      "original": 0.138,
+      "results": 0.227,
+      "refreshed": 0.19,
+      "chain": 0.134,
+      "chain_recent": 0.179,
+      "pace": 0.206,
+      "flow": 0.174
+    },
+    "flow_ahead": {
+      "original": 0.1,
+      "results": 0.98,
+      "refreshed": 0.68,
+      "chain": 0.08,
+      "chain_recent": 0.62,
+      "pace": 0.96
+    },
+    "flow_ahead_with_interval": {
+      "original": 0.0,
+      "results": 0.43,
+      "refreshed": 0.03,
+      "chain": 0.0,
+      "chain_recent": 0.03,
+      "pace": 0.27
+    },
+    "main_mark_met": 0.0
+  }
+}
