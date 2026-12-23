@@ -63,3 +63,13 @@ def test_readme_slowdown_figures():
     stable = coverage["stable"]
     assert f"from {100 * min(stable):.0f}% to {100 * max(stable):.0f}%" in text
     assert f"{sum(c < 0.8 for c in stable)} of 20 fell below 80%" in text
+
+
+def test_formulas_avoid_syntax_that_github_breaks():
+    """Outside math blocks, GitHub strips the backslash from spacing commands such as \\, and \\!."""
+    broken = []
+    for doc in documents():
+        text = re.sub(r"```.*?```", "", doc.read_text(encoding="utf-8"), flags=re.S)
+        broken += [f"{doc.name}: {m}" for m in re.findall(r"\$[^$\n]*\\[,;!][^$\n]*\$", text)]
+        broken += [f"{doc.name}: $$" for _ in re.findall(r"\$\$", text)]
+    assert not broken

@@ -16,19 +16,23 @@ Here $p_i$ is the chance of moving **this week**, not of ever moving. That disti
 
 Let $W(H)$ be the chance of winning within $H$ weeks, and $W_\alpha(H)$ the same after the slowdown. The share kept is
 
-$$R(H) = \frac{W_\alpha(H)}{W(H)}, \qquad H \ge k.$$
+```math
+R(H) = \frac{W_\alpha(H)}{W(H)}, \qquad H \ge k.
+```
 
 If a deal's value does not depend on how it wins, $R(H)$ is also the share of its expected revenue that is kept.
 
 ## The result
 
-$$\alpha^k \;\le\; R(H) \;\le\; R(\infty) = \prod_{i=1}^{k} \frac{\alpha\,(p_i + \ell_i)}{\alpha p_i + \ell_i} \;\le\; 1$$
+```math
+\alpha^k \;\le\; R(H) \;\le\; R(\infty) = \prod_{i=1}^{k} \frac{\alpha\,(p_i + \ell_i)}{\alpha p_i + \ell_i} \;\le\; 1
+```
 
 with $R(k) = \alpha^k$ exactly.
 
 ### Lower bound: compare one path at a time
 
-Describe a winning path by the weeks it waits in each stage, $w_1, \dots, w_k$. Its chance is $\prod_i (1 - p_i - \ell_i)^{w_i}\, p_i$.
+Describe a winning path by the weeks it waits in each stage, $w_1, \dots, w_k$. Its chance is $\prod_i (1 - p_i - \ell_i)^{w_i} p_i$.
 
 After the slowdown, the $k$ moves contribute an extra $\alpha^k$. Each waiting term can only grow, since $1 - \alpha p_i - \ell_i \ge 1 - p_i - \ell_i$. So every winning path keeps at least $\alpha^k$ of its chance. Adding up the paths that fit within $H$ weeks gives $W_\alpha(H) \ge \alpha^k W(H)$.
 
@@ -40,11 +44,15 @@ With no deadline, a deal leaves stage $i$ by moving on with chance $p_i / (p_i +
 
 ### Upper bound: split conversion from timing
 
-$$W(H) = P(\text{ever wins}) \times P(\text{in time} \mid \text{wins})$$
+```math
+W(H) = P(\text{ever wins}) \times P(\text{in time} \mid \text{wins})
+```
 
 Given a win, the wait in stage $i$ is geometric with weekly rate $p_i + \ell_i$, and the waits are independent. The slowdown lowers each rate to $\alpha p_i + \ell_i$, so each wait gets longer in distribution, and so does their sum. The timing part therefore cannot rise, which gives
 
-$$R(H) = R(\infty) \times \frac{P_\alpha(\text{in time} \mid \text{wins})}{P(\text{in time} \mid \text{wins})} \le R(\infty).$$
+```math
+R(H) = R(\infty) \times \frac{P_\alpha(\text{in time} \mid \text{wins})}{P(\text{in time} \mid \text{wins})} \le R(\infty).
+```
 
 The first factor is lost conversion. The second is lateness.
 
@@ -74,13 +82,17 @@ In the [flow model](method-contest.md), the weekly chances depend on how long a 
 
 **A new lower bound.** With skips and regressions, winning paths have different numbers of forward moves, $N$. The path argument then gives
 
-$$R(H) \;\ge\; E\!\left[\alpha^{N} \mid \text{win by } H\right] \;\ge\; \alpha^{E[N \mid \text{win by } H]}$$
+```math
+R(H) \;\ge\; E\!\left[\alpha^{N} \mid \text{win by } H\right] \;\ge\; \alpha^{E[N \mid \text{win by } H]}
+```
 
 where both averages are taken before the slowdown. The second step is Jensen's inequality.
 
 **When $R(H) \le 1$ is safe.** Let $V_h$ be the chance of winning within $h$ weeks before the slowdown. Then
 
-$$W(H) - W_\alpha(H) = E_\alpha\!\left[\sum_{t<H} (1-\alpha) \sum_{d} p(x_t, d)\,\bigl(V_{H-t-1}(d) - V_{H-t-1}(\text{wait})\bigr)\right]$$
+```math
+W(H) - W_\alpha(H) = E_\alpha\!\left[\sum_{t<H} (1-\alpha) \sum_{d} p(x_t, d)\,\bigl(V_{H-t-1}(d) - V_{H-t-1}(\text{wait})\bigr)\right]
+```
 
 where $x_t$ follows the slowed process and $d$ runs over forward moves, with a win worth 1. It follows by swapping the slowed table for the original one week at a time. So if moving forward is never worse than waiting, every term is at least zero and $R(H) \le 1$.
 
