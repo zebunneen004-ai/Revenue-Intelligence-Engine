@@ -1,0 +1,76 @@
+"""Recovery scenarios: the arithmetic, the simulated shutdowns and the published figures."""
+import csv
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from revenue_engine.flow_forecast import AGES, LOST, STAGES, WON, adjust, win_chance
+from revenue_engine.recovery import scenario_range, scenarios, speed_now, usual_miss, win_chance_along
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import recovery_study as study  # noqa: E402
+
+
+@pytest.fixture
+def table():
+    rng = np.random.default_rng(3)
+    t = np.zeros((STAGES, AGES, STAGES + 2))
+    for s in range(STAGES):
+        forward, lost = rng.uniform(0.05, 0.25, AGES), rng.uniform(0.01, 0.1, AGES)
+        t[s, :, s + 1 if s + 1 < STAGES else WON] = forward
+        t[s, :, LOST] = lost
+        t[s, :, s] = 1 - forward - lost
+    return t
+
+
+def test_a_constant_speed_matches_the_flow_model(table):
+    expected = win_chance(adjust(table, 0.6, 0.8))
+    assert np.allclose(win_chance_along(table, [(0.6, 0.8)] * 9), expected)
+
+
+def test_scenarios_by_hand():
+    t = np.zeros((STAGES, AGES, STAGES + 2))
+    t[:, :, :STAGES] = np.eye(STAGES)[:, None, :]
+    t[3, :, 3], t[3, :, WON] = 0.5, 0.5
+    value = np.zeros((STAGES, AGES))
+    value[3, 0] = 100
+    # Two weeks ahead. Closed means no wins at all.
+    assert scenarios(t, value, 0.0, 0.0, back_in=(0, 1, None), horizon=2) == pytest.approx([75, 50, 0])
+    assert scenarios(t, value, 0.0, 0.0, price=0.9, back_in=(0,), horizon=2) == pytest.approx([67.5])
+
+
+def test_a_later_recovery_never_helps_when_work_is_slow(table):
+    value = np.full((STAGES, AGES), 10.0)
+    path = scenarios(table, value, 0.3, 1.0)
+    assert path == sorted(path, reverse=True)
+    assert path[0] == pytest.approx((value * win_chance(table)).sum())
+
+
+def test_speed_and_range():
+    assert speed_now([50, 10, 10], [20, 20, 20]) == pytest.approx(25 / 45)
+    with pytest.raises(ValueError):
+        speed_now([1], [1, 2])
+    assert usual_miss([100] * 11, [90] * 11) is None
+    assert usual_miss([100] * 12, [100 - i for i in range(12)]) == pytest.approx(0.10)
+    assert scenario_range([50, 80], 0.1) == pytest.approx((45, 88))
+    assert scenario_range([50, 80], 1.5)[0] == 0
+
+
+def test_the_slow_clock_delays_only_what_is_still_to_come():
+    day = lambda n: pd.Timestamp("2023-06-02") + pd.Timedelta(days=n)
+    raw = {"opportunities": pd.DataFrame({"opportunity_id": ["a", "b"], "created_at": [day(0), day(14)], "closed_at": [day(10), day(28)]}),
+           "stage_history": pd.DataFrame({"opportunity_id": ["a", "a", "b"], "entered_at": [day(0), day(10), day(21)]}),
+           "amount_history": pd.DataFrame({"opportunity_id": ["b"], "effective_at": [day(14)]})}
+    speed = np.ones(20)
+    speed[1:3] = 0.5  # days 7 to 21 run at half speed
+    out = study.slow_clock(raw, speed)
+    assert out["stage_history"].entered_at.tolist() == [day(0), day(13), day(24)]
+    assert out["opportunities"].closed_at.tolist() == [day(13), day(31)]
+    assert out["amount_history"].effective_at.tolist() == [day(14)]
+    same = study.slow_clock(raw, np.ones(20))
+    assert same["opportunities"].equals(raw["opportunities"])
