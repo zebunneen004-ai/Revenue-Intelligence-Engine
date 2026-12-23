@@ -262,7 +262,7 @@
       const touched = new Set(found.flatMap(c => c.ids)).size;
       return [el("h1", {}, touched ? K.plural(touched, "open deal") + (touched === 1 ? " has" : " have") + " something missing or doubtful" : "Nothing missing or doubtful was found"),
         el("p", {className: "lead"}, K.plural(v.count.end, "open deal") + " checked" + (at.filter.market || at.filter.owner ? " for " + v.name : "") + ". These checks find gaps. They cannot tell you whether an amount or a probability is true."),
-        a && (a.same ? el("p", {className: "flag", style: "border-color:var(--up);background:var(--wash)"}, "\u2713 The forecast and the pipeline use the same " + K.plural(v.count.end, "open deal") + ", worth " + cash(v.open.end) + ".")
+        a && (a.same ? el("p", {className: "flag", style: "border-color:var(--ink);background:var(--wash)"}, "\u2713 The forecast and the pipeline use the same " + K.plural(v.count.end, "open deal") + ", worth " + cash(v.open.end) + ".")
           : el("p", {className: "flag"}, "The stage history and the later export do not match. The history has " + K.plural(Math.abs(a.deals), "open deal") + (a.deals < 0 ? " fewer" : " more") + ", a difference of " + cash(K.abs(a.value)) + (a.day !== model.current ? ". The history is read up to Friday " + K.date(a.day, "month") + "." : ". Check that both cover the same deals."))),
         section("Checks", null, table(["Check", {t: "Open deals", n: 1}, "Why it matters"], checks.map(c => el("tr", {}, el("th", {scope: "row"}, c.name), el("td", {className: "n"}, c.skipped ? "Not checked" : c.ids.length ? fig(c.ids.length.toLocaleString("en-US"), () => showItems(c.name, c.ids.map(id => ({id, amount: model.sides[1].get(id).amount})), c.fix)) : "None"), el("td", {}, c.skipped ? "The exports have no column for this." : c.fix))), "Data checks"),
           off.length > 0 && el("p", {className: "note more"}, "Checks marked as not checked are not a pass.")),
@@ -301,18 +301,18 @@
   const speedChart = d => chart((w, box) => {
     const xs = d.weekly_speed, h = 200, left = 46, base = 168, step = (w - left) / xs.length, top = Math.max(1.5, ...xs.map(x => x.moved / x.expected)), y = r => base - 150 * r / top;
     const every = Math.ceil(xs.length / (w < 520 ? 4 : 7));
-    return svg("svg", {viewBox: `0 0 ${w} ${h}`}, xs.map((x, i) => { const r = x.moved / x.expected, bar = svg("rect", {x: left + i * step + 1.5, y: y(r), width: Math.max(2, step - 4), height: Math.max(1, base - y(r)), fill: x.caution ? "#d98a1c" : "#8fadb2"});
+    return svg("svg", {viewBox: `0 0 ${w} ${h}`}, xs.map((x, i) => { const r = x.moved / x.expected, bar = svg("rect", {x: left + i * step + 1.5, y: y(r), width: Math.max(2, step - 4), height: Math.max(1, base - y(r)), fill: x.caution ? "#d5121e" : "#c4c4ca"});
         const hit = svg("rect", {x: left + i * step, y: 10, width: step, height: base - 10, fill: "transparent"}); tips(box, hit, left + (i + .5) * step, y(r), K.date(x.friday, "short") + ": " + x.moved + " moved, " + x.expected.toFixed(0) + " expected"); return [bar, hit]; }),
-      svg("line", {x1: left, x2: w, y1: y(1), y2: y(1), stroke: "#13262c", "stroke-dasharray": "5 4", "pointer-events": "none"}), svg("line", {x1: left, x2: w, y1: base, y2: base, stroke: "#13262c"}),
+      svg("line", {x1: left, x2: w, y1: y(1), y2: y(1), stroke: "#111113", "stroke-dasharray": "5 4", "pointer-events": "none"}), svg("line", {x1: left, x2: w, y1: base, y2: base, stroke: "#111113"}),
       [[1, "100%"], [0, "0%"]].map(([v, t]) => svg("text", {x: left - 8, y: y(v) + 4, "text-anchor": "end"}, t)),
       xs.map((x, i) => i % every === 0 && w - (left + i * step) > 100 ? svg("text", {x: left + i * step, y: base + 21}, K.date(x.friday, "short")) : null), svg("text", {x: w, y: base + 21, "text-anchor": "end"}, K.date(xs[xs.length - 1].friday, "short")));
   }, "Deals moving forward each week as a share of normal", ["Week ending", {t: "Moved", n: 1}, {t: "Expected", n: 1}, {t: "Caution", n: 1}], d.weekly_speed.map(x => [K.date(x.friday), String(x.moved), x.expected.toFixed(1), x.caution ? "Open" : "Quiet"]))
-    .concat(d.weekly_speed.some(x => x.caution) ? el("p", {className: "key"}, el("span", {className: "k", style: "--c:#d98a1c"}, "Caution open"), el("span", {className: "k", style: "--c:#8fadb2"}, "No caution")) : []);
+    .concat(d.weekly_speed.some(x => x.caution) ? el("p", {className: "key"}, el("span", {className: "k", style: "--c:#d5121e"}, "Caution open"), el("span", {className: "k", style: "--c:#c4c4ca"}, "No caution")) : []);
   const recordChart = d => chart((w, box) => {
     const xs = d.track_record.weeks, h = 220, left = 52, right = w - 74, base = 188, top = Math.max(...xs.flatMap(x => [x.forecast, x.actual])) * 1.05 || 1, y = v => base - 172 * v / top, x = i => left + (right - left) * i / Math.max(1, xs.length - 1);
     const line = (k, color, dash) => svg("polyline", {points: xs.map((p, i) => x(i) + "," + y(p[k])).join(" "), fill: "none", stroke: color, "stroke-width": 2.5, "stroke-dasharray": dash});
-    const ends = [["forecast", "Forecast", "#0b7481"], ["actual", "Actual", "#13262c"]].map(([k, t, c]) => ({t, c, y: y(xs[xs.length - 1][k]) + 4})).sort((a, b) => a.y - b.y); ends[1].y = Math.max(ends[1].y, ends[0].y + 16);
-    return svg("svg", {viewBox: `0 0 ${w} ${h}`}, [0, top / 2, top].map(v => [svg("line", {x1: left, x2: right, y1: y(v), y2: y(v), stroke: v ? "#e0e8e8" : "#13262c"}), svg("text", {x: left - 8, y: y(v) + 4, "text-anchor": "end"}, K.short(hundred(v)))]), line("forecast", "#0b7481", "6 4"), line("actual", "#13262c", "none"),
+    const ends = [["forecast", "Forecast", "#6b6b72"], ["actual", "Actual", "#111113"]].map(([k, t, c]) => ({t, c, y: y(xs[xs.length - 1][k]) + 4})).sort((a, b) => a.y - b.y); ends[1].y = Math.max(ends[1].y, ends[0].y + 16);
+    return svg("svg", {viewBox: `0 0 ${w} ${h}`}, [0, top / 2, top].map(v => [svg("line", {x1: left, x2: right, y1: y(v), y2: y(v), stroke: v ? "#e9e9eb" : "#111113"}), svg("text", {x: left - 8, y: y(v) + 4, "text-anchor": "end"}, K.short(hundred(v)))]), line("forecast", "#8e8e95", "6 4"), line("actual", "#111113", "none"),
       ends.map(e => svg("text", {x: right + 8, y: e.y, style: "fill:" + e.c + ";font-weight:640"}, e.t)), xs.map((p, i) => { const hit = svg("rect", {x: x(i) - (right - left) / xs.length / 2, y: 8, width: (right - left) / xs.length, height: base - 8, fill: "transparent"}); tips(box, hit, x(i), y(Math.max(p.forecast, p.actual)), K.date(p.friday, "short") + ": forecast " + K.short(hundred(p.forecast)) + ", actual " + K.short(hundred(p.actual))); return hit; }),
       svg("text", {x: left, y: base + 21}, K.date(xs[0].friday, "short")), svg("text", {x: right, y: base + 21, "text-anchor": "end"}, K.date(xs[xs.length - 1].friday, "short")));
   }, "Past 60-day forecasts against actual revenue", ["Forecast made", {t: "Forecast", n: 1}, {t: "Actual", n: 1}], d.track_record.weeks.map(x => [K.date(x.friday), K.full(hundred(x.forecast)), K.full(hundred(x.actual))]));
@@ -380,6 +380,9 @@
     try { body = draws[at.screen](); }
     catch (e) { body = [el("h1", {}, "These numbers do not add up"), el("p", {className: "lead"}, "Nothing is shown, because a total did not match its deals. " + e.message + ". Please report this with the column names of your export.")]; }
     main.replaceChildren(); add(main, [body]);
+    const hero = el("div", {className: "hero"});  // the opening statement sits on black, with the header
+    while (main.firstElementChild?.matches("h1,.lead,.figures,.big,.note")) hero.append(main.firstElementChild);
+    if (hero.childElementCount) main.prepend(hero);
     const shell = model && at.screen !== "files";
     $("rail").hidden = !shell;
     $("source").textContent = shell ? (simulated ? "Simulated software company. " : "Your exports. ") + span() : "";
