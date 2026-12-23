@@ -38,15 +38,19 @@ The forecast barely moved while revenue fell, so it ran about 41% too high. Of t
 
 ## 3. Can you catch it before the results arrive?
 
-A 60-day forecast cannot be marked for 60 days, but deal movement can be checked every week. Scaling the forecast by how quickly deals are moving **cut its error by 36%** after a large slowdown and left it level in stable conditions.
+Yes, in simulation. A 60-day forecast cannot be marked for 60 days, but deal movement can be checked every week.
 
-![Forecast error before and after pace adjustment](screenshots/early-warning.png)
+The **flow model** steps the pipeline forward stage by stage, then corrects it with three things visible right now: how fast deals are moving, how many are being lost, and what won deals close for. On 60 simulated businesses it had never seen, it beat five rival methods. After a sharp slowdown it cut the original forecast's error by **42%**.
 
-The pass marks were [published before the test](docs/early-warning-protocol.md), which used 60 simulated businesses that played no part in the design. All six were met. It flagged 83% of large slowdowns within 8 weeks, with 0.4 false alarms per year in stable businesses. It missed most modest slowdowns that early, and it cannot see discounting at all. [Results and failures](docs/early-warning.md)
+![Average forecast error for seven methods](screenshots/method-contest.png)
+
+The [plan was published before the test](docs/method-contest-protocol.md), and every pass mark was met. The ideas behind it are [established](docs/related-work.md), mostly in insurance. What is offered here is the combination and the evidence. [Results, scenario by scenario](docs/method-contest.md)
+
+A simpler alarm based on deal pace flagged 83% of large slowdowns within 8 weeks, with 0.4 false alarms per year in stable businesses. It missed most modest slowdowns that early. [How the alarm works](docs/early-warning.md)
 
 ## 4. Does any of this hold on real data?
 
-Partly. On 27 weeks of real loan applications to a Dutch lender, the simple stage-rate forecast was **off by 5.1% on average**. Pace adjustment made little difference there, and the evidence cannot say whether it helped. That lender had no sharp slowdown, so the early warning still needs a real one to prove itself. [Real data results](docs/real-data-test.md)
+Partly. On 27 weeks of real loan applications to a Dutch lender, the simple stage-rate forecast was **off by 5.1% on average**. The flow model did better for all loans together, at 3.9%, but the difference could be chance, and for home improvement loans it did clearly worse. That lender had no sharp slowdown, so the live corrections still need a real one to prove themselves. [Real data results](docs/real-data-test.md) · [All methods on the loans](docs/method-contest.md#real-loan-data)
 
 ## 5. Does a more complex model help?
 
@@ -86,9 +90,11 @@ python scripts/audit_release.py
 
 ## Next
 
-1. **Early warning in the browser tool:** upload several months of exports and see the caution and adjusted forecast.
-2. **Written briefing:** let an AI model draft the weekly summary, and have code reject any number that is not in the ledger.
-3. **Feedback from sales operations teams** on the browser tool.
+1. **A real slowdown:** find public data where a staged process clearly slowed, and test the flow model on it.
+2. **The theory:** work out when live corrections help, when they hurt, and how many deals are needed to tell.
+3. **The flow model in the browser tool:** upload several months of exports and see the corrected forecast.
+4. **Written briefing:** let an AI model draft the weekly summary, and have code reject any number that is not in the ledger.
+5. **Feedback from sales operations teams** on the browser tool.
 
 ## Find your way around
 

@@ -6,6 +6,8 @@ All data is simulated. The rule, settings and pass marks were [published](early-
 
 ![Forecast error before and after pace adjustment in seven scenarios](../screenshots/early-warning.png)
 
+A later [method contest](method-contest.md) tested pace against established methods and produced a stronger model, which also handles discounting.
+
 ## The idea
 
 A 60-day forecast cannot be marked for 60 days. Deal movement can be checked every Friday.

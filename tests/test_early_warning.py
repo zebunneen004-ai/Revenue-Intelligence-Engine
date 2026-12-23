@@ -80,7 +80,7 @@ def test_published_figures_match_the_summary():
                                             "coverage", "adjusted_coverage")]
         assert "| " + " | ".join(row) + " |" in table
     checks = SUMMARY["checks"]
-    assert f"cut its error by {-100 * checks['error_change_after_large_slowdown']['value']:.0f}%" in readme
+    assert f"cut its error by {-100 * checks['error_change_after_large_slowdown']['value']:.0f}%" in report
     assert f"{pct(checks['large_slowdown_flagged_within_8_weeks']['value'])} of large slowdowns" in readme
     assert f"ran {pct(SUMMARY['scenarios']['large']['bias'])} too high" in report
 

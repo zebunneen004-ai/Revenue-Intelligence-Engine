@@ -1,0 +1,338 @@
+{
+  "businesses": 60,
+  "checks": {
+    "flow_against_pace": {
+      "value": -0.0503,
+      "interval_95": [
+        -0.0667,
+        -0.0356
+      ],
+      "passed": true
+    },
+    "flow_against_refreshed": {
+      "value": -0.0844,
+      "interval_95": [
+        -0.1051,
+        -0.0647
+      ],
+      "passed": true
+    },
+    "flow_against_chain": {
+      "value": -0.1497,
+      "interval_95": [
+        -0.1726,
+        -0.1267
+      ],
+      "passed": true
+    },
+    "flow_against_chain_recent": {
+      "value": -0.0442,
+      "interval_95": [
+        -0.0603,
+        -0.0289
+      ],
+      "passed": true
+    },
+    "flow_against_results": {
+      "value": -0.1941,
+      "interval_95": [
+        -0.2163,
+        -0.1705
+      ],
+      "passed": true
+    },
+    "large_slowdown_against_original": {
+      "value": -0.4233,
+      "interval_95": [
+        -0.471,
+        -0.372
+      ],
+      "passed": true
+    },
+    "discounting_against_original": {
+      "value": -0.3611,
+      "interval_95": [
+        -0.4156,
+        -0.3008
+      ],
+      "passed": true
+    },
+    "stable_against_original": {
+      "value": -0.0524,
+      "interval_95": [
+        -0.0985,
+        -0.0051
+      ],
+      "passed": true
+    }
+  },
+  "error_without_discounting": {
+    "original": 0.3049,
+    "results": 0.2979,
+    "refreshed": 0.2622,
+    "chain": 0.2824,
+    "chain_recent": 0.2512,
+    "pace": 0.2528,
+    "flow": 0.2401
+  },
+  "error": {
+    "stable": {
+      "original": 0.2393,
+      "results": 0.2676,
+      "refreshed": 0.2297,
+      "chain": 0.228,
+      "chain_recent": 0.2288,
+      "pace": 0.2368,
+      "flow": 0.2268
+    },
+    "seasonal": {
+      "original": 0.2353,
+      "results": 0.2754,
+      "refreshed": 0.231,
+      "chain": 0.2266,
+      "chain_recent": 0.2312,
+      "pace": 0.2458,
+      "flow": 0.2296
+    },
+    "small": {
+      "original": 0.2559,
+      "results": 0.2583,
+      "refreshed": 0.2264,
+      "chain": 0.2357,
+      "chain_recent": 0.2216,
+      "pace": 0.2344,
+      "flow": 0.2199
+    },
+    "medium": {
+      "original": 0.2934,
+      "results": 0.3227,
+      "refreshed": 0.2634,
+      "chain": 0.2766,
+      "chain_recent": 0.2549,
+      "pace": 0.2549,
+      "flow": 0.2453
+    },
+    "large": {
+      "original": 0.4769,
+      "results": 0.3652,
+      "refreshed": 0.3487,
+      "chain": 0.4264,
+      "chain_recent": 0.3122,
+      "pace": 0.2915,
+      "flow": 0.2751
+    },
+    "seasonal_medium": {
+      "original": 0.3287,
+      "results": 0.2983,
+      "refreshed": 0.2742,
+      "chain": 0.3008,
+      "chain_recent": 0.2585,
+      "pace": 0.2535,
+      "flow": 0.244
+    },
+    "discount": {
+      "original": 0.3755,
+      "results": 0.2843,
+      "refreshed": 0.327,
+      "chain": 0.352,
+      "chain_recent": 0.3272,
+      "pace": 0.3583,
+      "flow": 0.2399
+    }
+  },
+  "bias": {
+    "stable": {
+      "original": 0.0576,
+      "results": -0.0007,
+      "refreshed": 0.0071,
+      "chain": 0.0363,
+      "chain_recent": 0.0084,
+      "pace": 0.0347,
+      "flow": 0.0138
+    },
+    "seasonal": {
+      "original": 0.0362,
+      "results": 0.0093,
+      "refreshed": 0.0218,
+      "chain": 0.0252,
+      "chain_recent": 0.0209,
+      "pace": 0.0071,
+      "flow": 0.006
+    },
+    "small": {
+      "original": 0.165,
+      "results": 0.0092,
+      "refreshed": 0.0814,
+      "chain": 0.1302,
+      "chain_recent": 0.0622,
+      "pace": 0.0756,
+      "flow": 0.0451
+    },
+    "medium": {
+      "original": 0.1671,
+      "results": 0.0463,
+      "refreshed": 0.0715,
+      "chain": 0.1304,
+      "chain_recent": 0.0436,
+      "pace": 0.0282,
+      "flow": 0.0066
+    },
+    "large": {
+      "original": 0.4457,
+      "results": 0.1177,
+      "refreshed": 0.2366,
+      "chain": 0.3849,
+      "chain_recent": 0.1638,
+      "pace": 0.118,
+      "flow": 0.0938
+    },
+    "seasonal_medium": {
+      "original": 0.262,
+      "results": 0.0781,
+      "refreshed": 0.1496,
+      "chain": 0.2309,
+      "chain_recent": 0.1078,
+      "pace": 0.0867,
+      "flow": 0.0827
+    },
+    "discount": {
+      "original": 0.322,
+      "results": 0.0719,
+      "refreshed": 0.2588,
+      "chain": 0.2953,
+      "chain_recent": 0.2605,
+      "pace": 0.2934,
+      "flow": 0.0729
+    }
+  },
+  "coverage": {
+    "stable": {
+      "original": 0.7636,
+      "results": 0.7536,
+      "refreshed": 0.7615,
+      "chain": 0.7692,
+      "chain_recent": 0.7641,
+      "pace": 0.7684,
+      "flow": 0.7833
+    },
+    "seasonal": {
+      "original": 0.7627,
+      "results": 0.7785,
+      "refreshed": 0.7759,
+      "chain": 0.7691,
+      "chain_recent": 0.7674,
+      "pace": 0.7458,
+      "flow": 0.7509
+    },
+    "small": {
+      "original": 0.773,
+      "results": 0.8265,
+      "refreshed": 0.7853,
+      "chain": 0.7868,
+      "chain_recent": 0.8193,
+      "pace": 0.814,
+      "flow": 0.8087
+    },
+    "medium": {
+      "original": 0.6991,
+      "results": 0.7516,
+      "refreshed": 0.7659,
+      "chain": 0.7282,
+      "chain_recent": 0.7728,
+      "pace": 0.7843,
+      "flow": 0.7962
+    },
+    "large": {
+      "original": 0.6208,
+      "results": 0.7999,
+      "refreshed": 0.7464,
+      "chain": 0.6506,
+      "chain_recent": 0.7939,
+      "pace": 0.8423,
+      "flow": 0.8339
+    },
+    "seasonal_medium": {
+      "original": 0.6983,
+      "results": 0.8087,
+      "refreshed": 0.7682,
+      "chain": 0.7103,
+      "chain_recent": 0.7858,
+      "pace": 0.8173,
+      "flow": 0.7933
+    },
+    "discount": {
+      "original": 0.68,
+      "results": 0.8013,
+      "refreshed": 0.715,
+      "chain": 0.6977,
+      "chain_recent": 0.7206,
+      "pace": 0.7062,
+      "flow": 0.8348
+    }
+  },
+  "relative_width": {
+    "stable": {
+      "original": 1.0,
+      "results": 1.1437,
+      "refreshed": 0.9867,
+      "chain": 0.9707,
+      "chain_recent": 0.9801,
+      "pace": 1.0161,
+      "flow": 0.9696
+    },
+    "seasonal": {
+      "original": 1.0,
+      "results": 1.2266,
+      "refreshed": 1.0127,
+      "chain": 0.9656,
+      "chain_recent": 1.0002,
+      "pace": 1.0333,
+      "flow": 0.9557
+    },
+    "small": {
+      "original": 1.0,
+      "results": 1.1528,
+      "refreshed": 0.9602,
+      "chain": 0.9584,
+      "chain_recent": 0.9627,
+      "pace": 1.0153,
+      "flow": 0.9538
+    },
+    "medium": {
+      "original": 1.0,
+      "results": 1.1982,
+      "refreshed": 1.0169,
+      "chain": 0.9695,
+      "chain_recent": 0.9939,
+      "pace": 0.9931,
+      "flow": 0.9744
+    },
+    "large": {
+      "original": 1.0,
+      "results": 1.0855,
+      "refreshed": 0.944,
+      "chain": 0.9395,
+      "chain_recent": 0.9176,
+      "pace": 0.9578,
+      "flow": 0.8965
+    },
+    "seasonal_medium": {
+      "original": 1.0,
+      "results": 1.2355,
+      "refreshed": 0.9912,
+      "chain": 0.9482,
+      "chain_recent": 0.9921,
+      "pace": 1.0196,
+      "flow": 0.9483
+    },
+    "discount": {
+      "original": 1.0,
+      "results": 1.0791,
+      "refreshed": 0.9647,
+      "chain": 0.9657,
+      "chain_recent": 0.9574,
+      "pace": 1.0159,
+      "flow": 0.9271
+    }
+  }
+}

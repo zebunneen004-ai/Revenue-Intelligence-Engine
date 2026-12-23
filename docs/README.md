@@ -9,6 +9,7 @@
 - [Forecasting study and Power BI report](forecasting-study.md)
 - [Catching a failing forecast early](early-warning.md)
 - [Early warning test: pass marks set in advance](early-warning-protocol.md)
+- [Which forecasting method holds up best?](method-contest.md)
 - [Method contest: plan published in advance](method-contest-protocol.md)
 - [Has this been done before?](related-work.md)
 - [What happened on real data](real-data-test.md)
