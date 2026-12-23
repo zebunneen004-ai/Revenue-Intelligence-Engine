@@ -1,0 +1,150 @@
+{
+  "businesses": 60,
+  "checks": {
+    "false_cautions_per_year_stable": {
+      "value": 0.3953,
+      "interval_95": [
+        0.2433,
+        0.5778
+      ],
+      "passed": true
+    },
+    "false_cautions_per_year_seasonal": {
+      "value": 0.6538,
+      "interval_95": [
+        0.4713,
+        0.8667
+      ],
+      "passed": true
+    },
+    "large_slowdown_flagged_within_8_weeks": {
+      "value": 0.8333,
+      "interval_95": [
+        0.7333,
+        0.9167
+      ],
+      "passed": true
+    },
+    "low_miss_ratio_caution_vs_clear": {
+      "value": 1.7384,
+      "interval_95": [
+        1.3734,
+        2.169
+      ],
+      "passed": true
+    },
+    "error_change_after_large_slowdown": {
+      "value": -0.3609,
+      "interval_95": [
+        -0.4105,
+        -0.3065
+      ],
+      "passed": true
+    },
+    "error_change_when_stable": {
+      "value": -0.0052,
+      "interval_95": [
+        -0.0572,
+        0.0472
+      ],
+      "passed": true
+    }
+  },
+  "scenarios": {
+    "stable": {
+      "flagged_within_8_weeks": 0.0167,
+      "median_weeks_to_flag": null,
+      "share_of_weeks_under_caution": 0.0138,
+      "bias": 0.0708,
+      "error": 0.2305,
+      "coverage": 0.8114,
+      "adjusted_bias": 0.0572,
+      "adjusted_error": 0.2293,
+      "adjusted_coverage": 0.7949,
+      "average_actual_aed": 1961440,
+      "width_change": -0.0241
+    },
+    "seasonal": {
+      "flagged_within_8_weeks": 0.0333,
+      "median_weeks_to_flag": null,
+      "share_of_weeks_under_caution": 0.0585,
+      "bias": 0.0756,
+      "error": 0.2354,
+      "coverage": 0.7837,
+      "adjusted_bias": 0.0466,
+      "adjusted_error": 0.245,
+      "adjusted_coverage": 0.792,
+      "average_actual_aed": 1944236,
+      "width_change": 0.0534
+    },
+    "small": {
+      "flagged_within_8_weeks": 0.1833,
+      "median_weeks_to_flag": null,
+      "share_of_weeks_under_caution": 0.0812,
+      "bias": 0.1298,
+      "error": 0.2586,
+      "coverage": 0.7842,
+      "adjusted_bias": 0.0614,
+      "adjusted_error": 0.2395,
+      "adjusted_coverage": 0.779,
+      "average_actual_aed": 1910326,
+      "width_change": -0.0303
+    },
+    "medium": {
+      "flagged_within_8_weeks": 0.45,
+      "median_weeks_to_flag": 10.5,
+      "share_of_weeks_under_caution": 0.217,
+      "bias": 0.233,
+      "error": 0.3272,
+      "coverage": 0.728,
+      "adjusted_bias": 0.0799,
+      "adjusted_error": 0.2681,
+      "adjusted_coverage": 0.7922,
+      "average_actual_aed": 1738878,
+      "width_change": -0.0375
+    },
+    "large": {
+      "flagged_within_8_weeks": 0.8333,
+      "median_weeks_to_flag": 6.0,
+      "share_of_weeks_under_caution": 0.6208,
+      "bias": 0.4174,
+      "error": 0.4564,
+      "coverage": 0.6221,
+      "adjusted_bias": 0.1167,
+      "adjusted_error": 0.2916,
+      "adjusted_coverage": 0.8013,
+      "average_actual_aed": 1477481,
+      "width_change": -0.068
+    },
+    "seasonal_medium": {
+      "flagged_within_8_weeks": 0.3333,
+      "median_weeks_to_flag": 14.0,
+      "share_of_weeks_under_caution": 0.3033,
+      "bias": 0.1894,
+      "error": 0.2941,
+      "coverage": 0.7562,
+      "adjusted_bias": 0.0402,
+      "adjusted_error": 0.243,
+      "adjusted_coverage": 0.8304,
+      "average_actual_aed": 1756771,
+      "width_change": -0.03
+    },
+    "discount": {
+      "flagged_within_8_weeks": 0.0167,
+      "median_weeks_to_flag": null,
+      "share_of_weeks_under_caution": 0.0138,
+      "bias": 0.3385,
+      "error": 0.3746,
+      "coverage": 0.7363,
+      "adjusted_bias": 0.3215,
+      "adjusted_error": 0.368,
+      "adjusted_coverage": 0.7293,
+      "average_actual_aed": 1569152,
+      "width_change": -0.0091
+    }
+  },
+  "low_miss_rate": {
+    "under_caution": 0.3242,
+    "clear": 0.1865
+  }
+}

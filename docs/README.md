@@ -6,6 +6,7 @@
 - [How reliable was the 60-day forecast?](forecast-ranges.md)
 - [When a revenue range stops covering outcomes](range-stress-test.md)
 - [Forecasting study and Power BI report](forecasting-study.md)
+- [Catching a failing forecast early](early-warning.md)
 - [Early warning test: pass marks set in advance](early-warning-protocol.md)
 
 ## Reference

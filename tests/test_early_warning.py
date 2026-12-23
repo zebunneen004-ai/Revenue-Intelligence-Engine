@@ -1,5 +1,8 @@
 """Hand-worked examples and invariants for the caution rule and pace adjustment."""
+import json
 from math import nan, sqrt
+from pathlib import Path
+import runpy
 
 import pytest
 
@@ -51,3 +54,44 @@ def test_frozen_rule_opens_on_a_steady_shortfall():
     assert [on for on, _ in result] == [False, False, False, True]
     assert result[-1][1] == 0.75
     assert 4 * 1.25 / sqrt(4) == 2.5
+
+
+ROOT = Path(__file__).resolve().parents[1]
+STUDY = runpy.run_path(str(ROOT / "scripts/early_warning_study.py"))
+SUMMARY = json.loads((ROOT / "results/early_warning/summary.json").read_text(encoding="utf-8"))
+
+
+def test_published_summary_matches_the_archived_weeks():
+    assert STUDY["evaluate"](ROOT / "results/early_warning/weekly.csv") == SUMMARY
+    assert SUMMARY["businesses"] == 60 and all(c["passed"] for c in SUMMARY["checks"].values())
+
+
+def test_published_figures_match_the_summary():
+    report = (ROOT / "docs/early-warning.md").read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    pct = lambda v: f"{100 * v:.0f}%"
+    names = {"large": "Large slowdown", "medium": "Medium slowdown", "seasonal_medium": "Seasonal and medium",
+             "small": "Small slowdown", "seasonal": "Seasonal, no slowdown", "stable": "Stable",
+             "discount": "Discounting"}
+    table = report.replace("*", "")
+    for key, name in names.items():
+        s = SUMMARY["scenarios"][key]
+        row = [name] + [pct(s[k]) for k in ("flagged_within_8_weeks", "error", "adjusted_error",
+                                            "coverage", "adjusted_coverage")]
+        assert "| " + " | ".join(row) + " |" in table
+    checks = SUMMARY["checks"]
+    assert f"cut its error by {-100 * checks['error_change_after_large_slowdown']['value']:.0f}%" in readme
+    assert f"{pct(checks['large_slowdown_flagged_within_8_weeks']['value'])} of large slowdowns" in readme
+    assert f"ran {pct(SUMMARY['scenarios']['large']['bias'])} too high" in report
+
+
+def test_blind_spot_scenario_is_invisible_to_the_rule():
+    """Discounting changes revenue only, so weekly signals must equal the stable run."""
+    rows = {}
+    with (ROOT / "results/early_warning/weekly.csv").open(encoding="utf-8") as f:
+        for line in f:
+            r = line.rstrip().split(",")
+            rows.setdefault(r[1], []).append((r[0], *r[3:10], r[10]))
+    stable, discount = rows["stable"], rows["discount"]
+    assert [r[:-1] for r in stable] == [r[:-1] for r in discount]
+    assert [r[-1] for r in stable] != [r[-1] for r in discount]

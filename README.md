@@ -4,7 +4,7 @@
 
 **Why did the pipeline move, how uncertain is the forecast, and when should you stop trusting it?**
 
-A Python toolkit for sales operations. It explains week-to-week pipeline changes deal by deal, puts tested ranges around a 60-day revenue forecast, and measures how those ranges fail when selling conditions change.
+A Python toolkit for sales operations. It explains week-to-week pipeline changes deal by deal, puts tested ranges around a 60-day revenue forecast, and warns when that forecast is going wrong before the results arrive.
 
 [**Download the pipeline review**](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/pipeline-review.html) · [**Download the forecast replay**](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/raw/refs/heads/main/examples/v2/forecast-ranges.html)
 
@@ -36,7 +36,15 @@ The forecast barely moved while revenue fell, so it ran about 41% too high. Of t
 
 [Study, limitations and data](docs/range-stress-test.md) · [How the ranges work](docs/forecast-ranges.md)
 
-## 3. Does a more complex model help?
+## 3. Can you catch it before the results arrive?
+
+A 60-day forecast cannot be marked for 60 days, but deal movement can be checked every week. Scaling the forecast by how quickly deals are moving **cut its error by 36%** after a large slowdown and left it level in stable conditions.
+
+![Forecast error before and after pace adjustment](screenshots/early-warning.png)
+
+The pass marks were [published before the test](docs/early-warning-protocol.md), which used 60 simulated businesses that played no part in the design. All six were met. It flagged 83% of large slowdowns within 8 weeks, with 0.4 false alarms per year in stable businesses. It missed most modest slowdowns that early, and it cannot see discounting at all. [Results and failures](docs/early-warning.md)
+
+## 4. Does a more complex model help?
 
 There was no consistent winner. Simple historical stage rates had the lowest error in the main 20,000-deal simulation. A richer logistic model beat them in 13 of 20 separate simulations, but the interval for the difference included zero. [Six methods, calibration checks and a six-page Power BI report](docs/forecasting-study.md)
 
@@ -67,16 +75,16 @@ python scripts/audit_release.py
 ## What this does not show
 
 - **The sales data is simulated.** It shows how the methods behave under known conditions. It is not evidence about any real company.
-- **One slowdown was tested**, and it was a strong one. Smaller or slower changes may look different.
+- **The slowdowns are tidy.** Deal movement and revenue fall together. Late or batched CRM updates were not tested.
 - **The simulator is simplified.** Segment, industry and deal size have little effect on who wins, which limits what a richer model can learn.
 - **The one real dataset covers lead conversion, not revenue.** See the [Olist study](results/real_validation/olist_real_data_findings.md).
 - **No real CRM export has been tested.** The review currently reads the project's own Salesforce snapshot format, not any CSV file.
 
 ## Next
 
-1. **Early warning:** flag a failing forecast before its 60-day results arrive, tested on smaller slowdowns and seasonal swings.
-2. **Real process data:** repeat the method on a public event log.
-3. **Any CRM export:** column mapping and data checks, with everything kept on the user's machine.
+1. **Real process data:** repeat the early warning test on a public event log.
+2. **Any CRM export:** column mapping and data checks, with everything kept on the user's machine.
+3. **Early warning in the weekly review:** show the caution and the adjusted forecast beside the pipeline changes.
 
 ## Find your way around
 
