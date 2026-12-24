@@ -170,6 +170,53 @@ def test_untidy_but_usable_files(tmp_path):
     assert notes == {"rows": 5, "short_rows": 1, "blank_amounts": 1, "reopened": 0, "changes_after_closing": 1, "currency": "AED"}
 
 
+def wide(rows):
+    """The same history as HubSpot exports it: one row per deal, with the day it entered each stage."""
+    heads = [f'"Date entered ""{s} (Sales Pipeline)"""' for s in ("Discovery", "Contract Sent", "Closed Won", "Closed Lost")]
+    return "Record ID,Deal Stage,Amount,Deal Currency Code,Create Date," + ",".join(heads) + "\n" + rows
+
+
+def test_a_hubspot_export_reads_like_a_history_report(tmp_path):
+    rows = ("1,Closed Won,500,AED,2026-01-01,2026-01-02,2026-01-09,2026-01-20,\n"
+            "2,Closed Lost,70,AED,2026-01-01,2026-01-05,,,2026-01-05\n"
+            "3,Discovery,40,AED,2026-01-01,2026-02-01,2026-01-15,,\n"
+            "4,Discovery,10,AED,2026-01-01,,,,\n")
+    path = tmp_path / "hubspot.csv"
+    path.write_text(wide(rows), encoding="utf-8")
+    events, labels, notes = o.read_history(path, "Discovery,Contract Sent")
+    long = save(tmp_path, "1,2026-01-02,Discovery,500\n1,2026-01-09,Contract Sent,500\n1,2026-01-20,Closed Won,500\n2,2026-01-05,Discovery,70\n"
+                          "2,2026-01-05,Closed Lost,70\n3,2026-01-15,Contract Sent,40\n3,2026-02-01,Discovery,40")
+    assert (events, labels) == o.read_history(long, "Discovery,Contract Sent")[:2]
+    assert (notes["currency"], notes["latest_amounts"], notes["no_stage_dates"]) == ("AED", 3, 1)
+    # The API spells the same columns differently.
+    path.write_text("hs_object_id,dealstage,amount,hs_v2_date_entered_discovery,hs_v2_date_entered_contractsent,hs_v2_date_entered_closedwon\n"
+                    "1,closedwon,500,2026-01-02T09:00:00Z,2026-01-09T09:00:00Z,2026-01-20T09:00:00Z\n", encoding="utf-8")
+    assert o.read_history(path, "Discovery,Contract Sent")[0] == events[:3]
+
+
+@pytest.mark.parametrize("body, message", [
+    (wide("1,Demo,5,AED,,2026-01-02,,,").replace("Contract Sent (Sales", "Contract Sent (Renewals").replace("2026-01-02,,,", "2026-01-02,2026-01-03,,"), "holds 2 pipelines"),
+    (wide("1,Demo,5,AED,,2026-01-02,31/31/2026,,"), "Deal 1: "),
+    (wide("1,Demo,5,AED,,2026-01-02,,,").replace("Discovery", "Scoping"), "Scoping")])
+def test_a_hubspot_export_that_cannot_be_read_says_why(tmp_path, body, message):
+    (tmp_path / "h.csv").write_text(body, encoding="utf-8")
+    with pytest.raises(o.InputError, match=message):
+        o.read_history(tmp_path / "h.csv", "Discovery,Contract Sent")
+
+
+def test_a_formatted_report_with_titles_and_totals(tmp_path):
+    body = "D1,2026-01-02,Demo,5\nD1,2026-01-09,Closed Won,6\n"
+    plain = o.read_history(save(tmp_path, body), "Demo")
+    path = tmp_path / "report.csv"
+    head = save(tmp_path, body).read_text(encoding="utf-8").splitlines()[0]
+    path.write_text(f'"Opportunity History"\n"Filtered By:"\n"  Show: All"\n\n{head}\n{body}\n"Grand Totals (2 records)","","","11"\n\n"Confidential"\n', encoding="utf-8")
+    events, _, notes = o.read_history(path, "Demo")
+    assert events == plain[0] and notes["short_rows"] == 2
+    path.write_text(path.read_text(encoding="utf-8").replace("2026-01-09", "soon"), encoding="utf-8")
+    with pytest.raises(o.InputError, match="Line 7: "):
+        o.read_history(path, "Demo")
+
+
 def test_currencies_are_never_mixed_or_relabelled(tmp_path, capsys):
     mixed = save(tmp_path, "D1,2026-01-02,Demo,USD 1000\nD2,2026-01-02,Demo,AED 1000")
     with pytest.raises(o.InputError, match=r"mixes currencies \(AED, USD\)"):

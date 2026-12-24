@@ -26,11 +26,11 @@ BATCHED, FEWEST = 0.6, 5               # share of moves in the busiest quarter o
 LARGE, FEWEST_LARGE = 0.2, 1             # share of open deals watched as large, and moves a week needed to watch them
 DEMO = Path(__file__).resolve().parent / "web/demo-stage-history.csv"
 DEMO_STAGES = "Prospect,Develop,Propose,Contract"
-NAMES = {"id": ("opportunity id", "deal id", "opportunity", "record id", "id"),
+NAMES = {"id": ("opportunity id", "deal id", "opportunity", "record id", "hs object id", "id"),
          "stage": ("to stage", "stage", "deal stage", "new value", "stage name"),
          "date": ("last modified", "last modified date", "entered at", "date", "changed on", "edit date", "effective at"),
          "amount": ("amount", "deal amount", "value", "to amount")}
-OPTIONAL = {"currency": ("currency", "opportunity currency", "deal currency", "currencyisocode"),
+OPTIONAL = {"currency": ("currency", "opportunity currency", "deal currency", "deal currency code", "currencyisocode"),
             "market": ("billing country", "billing country/territory", "country", "market", "region", "territory")}
 SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP", "₹": "INR"}
 MARK = r"^(?:[A-Za-z]{3}|[$€£₹])|(?:[A-Za-z]{3}|[$€£₹])$"
@@ -125,6 +125,46 @@ def stage_numbers(stages, won, lost):
     return out, [g.strip() for g in stages.split(",") if g.strip()]
 
 
+TOTAL = re.compile(r"\s*(grand |sub ?)?totals?\b", re.I)
+ENTERED = re.compile(r'\s*(?:date entered\s+"?(?P<label>.+?)"?|hs (?:v2 )?date entered (?P<code>.+?))\s*$', re.I)
+
+
+def without_titles(rows):
+    """Drop the title and filter lines a formatted report puts above its headings, one or two cells to a line, and count them."""
+    width = [sum(bool(c.strip()) for c in r) for r in rows[:40]]
+    top = next((i for i, w in enumerate(width) if w >= 4), 0)
+    top = top if all(w < 3 for w in width[:top]) else 0
+    return rows[top:], top
+
+
+def unfold(rows, where):
+    """Turn one row per deal with a "Date entered" column for each stage, as HubSpot exports it, into one row per change."""
+    head, found, pipelines = rows[0], [], set()
+    for i, name in enumerate(head):
+        if m := ENTERED.match(name.replace("_", " ")):
+            stage = m["label"] or m["code"]
+            if m["label"] and (p := re.match(r"(.+?)\s*\((.+)\)$", stage)):
+                stage, pipeline = p[1], p[2]
+                if any(len(r) > i and r[i].strip() for r in rows[1:]):
+                    pipelines.add(pipeline)
+            known = {n.replace(" ", ""): n for n in where}
+            stage = known.get(clean(stage).replace(" ", ""), stage)
+            found.append((where.get(stage, STAGES + 2), i, stage))
+    if len(found) < 2:
+        return rows, None
+    if len(pipelines) > 1:
+        raise InputError(f"The file holds {len(pipelines)} pipelines ({', '.join(sorted(pipelines))}). Export one at a time")
+    dates, taken = {i for _, i, _ in found}, {clean(n) for n in NAMES["stage"] + NAMES["date"]}
+    keep = [i for i, h in enumerate(head) if i not in dates and clean(h) not in taken and clean(h) != "dealstage"]
+    out, empty = [["Stage", "Date", *(head[i] for i in keep)]], 0
+    for r in rows[1:]:
+        r = r + [""] * (len(head) - len(r))
+        moves = [[stage, r[i], *(r[k] for k in keep)] for _, i, stage in sorted(found) if r[i].strip()]
+        empty += not moves and any(c.strip() for c in r)
+        out += moves
+    return out, empty
+
+
 def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None, columns=None, markets=None):
     """Return events sorted by deal and date, plus counts of anything assumed or left out.
 
@@ -132,11 +172,12 @@ def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None,
     """
     where, labels = stage_numbers(stages, won, lost)
     text = text_of(path)
-    first = text.partition("\n")[0]
-    reader = csv.reader(text.splitlines(), delimiter=max(",;\t", key=first.count))
-    head = next(reader, None)
-    if not head:
+    first = next((line for line in text.splitlines() if re.search(r"[,;\t]", line)), "")
+    table, titles = without_titles(list(csv.reader(text.splitlines(), delimiter=max(",;\t", key=first.count))))
+    if not table or not table[0]:
         raise InputError("The file is empty")
+    table, undated = unfold(table, where)
+    head, reader = table[0], table[1:]
     seen = [clean(h) for h in head]
     at = {}
     for key, options in NAMES.items():
@@ -152,10 +193,10 @@ def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None,
             raise InputError(f"No column called {columns[key]!r}. The file has: {', '.join(head)}")
     needed, money_in, place = max(at[k] for k in NAMES), set(), []
     rows, unknown, notes = [], {}, {"rows": 0, "short_rows": 0, "blank_amounts": 0, "reopened": 0, "changes_after_closing": 0}
-    for line, r in enumerate(reader, 2):
+    for line, r in enumerate(reader, titles + 2):
         if not any(c.strip() for c in r):
             continue
-        if len(r) <= needed or not r[at["id"]].strip():
+        if len(r) <= needed or not r[at["id"]].strip() or (TOTAL.match(r[at["id"]]) and not r[at["stage"]].strip()):
             notes["short_rows"] += 1  # report footers
             continue
         name = clean(r[at["stage"]])
@@ -165,7 +206,8 @@ def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None,
         try:
             rows.append((r[at["id"]].strip(), parse_day(r[at["date"]], order), line, where[name], parse_amount(r[at["amount"]])))
         except InputError as e:
-            raise InputError(f"Line {line}: {e}") from None
+            spot = f"Line {line}" if undated is None else f"Deal {r[at['id']].strip()}"
+            raise InputError(f"{spot}: {e}") from None
         notes["rows"] += 1
         money_in.add(currency_of(r[at["amount"]]))
         if at["currency"] is not None and len(r) > at["currency"]:
@@ -180,6 +222,8 @@ def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None,
     if len(money_in) > 1:
         raise InputError(f"The file mixes currencies ({', '.join(sorted(money_in))}). Export one currency, or a converted amount")
     notes["currency"] = next(iter(money_in), None)
+    if undated is not None:
+        notes.update(latest_amounts=len({r[0] for r in rows}), no_stage_dates=undated)
     for _, _, deal, market in sorted(place):
         markets[deal] = market
     rows.sort(key=lambda r: r[:3])

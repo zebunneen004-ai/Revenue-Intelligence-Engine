@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "revenue-intelligence-engine"
-version = "0.6.0"
+version = "0.7.0"
 description = "Explain pipeline changes, forecast 60-day revenue with tested ranges, and warn when the forecast stops working"
 readme = "README.md"
 license = "MIT"

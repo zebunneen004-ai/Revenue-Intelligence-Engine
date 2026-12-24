@@ -175,7 +175,7 @@ const CsvReview = (() => {
       key: "id",
       label: "Deal ID",
       required: true,
-      names: ["opportunity id", "deal id", "record id", "id", "deal - id", "opportunity name", "deal name", "deal - title"],
+      names: ["opportunity id", "deal id", "record id", "id", "deal - id", "hs object id", "opportunity name", "deal name", "dealname", "deal - title"],
     },
     {
       key: "amount",
@@ -191,13 +191,14 @@ const CsvReview = (() => {
         "deal - value",
         "est. revenue",
         "estimated revenue",
+        "close value",
       ],
     },
     {
       key: "stage",
       label: "Stage or status",
       required: true,
-      names: ["deal - status", "stage", "stage name", "stagename", "deal stage", "status"],
+      names: ["deal - status", "stage", "stage name", "stagename", "deal stage", "deal stage label", "dealstage", "status"],
     },
     {
       key: "close",
@@ -217,8 +218,18 @@ const CsvReview = (() => {
     {
       key: "owner",
       label: "Owner",
-      required: true,
-      names: ["opportunity owner", "deal owner", "owner", "owner name", "owner id", "ownerid", "sales rep", "deal - owner"],
+      names: [
+        "opportunity owner",
+        "deal owner",
+        "owner",
+        "owner name",
+        "owner id",
+        "ownerid",
+        "hubspot owner id",
+        "sales rep",
+        "sales agent",
+        "deal - owner",
+      ],
     },
     {
       key: "probability",
@@ -235,7 +246,16 @@ const CsvReview = (() => {
     {
       key: "currency",
       label: "Currency",
-      names: ["currency", "opportunity currency", "deal currency", "amount currency", "currencyisocode", "deal - currency"],
+      names: [
+        "currency",
+        "opportunity currency",
+        "deal currency",
+        "deal currency code",
+        "amount currency",
+        "currencyisocode",
+        "deal - currency",
+        "deal - currency of value",
+      ],
     },
   ];
   const abs = n => (n < 0n ? -n : n);
@@ -260,7 +280,8 @@ const CsvReview = (() => {
 
   function parse(text) {
     text = text.replace(/^\ufeff/, "");
-    const first = text.slice(0, (text + "\n").search(/[\r\n]/));
+    // The first line with a separator settles it. Salesforce reports open with title lines that have none.
+    const first = text.split(/[\r\n]+/, 40).find(line => /[,;\t]/.test(line)) || "";
     const count = c => first.split(c).length;
     const sep = [",", ";", "\t"].reduce((a, b) => (count(b) > count(a) ? b : a));
     const rows = [];
@@ -297,24 +318,31 @@ const CsvReview = (() => {
     }
     if (quoted) throw new InputError("A quoted value is never closed. The file may be cut off.");
     if (cell || row.length) endRow();
-    const filled = rows.filter(r => r.some(c => c.trim()));
+    const filled = rows.filter(r => r.some(c => c.trim())),
+      width = r => r.filter(c => c.trim()).length;
+    // Report exports can start with a title and filters, one or two cells to a line, above the real headings.
+    const top = filled.slice(0, 40).findIndex(r => width(r) >= 4),
+      titles = top > 0 && filled.slice(0, top).every(r => width(r) < 3) ? top : 0;
+    filled.splice(0, titles);
     if (filled.length < 2) throw new InputError("No data rows found.");
     const headers = filled[0].map(h => h.trim());
     const repeat = headers.find((h, i) => h && headers.indexOf(h) !== i);
     if (repeat) throw new InputError('Two columns are both called "' + repeat + '". Remove or rename one.');
     const body = filled.slice(1);
-    // Report exports end with lines such as "Confidential Information" in one cell.
+    // Report exports end with lines such as "Confidential Information" in one cell, or a grand total.
     let footer = 0;
-    while (headers.length > 2 && body.length && body[body.length - 1].filter(c => c.trim()).length < 2) {
+    const closing = r => width(r) < 2 || (TOTAL.test(r.find(c => c.trim())) && width(r) * 2 < headers.length);
+    while (headers.length > 2 && body.length && closing(body[body.length - 1])) {
       body.pop();
       footer++;
     }
     const long = body.findIndex(r => r.length > headers.length && r.slice(headers.length).some(c => c.trim()));
     if (long >= 0) throw new InputError("Data row " + (long + 1) + " has more values than there are columns.");
     if (!body.length) throw new InputError("No data rows found.");
-    return {headers, footer, rows: body.map(r => headers.map((_, i) => r[i] ?? ""))};
+    return {headers, footer, titles, rows: body.map(r => headers.map((_, i) => r[i] ?? ""))};
   }
 
+  const TOTAL = /^\s*(grand |sub ?)?totals?\b/i;
   const clean = s =>
     s
       .toLowerCase()
@@ -337,9 +365,10 @@ const CsvReview = (() => {
      A lost deal read as a win, or as still open, is worse than one extra question. */
   const DOUBT =
     /\b(not|no longer|never|non|nearly|almost|maybe|may|might|possible|possibly|probable|likely|if|pending|risk|win back|winback|reopen(ed)?|recover(y|ed)?)\b/;
+  const NUMBERED = /^(stage )?\d+$/; // an internal code, not a name
   const LOST = /\b(lost|disqualified|cancell?ed|abandoned)\b/;
   const ENDED =
-    /\b(closed?|unwon|win|wins|signed|complete[d]?|finished|done|dead|declined|reject(ed)?|withdrawn|expired|archived|inactive|terminated|void|failed|unsuccessful|successful|success|paid|invoiced|booked|converted|dropped|will not|no decision|no bid|no go)\b/;
+    /\b(closed?|unwon|win|wins|signed|complete[d]?|finished|done|dead|declined|reject(ed)?|withdrawn|expired|deleted|archived|inactive|terminated|void|failed|unsuccessful|successful|success|paid|invoiced|booked|converted|dropped|will not|no decision|no bid|no go)\b/;
   function guessStatus(raw) {
     const v = raw
       .replace(/([a-z])([A-Z])/g, "$1 $2")
@@ -352,7 +381,7 @@ const CsvReview = (() => {
     const won = /\bwon\b/.test(v),
       lost = LOST.test(v);
     if (won || lost) return (won && lost) || DOUBT.test(v) ? null : won ? "won" : "lost";
-    return !/[a-z]/.test(v) || ENDED.test(v) ? null : "open"; // a name in another script, or a bare number, is asked about
+    return !/[a-z]/.test(v) || NUMBERED.test(v) || ENDED.test(v) ? null : "open"; // a name in another script, or a bare number, is asked about
   }
   /* Stages whose name does not say whether the deal is still open. */
   const unsureStages = names => names.filter(s => guessStatus(s) === null);
@@ -511,6 +540,7 @@ const CsvReview = (() => {
     }
     if (errors.length) return {errors, notes, deals: new Map()};
     if (table.footer) notes.push("Ignored " + plural(table.footer, "footer line") + " at the end of the file.");
+    if (table.titles) notes.push("Ignored " + plural(table.titles, "title line") + " above the column headings.");
     const certain = new Map(); // open stages whose deals are all at 0% or all at 100%
     const problem = {},
       add = (k, id) => (problem[k] ||= []).push(id);
@@ -522,6 +552,7 @@ const CsvReview = (() => {
       const id = col.id[i].trim(),
         at = id || "row " + (i + 2);
       if (!id) return add("noId", at);
+      if (TOTAL.test(id) && !col.stage[i].trim()) return add("total", at);
       const same = JSON.stringify(cells);
       if (deals.has(id)) return add(raw.get(id) === same ? "copy" : "clash", id);
       const stage = col.stage[i].trim(),
@@ -546,9 +577,10 @@ const CsvReview = (() => {
       if (rate === null && open && col.probability) add("blankProbability", at);
       if (open) certain.set(stage, (rate === 0 || rate === 1e8) && (certain.get(stage) ?? rate) === rate ? rate : -1);
       if (open && !options.fraction && rate > 0 && rate < 1e6 && !/%/.test(col.probability[i])) add("tiny", at);
-      const close = isoDate(col.close[i], options.order);
-      if (close === undefined) add("close", at + " (" + (col.close[i].trim().slice(0, 20) || "blank") + ")");
-      const owner = col.owner[i].trim() || "No owner";
+      const close = col.close[i].trim() ? isoDate(col.close[i], options.order) : null;
+      if (close === undefined) add("close", at + " (" + col.close[i].trim().slice(0, 20) + ")");
+      if (close === null && open) add("blankClose", at);
+      const owner = col.owner ? col.owner[i].trim() || "No owner" : "Not provided";
       const market = col.market ? col.market[i].trim() || "No market" : "Not provided";
       const category = col.category ? col.category[i].trim() || "Not set" : "Not provided";
       const next = col.next ? col.next[i].trim() !== "" : null;
@@ -570,6 +602,7 @@ const CsvReview = (() => {
     const say = (list, k, text) => {
       if (problem[k]) list.push(text(plural(problem[k].length, "deal"), listed(problem[k])));
     };
+    say(errors, "total", (_, l) => "Some rows are totals, not deals: " + l + ". Export the details only.");
     say(errors, "noId", (_, l) => "Some rows have no deal ID: " + l + ".");
     say(
       errors,
@@ -591,6 +624,7 @@ const CsvReview = (() => {
     );
     say(notes, "copy", (n, l) => "Ignored identical repeated rows for " + n + ": " + l + ".");
     say(notes, "fine", (n, l) => n + " with an amount rounded to two decimals: " + l + ".");
+    say(notes, "blankClose", (n, l) => n + " open with no close date: " + l + ". They cannot be checked for being late or due soon.");
     say(notes, "blankAmount", (n, l) => n + " open with no amount, counted as zero: " + l + ".");
     say(
       notes,
@@ -607,6 +641,7 @@ const CsvReview = (() => {
             ". Check that these deals are not closed.",
         );
     if (!col.probability) notes.push("No probability column, so weighted totals are withheld.");
+    if (!col.owner) notes.push("No owner column, so deals are not split by owner.");
     if (!col.next) notes.push("No next step column, so missing next steps are not checked.");
     if (!col.category) notes.push("No forecast category column, so high priority means overdue only.");
     return {errors, notes, deals, unsure};
@@ -844,7 +879,13 @@ const CsvReview = (() => {
           plural(matched.changed, "deal") +
           " matched across both.",
       );
-    const alerts = compareFiles(...sides);
+    const alerts = compareFiles(...sides),
+      lane = tables[1].headers.find(h => ["pipeline", "pipeline label", "deal - pipeline", "pipeline name"].includes(clean(h))),
+      lanes = lane ? stages(tables[1], lane).filter(Boolean) : [];
+    if (lanes.length > 1 && !options.maps.some(m => m.market === lane))
+      alerts.push(
+        "The file holds " + lanes.length + " pipelines, added together: " + listed(lanes) + '. To see each alone, match Market to "' + lane + '".',
+      );
     notes.push(...alerts);
     return {errors, notes, alerts, sides, tables, data: build(...sides, {previous, current, currency: options.currency, notes})};
   }
@@ -885,9 +926,9 @@ if (typeof module !== "undefined") module.exports = CsvReview;
 const Core = (() => {
   const C = typeof CsvReview !== "undefined" ? CsvReview : require("../csv_review.js");
   const EXTRA = [
-    {key: "name", label: "Deal name", names: ["opportunity name", "deal name", "deal - title", "name", "topic"]},
+    {key: "name", label: "Deal name", names: ["opportunity name", "deal name", "dealname", "deal - title", "name", "topic"]},
     {key: "days", label: "Days in stage", names: ["stage duration", "days in stage", "time in stage"]},
-    {key: "activity", label: "Last activity", names: ["last activity", "last activity date", "last contacted"]},
+    {key: "activity", label: "Last activity", names: ["last activity", "last activity date", "last contacted", "notes last contacted", "deal - last activity date"]},
   ];
   const DAY = 864e5,
     MIN_SHARE = 10n;
@@ -1016,7 +1057,7 @@ const Core = (() => {
     };
     const names = k => [...new Set(result.sides.flatMap(s => [...s.values()].filter(isOpen).map(d => d[k])))].sort(byText);
     model.markets = present.has("market") ? names("market") : [];
-    model.owners = names("owner");
+    model.owners = present.has("owner") ? names("owner") : [];
     return {errors: [], notes: result.notes, model};
   }
 
@@ -1028,6 +1069,9 @@ const Core = (() => {
       n.blank_amounts && plural(n.blank_amounts, "change") + " without an amount. The deal's previous amount was kept.",
       n.reopened &&
         plural(n.reopened, "lost deal was", "lost deals were") + " reopened. Each counts as a new deal from that day.",
+      n.latest_amounts &&
+        plural(n.latest_amounts, "deal") + " with only the latest amount, so past forecasts look better than they would have at the time.",
+      n.no_stage_dates && plural(n.no_stage_dates, "deal") + " without any stage date left out.",
       n.changes_after_closing && plural(n.changes_after_closing, "change") + " after a deal had closed, ignored.",
     ]
       .filter(Boolean)
@@ -1106,6 +1150,7 @@ const Core = (() => {
   /* ---- Deals to check ---- */
   const REASONS = {
     late: "Close date passed",
+    undated: "No close date",
     nostep: "No next step",
     soon: "Due soon, low odds",
     pushed: "Close date moved back",
@@ -1122,15 +1167,16 @@ const Core = (() => {
       out = [];
     if (!isOpen(b)) return out;
     const add = (key, text, serious = false) => out.push({key, text, serious});
-    const left = daysBetween(model.current, b.close),
+    const left = b.close ? daysBetween(model.current, b.close) : NaN, // every comparison below is false without a date
       forecast = /^(commit|best case)$/i.test(b.category),
       due = left === 0 ? "Due today" : "Due in " + plural(left, "day");
+    if (!b.close) add("undated", "No close date");
     if (left < 0) add("late", "Close date passed " + plural(-left, "day") + " ago", true);
     if (b.next === false && forecast) add("nostep", "Forecast as " + b.category + " with no next step", true);
     else if (b.due_without_step) add("nostep", due + " with no next step");
     if (left >= 0 && left <= 14 && b.rate !== null && b.rate < 50e6) add("soon", due + " at " + rate(b.rate));
     if (isOpen(a)) {
-      const push = daysBetween(a.close, b.close);
+      const push = a.close && b.close ? daysBetween(a.close, b.close) : 0;
       if (push > 0) add("pushed", "Close date moved back " + plural(push, "day"));
       if (a.amount > b.amount && (a.amount - b.amount) * MIN_SHARE >= a.amount)
         add("cut", "Amount cut from " + short(a.amount) + " to " + short(b.amount));
@@ -1185,7 +1231,7 @@ const Core = (() => {
   function due(model, filter, until) {
     const deals = openIds(model, filter)
       .map(id => model.sides[1].get(id))
-      .filter(d => d.close <= until);
+      .filter(d => d.close && d.close <= until);
     return {
       count: deals.length,
       weighted: deals.some(d => d.rate === null) ? null : C.rounded(sum(deals.map(d => 2n * d.amount * BigInt(d.rate)))),
@@ -1225,10 +1271,11 @@ const Core = (() => {
         "late",
         "Close date in the past",
         "Ask the owner for a real date, or close the deal.",
-        id => at(id).close < model.current,
+        id => !!at(id).close && at(id).close < model.current,
       ),
+      check("undated", "No close date", "Cannot be checked for being late or due soon.", id => !at(id).close),
       check("next", "No next step", "Nobody has said what happens next.", id => at(id).next === false, !has("next")),
-      check("owner", "No owner", "Nobody is accountable for these deals.", id => at(id).owner === "No owner"),
+      check("owner", "No owner", "Nobody is accountable for these deals.", id => at(id).owner === "No owner", !has("owner")),
       check("market", "No market", "Missing from every market total.", id => at(id).market === "No market", !has("market")),
       check("twin", "Possible duplicates", "Same name, and amounts within 10%. Check that both are real.", alike, !read.has.name),
       {key: "repeat", name: "Repeated rows", fix: "Identical rows were counted once.", ids: repeated, skipped: false},
@@ -1397,7 +1444,7 @@ const Core = (() => {
             model.currency,
             amount(n.amount),
             n.rate === null ? "" : n.rate / 1e6,
-            n.close,
+            n.close || "",
             reasons(model, id)
               .map(r => r.text)
               .join("; "),
@@ -1547,7 +1594,7 @@ if (typeof module !== "undefined") module.exports = Core;
       {className: "why"},
       reasons.map(r => el("li", {className: r.serious ? "serious" : ""}, r.text)),
     );
-  const place = d => [d.now.market === "Not provided" ? null : d.now.market, d.now.owner].filter(Boolean).join(", ");
+  const place = d => [d.now.market, d.now.owner].filter(x => x !== "Not provided").join(", ");
   const save = (name, text, type) => {
     const url = URL.createObjectURL(new Blob([text], {type}));
     el("a", {href: url, download: name}).click();
@@ -1790,7 +1837,7 @@ if (typeof module !== "undefined") module.exports = Core;
               row("Amount", x => K.full(x.amount)),
               row("Probability", x => K.rate(x.rate)),
               row("Weighted value", x => (K.isOpen(x) ? (K.worth(x) === null ? "Not known" : K.full(K.worth(x))) : "0")),
-              row("Close date", x => K.date(x.close)),
+              row("Close date", x => (x.close ? K.date(x.close) : "Not set")),
               model.present.has("category") && row("Forecast category", x => x.category),
               model.present.has("next") && row("Next step", (x, f) => f.next || "None"),
               row("Days in stage", (x, f) => (f.days === null ? null : String(f.days))),
@@ -2085,7 +2132,9 @@ if (typeof module !== "undefined") module.exports = Core;
             ? w.change
               ? num(change(w.change), () => showChange("weighted", at.filter))
               : "No change"
-            : "Some deals have no probability",
+            : model.present.has("probability")
+              ? "Some deals have no probability"
+              : "No probability column in the files",
         ),
       ),
       el(
@@ -3701,6 +3750,7 @@ if (typeof module !== "undefined") module.exports = Core;
         s.value = at.filter[k] || "";
       }
       $("market").parentElement.hidden = model.markets.length < 2;
+      $("owner").parentElement.hidden = !model.owners.length;
       $("clear").hidden = !at.filter.market && !at.filter.owner;
     }
     if (moved) {

@@ -122,7 +122,9 @@ The range above runs from the lowest row to the highest, plus the forecast's usu
         ("short_rows", "rows without a deal ID or with missing columns were skipped"),
         ("blank_amounts", "changes had no amount, so the deal's previous amount was kept"),
         ("reopened", "lost deals were reopened, and each counts as a new deal from that day"),
-        ("changes_after_closing", "changes after a deal had closed were ignored")) if notes[k]]
+        ("changes_after_closing", "changes after a deal had closed were ignored"),
+        ("latest_amounts", "deals came with only their latest amount, so past forecasts look better than they would have at the time"),
+        ("no_stage_dates", "deals had no stage dates and were left out")) if notes.get(k)]
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

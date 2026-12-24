@@ -21,6 +21,11 @@ You need a CSV with **one row for every stage or amount change**. CRMs usually o
 | Date of the change | Last Modified, Last Modified Date, Date, Edit Date |
 | Amount at that time | Amount, Deal Amount, Value, To Amount |
 
+**HubSpot** exports one row per deal instead, with a **Date entered** column for each stage. That works too. It has two gaps, because HubSpot's export keeps only one date per stage and only the latest amount:
+
+- A deal that went back to an earlier stage loses its first visit.
+- Past forecasts use the final amounts, so they look better than they would have at the time. The report says so.
+
 ```bash
 revenue-outlook --history stage-history.csv \
   --stages "Discovery,Demo+Trial,Proposal,Negotiation" \
@@ -56,4 +61,4 @@ Yes. A test sends one of the study's businesses through a CSV file and this comm
 
 A lost deal that is reopened counts as a new deal from that day, so a later win is not missed. Any change after a win is ignored and counted.
 
-It has been run on simulated data only. If a real export fails, an issue with the column names and a made-up row would help.
+It has been run on simulated data only. To test it on yours, see [this page](try-your-data.md). If a real export fails, an issue with the column names and a made-up row would help.

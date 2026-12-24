@@ -368,13 +368,27 @@ def test_mismatched_files_are_flagged_on_every_screen(tab):
 
 
 def test_missing_columns_open_the_choices(tab):
-    text = FINE.replace("Opportunity Owner", "Looked after by")
+    text = FINE.replace("Close Date", "Decision by")
     give(tab, text, text)
-    assert "Not found: owner" in tab.inner_text("main") and tab.locator("details[open]").count() == 1
+    assert "Not found: close date" in tab.inner_text("main") and tab.locator("details[open]").count() == 1
     for side in ("earlier", "later"):
-        tab.get_by_label(f"Owner, {side} file").select_option("Looked after by")
+        tab.get_by_label(f"Close date, {side} file").select_option("Decision by")
     tab.click("text=Show what moved")
     assert tab.locator(".figures").count()
+
+
+def test_a_file_without_owners_or_with_blank_dates_reaches_every_screen(tab):
+    text = "Deal ID,Deal Stage,Amount,Close Date\n1,Demo,1000,\n2,Demo,2000,2026-12-30\n3,Closed Won,50,\n"
+    give(tab, text, text.replace("2000", "3000"))
+    tab.click("text=Show what moved")
+    assert "4k" in tab.inner_text(".figures") and "No probability column in the files" in tab.inner_text(".figures")
+    assert tab.locator("#owner").is_hidden()
+    for screen in ("overview", "moved", "deals", "quality", "briefing"):
+        visit(tab, screen)
+        text = tab.inner_text("main")
+        assert not re.search(r"undefined|NaN|null|Not provided", text), screen
+    visit(tab, "deals")
+    assert "No close date" in tab.inner_text("main")
 
 
 def test_a_bad_file_stays_named_until_it_is_replaced(tab):

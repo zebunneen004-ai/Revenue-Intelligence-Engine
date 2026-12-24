@@ -4,7 +4,7 @@
 
 ### [Open the live demo](https://zebunneen004-ai.github.io/Revenue-Intelligence-Engine/) · [Guide](docs/app.md) · [Evidence](#what-the-evidence-shows) · [Run it yourself](#run-it-yourself)
 
-[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml) Version 0.6.0. Python 3.11 to 3.13. Nothing to install for the demo.
+[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml) Version 0.7.0. Python 3.11 to 3.13. Nothing to install for the demo.
 
 ## The problem
 
@@ -27,6 +27,7 @@ A sales director reading only the left column would call it a good week.
 - **Forecasts 60 days.** It uses how fast deals are really moving, how many are being lost and what won deals close for, not only the probabilities typed into the CRM.
 - **Warns early.** A 60-day forecast cannot be marked for 60 days, but deal movement can be checked every week. When it falls too far, the app opens a caution.
 - **Admits what it does not know.** Small teams get no forecast. During a slowdown you get one forecast for each recovery date, not a single number.
+- **Reads messy exports.** Blank dates and amounts, title lines, totals and mixed pipelines are handled and reported, not hidden. Tested on the layouts of Salesforce, HubSpot and Pipedrive.
 - **Asks when your data is unclear.** A stage called "Closed", a date like 03/04/2026 or an amount like 50.000 can mean two things, so it asks instead of guessing.
 - **Fits a weekly meeting.** It lists the deals to check, says which were already urgent last time, flags missing data and prints a one-page briefing.
 
@@ -103,6 +104,8 @@ After the slowdown the forecast ran about 41% too high. Even in stable condition
 
 None yet. There are no customers, no measured savings and no real CRM data behind any number on this page.
 
+Only the file reading has met data described as real. Its totals matched a separate sum on a [public sample of 75 anonymised deals](https://github.com/JOGV50/crm-lifecycle-dataset-sample). That sample has no stage history, so it says nothing about the forecast.
+
 **How the tests were run.** For the flow model, early warning, permit, loan and recovery tests, the plan and pass marks were committed before the results. Plan and results came from the same person on the same day, and nobody outside the project reviewed them. [The plans](docs/README.md#plans-published-before-each-test)
 
 ## Run it yourself
@@ -152,7 +155,7 @@ The browser tests need Chrome and skip themselves without it. `constraints.txt` 
 
 | You have | You get |
 |---|---|
-| Two CRM exports from different days: deal ID, amount, stage, close date, owner | What moved, deals to check, data quality and the briefing |
+| Two CRM exports from different days: deal ID, amount, stage, close date | What moved, deals to check, data quality and the briefing |
 | The same, plus 74 weeks of stage history and about 10 stage moves a week | Everything, including the forecast and the warning |
 
 - **Exports opened in the app stay in the browser tab.** The page blocks every outgoing request.
@@ -174,7 +177,7 @@ The browser tests need Chrome and skip themselves without it. `constraints.txt` 
 | **It can warn when nothing is wrong**, about once every 14 months | Shows how often the caution has been open | Only by catching fewer real slowdowns |
 | **The simulator is simpler than real sales.** Most simulated slowdowns start once and stay | Says so beside the results | Only with real sales data |
 
-**What would help most:** a sales team's own history, a second real shock for a blind test, and feedback from people who run pipeline reviews.
+**What would help most:** a sales team's own history, a second real shock for a blind test, and feedback from people who run pipeline reviews. If you run a pipeline, [here is how to test it](docs/try-your-data.md).
 
 ## Find your way around
 

@@ -39,11 +39,14 @@ What you see depends on what you have.
 
 | Column | Needed? | Without it |
 |---|---|---|
-| Deal ID, amount, stage, close date, owner | Yes | Nothing is shown |
+| Deal ID, amount, stage, close date | Yes | Nothing is shown |
+| Owner | Optional | Deals are not split by owner |
 | Probability | Optional | Weighted totals are withheld |
 | Market, forecast category, next step, deal name, days in stage, last activity, currency | Optional | The related checks are marked **Not checked** |
 
-Common headings from Salesforce and HubSpot are matched by name, along with some from Zoho, Dynamics and Pipedrive. They were taken from general knowledge of those systems, not from real exports, so check the matches. If a required column is not found, the choices open by themselves. Without a deal ID, deals are matched by name, and Data quality says so. It also lists how every stage name was read, and anything skipped in the stage history. The short and long forms of a Salesforce ID are matched as one deal.
+**A blank close date or amount does not stop the page.** Those deals are listed under Data quality. Title lines above the headings and totals below them, as in a formatted Salesforce report, are skipped and counted. If the file mixes several pipelines, every screen says so.
+
+Common headings from Salesforce, HubSpot and Pipedrive are matched by name, along with some from Zoho and Dynamics. Check the matches. If a required column is not found, the choices open by themselves. Without a deal ID, deals are matched by name, and Data quality says so. It also lists how every stage name was read, and anything skipped in the stage history. The short and long forms of a Salesforce ID are matched as one deal.
 
 Currencies: AED, SAR, QAR, KWD, BHD, OMR, USD, EUR, GBP and INR, one at a time. Amounts are held to two decimals. If a third decimal had to be rounded, the page says so.
 
@@ -66,6 +69,7 @@ A market column in the history adds a forecast for each market. [What the histor
 - **An unclear stage name.** "Closed" could be won or lost, and "No longer won" is not a win. The page asks. Names it reads as open are listed if every deal in them is at 0% or 100%.
 - **An amount such as 50.000.** That is fifty in some countries and fifty thousand in others, so it asks, unless another amount in the files shows what the dot means.
 - **Files that do not match.** If more than half of the earlier deals are missing from the later export, every screen says so.
+- **Subtotals between deals.** They would be counted twice, so it asks for the details only.
 - **Mixed currencies**, unreadable amounts or dates, and two different rows for one deal stop the page with a reason. It asks when a date could be read two ways, or when it cannot tell whether a probability of 0.5 means 50% or 0.5%.
 - **A total that does not match its deals.** The page shows an error and no numbers.
 

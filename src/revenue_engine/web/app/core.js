@@ -4,9 +4,9 @@
 const Core = (() => {
   const C = typeof CsvReview !== "undefined" ? CsvReview : require("../csv_review.js");
   const EXTRA = [
-    {key: "name", label: "Deal name", names: ["opportunity name", "deal name", "deal - title", "name", "topic"]},
+    {key: "name", label: "Deal name", names: ["opportunity name", "deal name", "dealname", "deal - title", "name", "topic"]},
     {key: "days", label: "Days in stage", names: ["stage duration", "days in stage", "time in stage"]},
-    {key: "activity", label: "Last activity", names: ["last activity", "last activity date", "last contacted"]},
+    {key: "activity", label: "Last activity", names: ["last activity", "last activity date", "last contacted", "notes last contacted", "deal - last activity date"]},
   ];
   const DAY = 864e5,
     MIN_SHARE = 10n;
@@ -135,7 +135,7 @@ const Core = (() => {
     };
     const names = k => [...new Set(result.sides.flatMap(s => [...s.values()].filter(isOpen).map(d => d[k])))].sort(byText);
     model.markets = present.has("market") ? names("market") : [];
-    model.owners = names("owner");
+    model.owners = present.has("owner") ? names("owner") : [];
     return {errors: [], notes: result.notes, model};
   }
 
@@ -147,6 +147,9 @@ const Core = (() => {
       n.blank_amounts && plural(n.blank_amounts, "change") + " without an amount. The deal's previous amount was kept.",
       n.reopened &&
         plural(n.reopened, "lost deal was", "lost deals were") + " reopened. Each counts as a new deal from that day.",
+      n.latest_amounts &&
+        plural(n.latest_amounts, "deal") + " with only the latest amount, so past forecasts look better than they would have at the time.",
+      n.no_stage_dates && plural(n.no_stage_dates, "deal") + " without any stage date left out.",
       n.changes_after_closing && plural(n.changes_after_closing, "change") + " after a deal had closed, ignored.",
     ]
       .filter(Boolean)
@@ -225,6 +228,7 @@ const Core = (() => {
   /* ---- Deals to check ---- */
   const REASONS = {
     late: "Close date passed",
+    undated: "No close date",
     nostep: "No next step",
     soon: "Due soon, low odds",
     pushed: "Close date moved back",
@@ -241,15 +245,16 @@ const Core = (() => {
       out = [];
     if (!isOpen(b)) return out;
     const add = (key, text, serious = false) => out.push({key, text, serious});
-    const left = daysBetween(model.current, b.close),
+    const left = b.close ? daysBetween(model.current, b.close) : NaN, // every comparison below is false without a date
       forecast = /^(commit|best case)$/i.test(b.category),
       due = left === 0 ? "Due today" : "Due in " + plural(left, "day");
+    if (!b.close) add("undated", "No close date");
     if (left < 0) add("late", "Close date passed " + plural(-left, "day") + " ago", true);
     if (b.next === false && forecast) add("nostep", "Forecast as " + b.category + " with no next step", true);
     else if (b.due_without_step) add("nostep", due + " with no next step");
     if (left >= 0 && left <= 14 && b.rate !== null && b.rate < 50e6) add("soon", due + " at " + rate(b.rate));
     if (isOpen(a)) {
-      const push = daysBetween(a.close, b.close);
+      const push = a.close && b.close ? daysBetween(a.close, b.close) : 0;
       if (push > 0) add("pushed", "Close date moved back " + plural(push, "day"));
       if (a.amount > b.amount && (a.amount - b.amount) * MIN_SHARE >= a.amount)
         add("cut", "Amount cut from " + short(a.amount) + " to " + short(b.amount));
@@ -304,7 +309,7 @@ const Core = (() => {
   function due(model, filter, until) {
     const deals = openIds(model, filter)
       .map(id => model.sides[1].get(id))
-      .filter(d => d.close <= until);
+      .filter(d => d.close && d.close <= until);
     return {
       count: deals.length,
       weighted: deals.some(d => d.rate === null) ? null : C.rounded(sum(deals.map(d => 2n * d.amount * BigInt(d.rate)))),
@@ -344,10 +349,11 @@ const Core = (() => {
         "late",
         "Close date in the past",
         "Ask the owner for a real date, or close the deal.",
-        id => at(id).close < model.current,
+        id => !!at(id).close && at(id).close < model.current,
       ),
+      check("undated", "No close date", "Cannot be checked for being late or due soon.", id => !at(id).close),
       check("next", "No next step", "Nobody has said what happens next.", id => at(id).next === false, !has("next")),
-      check("owner", "No owner", "Nobody is accountable for these deals.", id => at(id).owner === "No owner"),
+      check("owner", "No owner", "Nobody is accountable for these deals.", id => at(id).owner === "No owner", !has("owner")),
       check("market", "No market", "Missing from every market total.", id => at(id).market === "No market", !has("market")),
       check("twin", "Possible duplicates", "Same name, and amounts within 10%. Check that both are real.", alike, !read.has.name),
       {key: "repeat", name: "Repeated rows", fix: "Identical rows were counted once.", ids: repeated, skipped: false},
@@ -516,7 +522,7 @@ const Core = (() => {
             model.currency,
             amount(n.amount),
             n.rate === null ? "" : n.rate / 1e6,
-            n.close,
+            n.close || "",
             reasons(model, id)
               .map(r => r.text)
               .join("; "),

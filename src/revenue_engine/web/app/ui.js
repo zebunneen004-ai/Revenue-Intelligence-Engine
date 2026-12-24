@@ -94,7 +94,7 @@
       {className: "why"},
       reasons.map(r => el("li", {className: r.serious ? "serious" : ""}, r.text)),
     );
-  const place = d => [d.now.market === "Not provided" ? null : d.now.market, d.now.owner].filter(Boolean).join(", ");
+  const place = d => [d.now.market, d.now.owner].filter(x => x !== "Not provided").join(", ");
   const save = (name, text, type) => {
     const url = URL.createObjectURL(new Blob([text], {type}));
     el("a", {href: url, download: name}).click();
@@ -337,7 +337,7 @@
               row("Amount", x => K.full(x.amount)),
               row("Probability", x => K.rate(x.rate)),
               row("Weighted value", x => (K.isOpen(x) ? (K.worth(x) === null ? "Not known" : K.full(K.worth(x))) : "0")),
-              row("Close date", x => K.date(x.close)),
+              row("Close date", x => (x.close ? K.date(x.close) : "Not set")),
               model.present.has("category") && row("Forecast category", x => x.category),
               model.present.has("next") && row("Next step", (x, f) => f.next || "None"),
               row("Days in stage", (x, f) => (f.days === null ? null : String(f.days))),
@@ -632,7 +632,9 @@
             ? w.change
               ? num(change(w.change), () => showChange("weighted", at.filter))
               : "No change"
-            : "Some deals have no probability",
+            : model.present.has("probability")
+              ? "Some deals have no probability"
+              : "No probability column in the files",
         ),
       ),
       el(
@@ -2248,6 +2250,7 @@
         s.value = at.filter[k] || "";
       }
       $("market").parentElement.hidden = model.markets.length < 2;
+      $("owner").parentElement.hidden = !model.owners.length;
       $("clear").hidden = !at.filter.market && !at.filter.owner;
     }
     if (moved) {
