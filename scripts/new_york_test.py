@@ -47,12 +47,15 @@ def load(path, until):
     missing = set(COLUMNS) - set(j.columns)
     if missing:
         raise ValueError(f"The file has no column called {', '.join(sorted(missing))}. Download it from the link this script prints")
-    j = j.drop_duplicates("job__")
+    latest = pd.to_datetime(j.latest_action_date, format="%m/%d/%Y", errors="coerce")
+    j = j.loc[latest.sort_values(kind="stable", na_position="first").index].drop_duplicates("job__", keep="last").sort_index()
+    j = j[~j.job_type.isin(("SC", "SI"))]  # land subdivisions never get a building permit
     j = j[j.professional_cert.fillna("").str.strip().str.upper() != "Y"]  # self-certified plans skip the examiner
     day = {c: pd.to_datetime(j[c], format="%m/%d/%Y", errors="coerce") for c in
            ("pre__filing_date", "assigned", "approved", "fully_permitted", "special_action_date")}
     end = pd.Timestamp(until) + pd.Timedelta(days=1)
-    withdrawn = j.special_action_status.fillna("").str.strip().str.upper().eq("W") & day["fully_permitted"].isna()
+    # W is withdrawn. C is set 60 days after filing on applications that went no further.
+    withdrawn = j.special_action_status.fillna("").str.strip().str.upper().isin(("W", "C")) & day["fully_permitted"].isna()
     seen = lambda s: s.where(s < end)
     cost = pd.to_numeric(j.initial_cost.str.replace(r"[$,\s]", "", regex=True), errors="coerce")
     out = pd.DataFrame({"filed": day["pre__filing_date"], "assigned": seen(day["assigned"]), "approved": seen(day["approved"]),

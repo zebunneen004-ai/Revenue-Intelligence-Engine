@@ -43,11 +43,23 @@ def test_stages_by_hand(tmp_path):
         ("1", "N", "01/02/2018", "01/09/2018", "01/16/2018", "01/23/2018", "", "$1,000.00"),
         ("2", "Y", "01/02/2018", "", "01/02/2018", "01/03/2018", "", "$50.00"),
         ("3", "N", "01/02/2018", "", "", "", "01/18/2018", "$5000000.00")])
+    # The same job again with a later action, and a subdivision, which can never be permitted.
+    table = pd.read_csv(path, dtype=str)
+    table["latest_action_date"] = ["02/01/2018", "01/01/2018", "", ""]
+    table.loc[1, "fully_permitted"] = ""
+    extra = table.iloc[[0]].assign(job__="4", job_type="SC")
+    pd.concat([table, extra]).to_csv(path, index=False)
     f = study.weekly_flows(study.load(path, "2018-12-31"), "2018-01-05", "2018-02-02")
     assert f["open"].sum((1, 2)).tolist() == [2, 2, 1, 0, 0]
     assert f["open"][0, 0].sum() == 2 and f["open"][1, 1].sum() == 1 and f["open"][2, 2].sum() == 1
     assert f["value"][0].sum() == 1000 + study.CAP
     assert f["actual"].tolist() == [1000, 1000, 1000, 0, 0] and f["won"].tolist() == [0, 0, 0, 1000, 0]
+
+
+def test_applications_closed_without_progress_leave_the_pipeline(tmp_path):
+    path = save(tmp_path / "j.csv", [("1", "N", "01/02/2018", "", "", "", "03/03/2018", "$10.00")])
+    path.write_text(path.read_text(encoding="utf-8").replace(",W,", ",C,"), encoding="utf-8")
+    assert study.load(path, "2018-12-31").ended.tolist() == [pd.Timestamp("2018-03-03")]
 
 
 def test_nothing_after_the_last_day_is_seen(tmp_path):

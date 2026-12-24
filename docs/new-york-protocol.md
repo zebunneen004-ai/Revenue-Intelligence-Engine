@@ -15,7 +15,7 @@ New York City's [building job applications](https://data.cityofnewyork.us/d/ic3t
 | Deal | An application that a city examiner reviews. Self-certified plans are left out |
 | Stages | Filed, with an examiner, approved |
 | Won | Fully permitted |
-| Lost | Withdrawn, or not permitted within two years |
+| Lost | Withdrawn, closed after 60 days without progress, or not permitted within two years |
 | Value | Initial cost, capped at $1 million. Many applications show $0 and count for nothing by value |
 
 The download holds 14 columns, with no names or addresses.
@@ -61,6 +61,25 @@ These are the only things looked at. They came from the city's site, before any 
 - Applications for each filing year, with how many were ever approved and permitted. They fall from 139,581 in 2017 to 75,259 in 2020.
 
 The code was tried on invented applications with a known shutdown.
+
+## Changed after practice
+
+Made on 24 December 2026, from applications filed and dates recorded up to the end of 2018. No result for 2019 or 2020 had been computed. The pass marks did not change.
+
+| What the file showed | Change |
+|---|---|
+| 153,195 jobs filed by 2018 appear in more than one row, and 8,288 of them differ in the date of the last action | Keep the row with the latest action, not the first one |
+| A status "C" that the plan did not mention. Nearly all are dated exactly 60 days after filing, and 4% were ever permitted | Count them as lost on that date |
+| Land subdivisions (types SC and SI) never get a building permit | Leave them out |
+
+Counts of blank and unreadable cells were also seen for the whole file, along with how often each job type and status appears.
+
+| Practice, 43 Fridays in 2018 | Original | Flow |
+|---|---:|---:|
+| By value | 7.5% | 6.6% |
+| By number | 3.1% | 3.0% |
+
+No caution opened in practice.
 
 ## Before the test
 
