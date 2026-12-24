@@ -1,0 +1,12 @@
+{
+  "value": {
+    "weeks": 12,
+    "inside": 11,
+    "error_with_true_date": 0.2433
+  },
+  "number": {
+    "weeks": 12,
+    "inside": 11,
+    "error_with_true_date": 0.1879
+  }
+}

@@ -155,6 +155,7 @@ def test_large_deals_have_their_own_warning(browser, tmp_path, caution):
     whole = data["forecast"]["all"]
     assert whole["large_deals"]["caution"]
     whole["caution"] = caution
+    whole["signing"] = {"stopped": True, "moved": 1, "expected": 19.2, "others": 0.71}
     copy = tmp_path / "page.html"
     copy.write_text(text[:start] + json.dumps(data).replace("<", "\\u003c") + text[text.index("</script>", start):], encoding="utf-8")
     for screen, shown in (("overview", not caution), ("briefing", not caution), ("forecast", True)):
@@ -164,6 +165,7 @@ def test_large_deals_have_their_own_warning(browser, tmp_path, caution):
         said = page.locator("main").inner_text().replace("\xa0", " ")
         assert ("Large deals have slowed. Deals of AED 127k or more made 38 of the 56 moves" in said) == shown, screen
         assert ("so the forecast may be too high" in said) == (shown and not caution), screen
+        assert ("Signing has almost stopped. Contract moved 1 deal in four weeks, against 19 expected" in said) == (caution and screen == "forecast"), screen
         if screen == "briefing":
             assert len(re.findall(rb"/Type\s*/Page\b", page.pdf(prefer_css_page_size=True))) == 1
         page.close()

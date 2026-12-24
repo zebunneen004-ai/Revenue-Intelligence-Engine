@@ -588,6 +588,27 @@
       )
     );
   }
+  /* One overall speed hides a stop in the last stage alone. The rule is `signing` in outlook.py. */
+  function signingStopped(d) {
+    const last = d.caution && d.signing;
+    return (
+      last &&
+      last.stopped &&
+      el(
+        "p",
+        {className: "flag", role: "note"},
+        el("strong", {}, "Signing has almost stopped. "),
+        d.stages[d.stages.length - 1].name.replace(/\+/g, " + ") +
+          " moved " +
+          K.plural(last.moved, "deal") +
+          " in four weeks, against " +
+          last.expected.toFixed(0) +
+          " expected, while earlier stages ran at " +
+          K.percent(last.others) +
+          " of normal. These forecasts use one speed for every stage.",
+      )
+    );
+  }
   function figures(still) {
     const v = K.view(model, at.filter),
       [big, small] = forecastFigure(),
@@ -1194,6 +1215,7 @@
               K.plural(until.count, "deal") +
               " due by then. This forecast uses how deals have actually moved instead.",
           ),
+        signingStopped(d),
         largeDeals(d, true),
         alerts(),
         pick,

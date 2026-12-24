@@ -440,6 +440,7 @@ def outlook(events, labels, as_of=None):
         "as_of": last.isoformat(), "until": (last + timedelta(days=60)).isoformat(), "newest_change": newest.isoformat(),
         "open_deals": int(f["open"][t].sum()), "open_value": round(float(f["value"][t].sum())),
         "caution": bool(state[-1]), "caution_since": since, "large_deals": large_deals(f, first, quarter),
+        "signing": signing(s["seen_by_stage"][:, offset:], s["expected_by_stage"][:, offset:], t),
         "speed": round(float(speeds[0]), 4), "loss_speed": round(float(speeds[1]), 4), "price": round(float(now["price"]), 4),
         "forecast": {"point": round(now["forecast"]), "low": round(max(0, now["forecast"] - radius)), "high": round(now["forecast"] + radius)},
         "scenarios": [{"weeks": b, "normal_from": None if b is None else (last + timedelta(weeks=b)).isoformat(), "forecast": round(p)}

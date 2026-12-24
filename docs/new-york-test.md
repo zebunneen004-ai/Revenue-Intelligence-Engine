@@ -47,7 +47,7 @@ All three misses were on the first three Fridays, 3 to 17 April, and all were to
 
 Examiners kept working. The last step, the one that counts as a win, almost stopped. The model measures one speed for all stages, so it saw about half speed and expected far too many wins.
 
-A sales team could see the same thing if reps keep running demos while customers stop signing. **Measuring speed stage by stage is the obvious next idea. It needs a test on data that did not suggest it.** Until then, the app shows each stage's speed beside the forecast, and says this range can miss low in the first weeks of a sudden stop.
+A sales team could see the same thing if reps keep running demos while customers stop signing. **Measuring speed stage by stage was the obvious next idea. It was tried and [rejected](stage-speed.md):** it repaired this range and made others worse. The app now says when the last stage has almost stopped, shows each stage's speed beside the forecast, and warns that this range can miss low in the first weeks of a sudden stop.
 
 ## What this does not show
 

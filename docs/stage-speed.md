@@ -1,6 +1,8 @@
 # When only signing stops
 
-**Status: the plan below was committed before the 120 test businesses were generated.**
+**A speed for each stage looked like the obvious fix for the range that failed in New York. It made ranges worse in general, so it was rejected. Instead the app now says when signing has almost stopped. On 120 new simulated businesses it said so in 94% of the ones where that was true, and never when nothing had changed.**
+
+The plan, the rule and the pass marks were published in commit [`eb0f83c`](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/commit/eb0f83c2120a92d30529355350b96c4b20755806) before those businesses were generated.
 
 ## The problem
 
@@ -8,7 +10,7 @@ In [New York's shutdown](new-york-test.md) the recovery range was too high for t
 
 ## Tried and rejected: a speed for each stage
 
-It was run on 60 simulated businesses, and on New York again. New York suggested the idea, so it cannot confirm it.
+It was run on 60 simulated practice businesses, and on New York again. New York suggested the idea, so it cannot confirm it.
 
 | | One speed | A speed for each stage |
 |---|---:|---:|
@@ -31,21 +33,29 @@ The app compares the last stage with the stages before it, over four weeks. It s
 
 It appears only while the main caution is open. It needs at least one expected move a week from the last stage. It changes no forecast.
 
-## The test
+## The test, run once on 24 December 2026
 
 120 new businesses, seeds 153001 to 153120, that [differ in size, speed and deal value](robustness-protocol.md#the-businesses). Each runs three ways: nothing changes, every stage slows alike, or signing drops to 5% to 25% of normal speed while earlier stages run at 60% to 100%. Closures last 4 to 12 weeks.
 
-| Check | Pass mark |
-|---|---|
-| Businesses flagged when only signing stops, by four weeks after reopening | At least 80% |
-| Businesses flagged when every stage slows alike | At most 10% |
-| Flags a year when nothing changes | At most 0.1 |
+| Check | Pass mark | Result | 95% interval | |
+|---|---:|---:|---:|---|
+| Businesses flagged when only signing stops, by four weeks after reopening | ≥ 80% | **94%** | 90% to 98% | Pass |
+| Businesses flagged when every stage slows alike | ≤ 10% | **2.5%** | 0% to 6% | Pass |
+| Flags a year when nothing changes | ≤ 0.1 | **0** | | Pass |
 
-On the 60 practice businesses it flagged 97%, 3% and none. The rule was not adjusted.
+The rejected idea was scored again on the same businesses, without a pass mark. The result was the same.
 
-**If a check fails, the message is not added.**
+| | One speed | A speed for each stage | Change, 95% interval |
+|---|---:|---:|---:|
+| Only signing stops: range score | 1.55 | 1.62 | +2% to +7% |
+| Only signing stops: error with the true date | 24.6% | 23.9% | −7% to +2% |
+| Every stage slows: range score | 1.85 | 1.87 | +0.4% to +1.5% |
 
-The rejected idea is scored again on the same businesses. That is reported without a pass mark, and will not bring it back.
+## What this does not show
+
+- **The New York failure is explained, not fixed.** The range would still miss low there. In New York the message would first have appeared on 17 April, the last of the three weeks that missed.
+- In practice, results did not fall below the range more often when the message was showing. It reports a fact about the last stage. It does not predict a miss.
+- Signing stopped at once and restarted at once. A slow fade was not tested.
 
 ## Run it
 

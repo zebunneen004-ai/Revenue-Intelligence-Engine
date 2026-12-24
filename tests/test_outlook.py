@@ -124,6 +124,39 @@ def test_the_large_deal_study_runs_the_app_and_matches_its_archive():
     assert [",".join(map(str, r)) for r in study.rows_for(study.SETS["test"][0])] == archived
 
 
+def test_signing_by_hand():
+    normal, seen = np.tile([10.0, 10.0, 5.0], (6, 1)), np.tile([8, 6, 0], (6, 1))
+    assert o.signing(seen, normal, 6) == {"stopped": True, "moved": 0, "expected": 20.0, "others": 0.7}
+    seen[:, 2] = 2  # 8 moves against 14 expected at the others' speed: slower, but not half
+    assert not o.signing(seen, normal, 6)["stopped"]
+    even = np.tile([1, 1, 0], (6, 1))  # every stage has all but stopped, so the last one is not the odd one out
+    assert not o.signing(even, normal, 6)["stopped"]
+    assert o.signing(seen[:, 2:], normal[:, 2:], 6) is None and o.signing(seen, normal / 100, 6) is None
+
+
+def test_the_report_says_when_signing_has_stopped(demo):
+    _, _, data = demo
+    assert data["caution"] and not data["signing"]["stopped"] and "Signing has" not in render(data)
+    page = render({**data, "signing": {"stopped": True, "moved": 1, "expected": 19.2, "others": 0.71}})
+    assert "Contract moved 1 deal in four weeks, against 19 expected, while earlier stages ran at 71% of normal" in page
+
+
+def test_the_signing_study_matches_its_archive_and_page():
+    import json
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import stage_speed_study as study
+    folder, page = ROOT / "results/stage_speed", (ROOT / "docs/stage-speed.md").read_text(encoding="utf-8")
+    result = study.evaluate(folder / "weekly.csv")
+    assert result == json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+    assert all(c["passed"] for c in result["warning"].values())
+    assert f"| **{100 * result['warning']['flagged_when_signing_stops']['value']:.0f}%** |" in page
+    archived = [r for r in (folder / "weekly.csv").read_text(encoding="utf-8").splitlines() if r.startswith("153001,")]
+    assert [",".join(map(str, r)) for r in study.rows_for(153001)] == archived
+    new_york = json.loads((ROOT / "results/new_york/by_stage.json").read_text(encoding="utf-8"))
+    assert all(v["inside"] == 11 and v["weeks"] == 12 for v in new_york.values()) and f"{100 * new_york['number']['error_with_true_date']:.1f}%" in page
+
+
 def test_later_changes_never_alter_an_earlier_outlook(demo):
     events, labels, _ = demo
     friday = date(2026, 8, 14)

@@ -4,7 +4,7 @@
 
 ### [Open the live demo](https://zebunneen004-ai.github.io/Revenue-Intelligence-Engine/) · [Guide](docs/app.md) · [Evidence](#what-the-evidence-shows) · [Run it yourself](#run-it-yourself)
 
-[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml) Version 0.7.0. Python 3.11 to 3.13. Nothing to install for the demo.
+[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml) Version 0.8.0. Python 3.11 to 3.13. Nothing to install for the demo.
 
 ## The problem
 
@@ -88,6 +88,7 @@ After the slowdown the forecast ran about 41% too high. Even in stable condition
 | Does the warning come early? | It flagged 83% of large slowdowns within 8 weeks, with 0.4 false alarms a year | It missed most medium ones that early. On differing businesses it had 0.66 false alarms a year. [Results](docs/early-warning.md) |
 | Does it notice when only large deals slow down? | With their own watch, 67% of businesses were flagged within 8 weeks, against 36% without | It adds 0.18 false alarms a year. [Results](docs/large-deals.md) |
 | Do recovery scenarios help? | Their full range held 89% to 91% of outcomes, against about 60% for the flow model's own range | It is about half as wide again, and nobody knows the date in advance. Some of the gain needs no date. [Results](docs/recovery.md) |
+| Does the app notice when only signing stops? | It said so in 94% of businesses where that was true, and never when nothing changed | It changes no forecast. [Results](docs/stage-speed.md) |
 | Does a more complex model win? | No clear winner. A richer model beat simple stage rates in 13 of 20 runs, and the difference could be chance | [Study](docs/forecasting-study.md) |
 
 ### 2. Real data from outside sales
@@ -175,7 +176,7 @@ The browser tests need Chrome and skip themselves without it. `constraints.txt` 
 | **A few large deals can stall unseen** | Watches the largest fifth of deals on their own. That raised early detection from [36% to 67%](docs/large-deals.md) | Partly. Two or three deals are too few to measure, so check them by name |
 | **It can run too high.** Where large deals are slower or harder to win, it forecast about 20% too much in practice runs | Says so when past forecasts leaned that way | Probably. A correction is [waiting for its test](docs/robustness-protocol.md) |
 | **It misses mild slowdowns**, especially in small teams | Shows the smallest slowdown your team could detect, and gives small teams no forecast | No. [A few moves a week cannot show it](docs/detection-limits.md) |
-| **Its recovery range can be too high at first.** In New York the last step stopped almost completely while earlier ones carried on | Shows each stage's speed, and says so beside the range | Probably, by measuring speed stage by stage. That needs new data to test |
+| **Its recovery range can be too high at first.** In New York the last step stopped almost completely while earlier ones carried on | Says when signing has almost stopped, and warns beside the range | Not yet. A speed for each stage [was tried and rejected](docs/stage-speed.md): it repaired New York and made other ranges worse |
 | **It can warn when nothing is wrong**, about once every 14 months | Shows how often the caution has been open | Only by catching fewer real slowdowns |
 | **The simulator is simpler than real sales.** Most simulated slowdowns start once and stay | Says so beside the results | Only with real sales data |
 

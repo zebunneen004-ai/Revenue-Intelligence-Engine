@@ -41,6 +41,17 @@ def large_deals(d):
             f'{"" if d["caution"] else " Deals as a whole look normal, so the forecast may be too high."}</p>')
 
 
+def signing_stopped(d):
+    """One overall speed hides a stop in the last stage alone."""
+    last = d["signing"]
+    if not d["caution"] or not last or not last["stopped"]:
+        return ""
+    name = escape(d["stages"][-1]["name"].replace("+", " + "))
+    return (f'<p class="lead"><b class="bad">Signing has almost stopped.</b> {name} moved {last["moved"]} deal{"" if last["moved"] == 1 else "s"} in four weeks, '
+            f'against {last["expected"]:.0f} expected, while earlier stages ran at {percent(last["others"])} of normal. '
+            'These forecasts use one speed for every stage.</p>')
+
+
 def scenario_rows(d):
     top = max(s["forecast"] for s in d["scenarios"]) or 1
     out = []
@@ -157,7 +168,7 @@ ul{{margin:8px 0 0;padding-left:20px;color:{SUB}}}footer{{color:{SUB};font-size:
 <main class="wrap">
 <p class="when">Friday {day(d["as_of"])}</p>
 <h1>{headline(d)}</h1>
-<p class="lead">{lead}</p>{large_deals(d)}
+<p class="lead">{lead}</p>{signing_stopped(d)}{large_deals(d)}
 <div class="cards">
 <div><small>Revenue by {day(d["until"])}, from deals open now</small><b>{big}</b><small>{small}</small></div>
 <div><small>Speed, last two weeks</small><b>{percent(d["speed"])}</b><small>{moved} deals moved forward, {expected:.0f} expected. Small counts are pulled toward 100%.</small></div>

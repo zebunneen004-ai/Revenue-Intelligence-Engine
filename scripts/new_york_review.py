@@ -2,6 +2,7 @@
 
   python scripts/new_york_review.py plot
   python scripts/new_york_review.py stages --jobs new-york.csv --output results/new_york/stage_speeds.json
+  python scripts/new_york_review.py by-stage --jobs new-york.csv --output results/new_york/by_stage.json
 """
 import argparse
 import csv
@@ -72,9 +73,46 @@ def stage_speeds(jobs):
     return out
 
 
+def by_stage(jobs):
+    """The recovery range and dated forecast with a speed for each stage, against the published ones."""
+    import numpy as np
+    import pandas as pd
+    import new_york_test as study
+    from revenue_engine.flow_forecast import FORWARD, LOST, weekly_table
+    from revenue_engine.recovery import scenario_range, scenarios, speed_now, usual_miss
+    from stage_speed_study import speed_by_stage
+    with Path("results/new_york/weekly.csv").open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f, strict=True))
+    start, monitor, _, last, until = study.PERIODS["shutdown"]
+    applications, out = study.load(jobs, until), {}
+    for by in ("value", "number"):
+        calm = [r for r in rows if (r["period"], r["by"], r["phase"]) == ("steady", by, "scored")]
+        miss = usual_miss(*([float(r[k]) for r in calm] for k in ("flow", "actual")))
+        f = study.weekly_flows(applications, start, last, by)
+        week = lambda d: f["fridays"].get_loc(pd.Timestamp(d))
+        table = weekly_table(f["flows"][:week(monitor) - 1].sum(0))
+        seen = (f["flows"] * FORWARD[None, :, None, :]).sum((2, 3))
+        normal = (f["open"] * (table * FORWARD[:, None, :]).sum(-1)).sum(2)
+        lost = f["flows"][..., LOST].sum((1, 2)), (f["open"] * table[..., LOST]).sum((1, 2))
+        inside, gap, total = [], 0.0, 0.0
+        for r in rows:
+            if (r["period"], r["by"]) != ("shutdown", by) or not r["low"]:
+                continue
+            t = week(r["friday"])
+            speeds = speed_by_stage(seen[:t], normal[:t], speed_now(seen[:t].sum(1), normal[:t].sum(1))), speed_now(lost[0][:t], lost[1][:t])
+            low, high = scenario_range(scenarios(table, f["value"][t], *speeds), miss)
+            inside.append(low <= f["actual"][t] <= high)
+            if r["friday"] < study.REOPENED:
+                back = int(np.ceil((pd.Timestamp(study.REOPENED) - pd.Timestamp(r["friday"])).days / 7))
+                gap += abs(scenarios(table, f["value"][t], *speeds, back_in=(back,))[0] - f["actual"][t])
+                total += f["actual"][t]
+        out[by] = {"weeks": len(inside), "inside": int(sum(inside)), "error_with_true_date": round(float(gap / total), 4)}
+    return out
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("plot", "stages"))
+    parser.add_argument("command", choices=("plot", "stages", "by-stage"))
     parser.add_argument("--jobs", type=Path)
     parser.add_argument("--output", type=Path)
     a = parser.parse_args(argv)
@@ -82,8 +120,8 @@ def main(argv=None):
         plot()
         return
     if not a.jobs:
-        parser.error("stages needs --jobs")
-    text = json.dumps(stage_speeds(a.jobs), indent=2) + "\n"
+        parser.error(f"{a.command} needs --jobs")
+    text = json.dumps((stage_speeds if a.command == "stages" else by_stage)(a.jobs), indent=2) + "\n"
     a.output.write_text(text, encoding="utf-8") if a.output else print(text, end="")
 
 

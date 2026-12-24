@@ -20,6 +20,7 @@
 - [What happened on real loan data](real-data-test.md)
 - [A real shutdown: what the flow model could and could not do](permit-test.md)
 - [A second real shutdown: New York](new-york-test.md)
+- [When only signing stops](stage-speed.md)
 - [Forecasting through a sudden stop](recovery.md)
 - [The maths: what a slowdown does to a 60-day forecast](slowdown-theory.md)
 - [Has this been done before?](related-work.md)
