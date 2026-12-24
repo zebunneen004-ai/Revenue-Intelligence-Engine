@@ -11,6 +11,7 @@ import csv
 from datetime import date, timedelta
 import gzip
 import json
+from math import exp, factorial
 from pathlib import Path
 import re
 
@@ -363,6 +364,21 @@ def signal(f, first, quarter):
     state = caution(recent_score([v / spread for v in z[first - 1:]], WINDOW), OPEN_AT, CLOSE_AT)
     return dict(table=table, seen=seen, expected=expected, variance=variance, spread=spread, state=state,
                 seen_by_stage=seen_by_stage, expected_by_stage=by_stage)
+
+
+def signing(seen, expected, t):
+    """Has the last stage, the one that ends in a win, slowed far more than the stages before it? Four weeks up to week `t`.
+
+    One overall speed hides this, and wins then fall below the forecasts. "Far more" means half their speed or less, and
+    fewer moves than chance would give at their speed 99 times in 100.
+    """
+    moved, normal = seen[t - WINDOW:t].sum(0), expected[t - WINDOW:t].sum(0)
+    if normal[:-1].sum() < WINDOW or normal[-1] < WINDOW:
+        return None  # one open stage, or too few deals to say
+    others, mean = moved[:-1].sum() / normal[:-1].sum(), moved[:-1].sum() / normal[:-1].sum() * normal[-1]
+    chance = exp(-mean) * sum(mean ** k / factorial(k) for k in range(int(moved[-1]) + 1)) if mean < 100 else 0.0
+    stopped = moved[-1] <= 0.5 * mean and chance < 0.01
+    return {"stopped": bool(stopped), "moved": int(moved[-1]), "expected": round(float(normal[-1]), 1), "others": round(float(others), 4)}
 
 
 def large_deals(f, first, quarter):

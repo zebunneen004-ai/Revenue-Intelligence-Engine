@@ -46,9 +46,9 @@ def expected_moves(table, counts):
 
 
 def adjust(table, forward=1.0, lost=1.0):
-    """Scale forward moves and losses. Whatever is left over stays in its stage."""
+    """Scale forward moves and losses. Whatever is left over stays in its stage. `forward` can hold one speed per stage."""
     out = table.copy()
-    out *= np.where(FORWARD, forward, 1.0)[:, None, :]
+    out *= np.where(FORWARD, np.reshape(forward, (-1, 1)), 1.0)[:, None, :]
     out[..., LOST] *= lost
     own = np.arange(STAGES)
     out[own, :, own] = 0.0
