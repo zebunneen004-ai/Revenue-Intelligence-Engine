@@ -397,3 +397,113 @@ def test_command_builds_from_own_files_and_explains_bad_input(tmp_path, capsys):
     with pytest.raises(SystemExit):
         app.main(["--previous", str(book), "--current", str(b), "--dates", *app.DATES, "--output", str(out)])
     assert "Excel workbook" in capsys.readouterr().err
+
+
+def looked_at(files, forecast, body, currency="AED"):
+    """Run a line of JavaScript on the opened exports. `M` is the model, and `K` the app's calculations."""
+    code = f"""
+      const C=require({json.dumps(str(WEB / 'csv_review.js'))}); globalThis.CsvReview=C;
+      const K=require({json.dumps(str(WEB / 'app/core.js'))}); const I=JSON.parse(require('fs').readFileSync(0,'utf8'));
+      const tables=I.files.map(C.parse), maps=tables.map(t=>C.guess(t.headers));
+      const r=K.open({{tables,maps,extras:tables.map((t,i)=>K.guessExtra(t.headers,maps[i])),dates:['2026-12-11','2026-12-18'],currency:'{currency}',status:{{}},order:'dmy',scale:'percent',forecast:I.forecast}});
+      if(r.errors.length) throw new Error(r.errors.join());
+      const M=r.model; console.log(JSON.stringify({body},(k,v)=>typeof v==='bigint'?String(v):v));"""
+    done = subprocess.run([NODE, "-e", code], input=json.dumps({"files": files, "forecast": forecast}), capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+MATCH = "(({onlyExport,onlyHistory,stage,amount,same,share})=>({only:[onlyExport.length,onlyHistory.length],stage,amount,same,share}))(K.agreement(M))"
+
+
+@needs_node
+def test_equal_totals_from_different_deals_never_pass(built):
+    """The count and the value once decided this. Two exports with no deal in common could then be called the same."""
+    files, forecast = built
+    texts = [f["text"] for f in files]
+    look = lambda change: looked_at([change(t) for t in texts], forecast, "{m:%s,all:K.forecastFor(M).state,qatar:K.forecastFor(M,{market:'Qatar'}).data.withheld,h:K.headline(M)}" % MATCH)
+    fine = look(lambda t: t)
+    assert fine["m"] == {"only": [0, 0], "stage": [], "amount": [], "same": True, "share": 0} and fine["all"] == "caution"
+    other = look(lambda t: t.replace("OPP", "OTHER"))
+    assert other["m"]["only"] == [551, 551] and not other["m"]["same"]
+    assert other["all"] == "withheld" and other["qatar"] == "different" and "normal speed" not in " ".join(other["h"]["why"])
+    # Two deals that swap IDs leave every total alone.
+    a, b = ("OPP000961", "OPP002803")
+    swap = look(lambda t: t.replace(a, "#").replace(b, a).replace("#", b))
+    assert set(swap["m"]["amount"]) == {a, b} and not swap["m"]["same"] and swap["all"] == "caution"
+    cheap = look(lambda t: re.sub(r'"[\d,]+\.00"', "100", t))
+    assert len(cheap["m"]["amount"]) == 551 and cheap["all"] == "withheld"
+
+
+@needs_node
+def test_a_stage_or_an_id_written_another_way_still_matches():
+    short, long = "006A0000001bCdE", "006A0000001bCdEIAU"
+    head = "Deal ID,Stage,Amount,Close Date\n"
+    check = lambda mine, theirs, stage, held: looked_at([head + f"{mine},{stage},5,30/12/2026"] * 2, {
+        "all": {"withheld": "history", "reason": ""}, "markets": {}, "open": {"newest": "2026-12-18", "stages": {"proposal": "Proposal", "price quote": "Proposal"},
+                                                                             "deals": {theirs: [held, 500, None]}}}, MATCH)
+    full = looked_at([head + f"{short},Demo,5,30/12/2026"] * 2, None, f"C.longId('{short}')")
+    assert len(full) == 18 and long[:15] == full[:15]
+    for mine, theirs in ((short, full), (full, short), (short, short)):
+        assert check(mine, theirs, "Price-Quote", "Proposal")["same"]
+    assert check(short, full, "Proposal", "Demo")["stage"] == [short]
+
+
+BLANK = "Deal ID,Stage,Amount,Probability,Close Date\n"
+
+
+@needs_node
+def test_an_amount_that_goes_blank_is_not_a_cut():
+    before = BLANK + "1,Demo,100000,50%,30/12/2026\n2,Demo,1000,50%,30/12/2026\n3,Demo,,50%,30/12/2026\n4,Demo,0,50%,30/12/2026"
+    after = BLANK + "1,Demo,,50%,30/12/2026\n2,Demo,3000,50%,30/12/2026\n3,Demo,40000,50%,30/12/2026\n4,Demo,0,50%,30/12/2026"
+    seen = looked_at([before, after], None, """{v:K.view(M), keys:K.reasons(M,'1').map(r=>r.key), h:K.headline(M), alerts:M.alerts,
+        known:[K.known(K.view(M).open),K.known(K.view(M).weighted)], q:Object.fromEntries(K.quality(M).map(c=>[c.key,c.ids])), csv:K.csv(M,['1','4'])}""")
+    causes = {c["key"]: int(c["amount"]) for c in seen["v"]["open"]["causes"]}
+    assert causes == {"blank": -6_000_000, "size": 200_000} and sum(causes.values()) == int(seen["v"]["open"]["change"])
+    assert {c["key"]: int(c["amount"]) for c in seen["v"]["weighted"]["causes"]} == {"blank": -3_000_000, "size": 100_000}
+    assert seen["known"] == ["200000", "100000"] and seen["keys"] == ["blank"]
+    assert seen["h"]["title"].replace("\u00a0", " ") == "Where amounts are known, open pipeline rose AED 2k and its weighted value rose AED 1k"
+    said = " ".join(seen["alerts"]).replace("\u00a0", " ")
+    assert "1 open deal worth AED 100,000 on 11 December has no amount in the later export" in said
+    assert "1 open deal had no amount before and is now worth AED 40,000" in said
+    assert seen["q"]["amount"] == ["1"] and seen["q"]["zero"] == ["4"]
+    rows = list(csv.DictReader(seen["csv"].lstrip("\ufeff").splitlines()))
+    assert [r["Amount"] for r in rows] == ["", "0.00"]
+
+
+@needs_node
+def test_a_saved_page_leaves_out_what_the_app_does_not_read(tmp_path, capsys):
+    fields, needed = app.page_columns()
+    lists = looked_at([BLANK + "1,Demo,5,50%,30/12/2026"] * 2, None, "[...C.FIELDS,...K.EXTRA].map(f=>[f.key,f.names,!!f.required])")
+    assert {k: sorted(v) for k, v in fields.items() if k != "lane"} == {k: sorted(n) for k, n, _ in lists}
+    assert needed == {k for k, _, must in lists if must} == {"id", "amount", "stage", "close"}
+    text = 'Pipeline report\n\nDeal ID,Stage,Amount,Close Date,Phone,Pipeline,Notes\n1,Demo,"1,000",30/12/2026,555-0101,New,"say ""no"", then\nwait"\nTotal,,"1,000",,,,\n'
+    path = tmp_path / "x.csv"
+    path.write_text(text, encoding="utf-8")
+    out = tmp_path / "app.html"
+    base = ["--previous", str(path), "--current", str(path), "--dates", *app.DATES, "--output", str(out)]
+    app.main(base)
+    page, told = out.read_text(encoding="utf-8"), capsys.readouterr().out
+    assert "555-0101" not in page and "then" not in json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])["files"][0]["text"]
+    assert "Phone, Notes" in told and "Pipeline" not in told
+    kept, _ = app.without_unused(text)
+    assert looked_at([kept] * 2, None, "K.view(M).open.end") == "100000"
+    app.main([*base, "--keep", "Phone"])
+    assert "555-0101" in out.read_text(encoding="utf-8")
+    odd = text.replace("Amount", "Prix")
+    assert app.without_unused(odd) == (odd, [])  # the user must still choose the column in the page
+
+
+@needs_node
+@pytest.mark.parametrize("before, after, heading, read", [
+    ("50", "0.5", "Probability (%)", ["percent", None]), ("0.5", "50", "Probability (%)", [None, "percent"]), ("0.5", "0.5", "Probability", ["fraction", "fraction"]),
+    ("50", "0", "Probability (%)", ["percent", "percent"]), ("50", "1", "Probability (%)", ["percent", "percent"]), ("0.5", "0.5", "Probability (%)", [None, None]),
+])
+def test_two_files_on_different_probability_scales_are_asked_about(before, after, heading, read):
+    """A fraction under a percent heading, beside a file in percent, was read as half of one percent."""
+    text = f"Deal ID,Stage,Amount,{heading},Close Date\n1,Demo,5,#,30/12/2026"
+    code = f"""const C=require({json.dumps(str(WEB / 'csv_review.js'))}); const t=JSON.parse(process.argv[1]).map(C.parse);
+      console.log(JSON.stringify(C.scales(t,t.map(x=>C.guess(x.headers)),'')));"""
+    done = subprocess.run([NODE, "-e", code, json.dumps([text.replace("#", before), text.replace("#", after)])], capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == read

@@ -510,3 +510,39 @@ def test_the_answer_about_probability_decides_the_weighted_value(tab, answer, we
     tab.get_by_label("A probability of 1 means").select_option(answer)
     tab.click("text=Show what moved")
     assert tab.locator(".figures dd").nth(2).inner_text().replace("\xa0", " ") == weighted
+
+
+def test_a_forecast_from_other_deals_is_not_shown_anywhere(browser, tmp_path):
+    files, forecast = app.demo()
+    page = browser.new_page()
+    for swap, shown in ((lambda t: t.replace("OPP", "OTHER"), False), (lambda t: t.replace("OPP000961", "OPP999999"), True)):
+        out = tmp_path / "page.html"
+        out.write_text(app.page([{**f, "text": swap(f["text"])} for f in files], forecast, True), encoding="utf-8")
+        for screen in ("overview", "forecast", "quality", "briefing"):
+            page.goto(out.as_uri() + "#" + screen)
+            page.reload()
+            page.locator("main h1").first.wait_for()
+            said = page.inner_text("main").replace("\xa0", " ")
+            assert "does not fully match the later export" in said and "Every ID, stage and amount matches" not in said, screen
+            assert ("1 only in the export and 1 only in the history" in said) == shown, screen
+            assert ("The forecast is not shown" in said) != shown, screen
+            if not shown:
+                assert "normal speed" not in said and "Different deals" in said or screen in ("forecast", "quality"), screen
+        page.goto(out.as_uri() + "#forecast")
+        assert ("hold different deals" in page.inner_text("h1")) != shown
+    page.close()
+
+
+def test_a_blank_amount_reads_as_unknown_on_every_screen(tab):
+    a = HEAD + "".join(f"{i},Deal {i},Ana,Oman,Proposal,{v},50%,30/12/2026,Call\n" for i, v in ((1, 100000), (2, 5000)))
+    give(tab, a, a.replace("100000", ""))
+    tab.click("text=Show what moved")
+    assert tab.inner_text("h1") == "Where amounts are known, the pipeline did not change"
+    assert "No change, not counting blank amounts" in tab.inner_text(".figures")
+    for screen in ("overview", "moved", "deals?why=all", "quality", "briefing"):
+        visit(tab, screen)
+        said = tab.inner_text("main").replace("\xa0", " ")
+        assert "worth AED 100,000 on 11 December has no amount in the later export" in said and "Amount cut" not in said, screen
+        assert " fell " not in said, screen
+    visit(tab, "deals?why=blank")
+    assert "Amount is blank. It was 100k" in tab.inner_text("main") and "No amount" in tab.inner_text("main")

@@ -21,7 +21,7 @@ You need a CSV with **one row for every stage or amount change**. CRMs usually o
 | Date of the change | Last Modified, Last Modified Date, Date, Edit Date |
 | Amount at that time | Amount, Deal Amount, Value, To Amount |
 
-**The order of the rows does not matter.** If a deal changes twice in one day, the time decides. Without times, the app works out whether the file runs oldest or newest first.
+**The order of the rows does not matter.** If a deal changes twice in one day, the time decides. Without times on that day, the app works out whether the file runs oldest or newest first.
 
 **HubSpot** exports one row per deal instead, with a **Date entered** column for each stage. That works too. It has two gaps, because HubSpot's export keeps only one date per stage and only the latest amount:
 
@@ -37,6 +37,7 @@ revenue-outlook --history stage-history.csv \
 
 - **`--stages`** lists your open stages in order, at most four. Join extra ones with `+` to treat them as one stage.
 - **`--date-order`** is needed only for dates such as 03/04/2026. Forms such as 30-Dec-26 and 30/12/26 are read without it.
+- **`--decimal dot`** or **`--decimal comma`** is needed only when every amount looks like 50.000, which could be fifty or fifty thousand.
 - **`--columns id="Deal Ref" date="Changed"`** names columns it does not recognise.
 - **`--as-of 2026-11-27`** reports for an earlier Friday, using only what was known then. Without it, the report is for the last Friday the file covers.
 
@@ -45,12 +46,13 @@ revenue-outlook --history stage-history.csv \
 - **The day each stage really changed.** If a team updates its stages once a month, three weeks in four look like a standstill and the fourth like a rush. Speed cannot be read from that. So when more than 60% of a year's stage changes fall in a quarter of the weeks, there is no forecast and no caution. In the demo that share is 29%, and with month-end updates it is 100%. Scattered late updates are not caught, and they look like a slowdown.
 - **At least 74 weeks of history.** The first 8 let the pipeline fill, at least 40 define normal, and the last 26 are checked against it.
 - **Every deal that changed in that time, whenever it was created.** Filtering the report by created date leaves out the older deals, and normal then looks faster than it is. In a quick check on 8 steady simulated businesses, that filter raised false cautions from 0.5 to 1.1 per half-year. To repeat it, run `python scripts/history_cut_check.py`.
-- **Enough deals.** With fewer than about 10 moving forward each week, only a severe slowdown shows. [Is your team big enough?](detection-limits.md)
+- **Enough deals.** With fewer than about 10 expected to move forward each week, only a severe slowdown would show, so no report is made. The app uses the same rule. [Is your team big enough?](detection-limits.md)
 - **Stages updated when things happen.** If reps update the CRM once a month, that looks like a slowdown.
 
 ## What it does with the forecast
 
-- **No caution:** one forecast from the [flow model](method-contest.md), with an 80% range from its own recent misses.
+- **No caution:** one forecast from the [flow model](method-contest.md), with a planning range wide enough to have held at least 8 in 10 of its own recent forecasts. That is not an 80% chance for the next one.
+- **Steady discounts:** if won deals close at least 5% below or above the amount recorded the week before, the report says so. The forecast follows a change in that share, not a gap that was always there.
 - **Caution open:** one forecast for each [recovery date](recovery.md). A single number would hide the main question.
 
 ## Your data

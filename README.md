@@ -4,7 +4,7 @@
 
 ### [Open the live demo](https://zebunneen004-ai.github.io/Revenue-Intelligence-Engine/) · [Guide](docs/app.md) · [Evidence](#what-the-evidence-shows) · [Run it yourself](#run-it-yourself)
 
-[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml) Version 0.8.1. Python 3.11 to 3.13. Nothing to install for the demo.
+[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml) Version 0.9.0. Python 3.11 to 3.13. Nothing to install for the demo.
 
 ## The problem
 
@@ -15,7 +15,7 @@ This is Saudi Arabia in the demo, between 11 and 18 December 2026. The business 
 | What the pipeline report says | What the app adds |
 |---|---|
 | Open pipeline **up AED 1.14M**, to 20.77M | Deals are moving at **37% of normal speed** |
-| Weighted pipeline **up AED 428k**, to 5.03M, with no time limit | Deals due in the next 60 days are **AED 3.69M** of that by CRM probability. The app expects **AED 0.91M to 3.55M**, depending on when normal speed returns |
+| Weighted pipeline **up AED 428k**, to 5.03M, with no time limit | Deals due in the next 60 days are **AED 3.69M** of that by CRM probability. The app expects **AED 0.91M to 3.55M** of bookings, depending on when normal speed returns |
 
 A sales director reading only the left column would call it a good week.
 
@@ -26,7 +26,8 @@ A sales director reading only the left column would call it a good week.
 - **Explains the change.** It splits every movement into new, won, lost, resized and re-rated deals. The parts add up exactly, and each total opens the deals behind it. If one deal is at least half of the main cause, it names that deal.
 - **Forecasts 60 days.** It uses how fast deals are really moving, how many are being lost and what won deals close for, not only the probabilities typed into the CRM.
 - **Warns early.** A 60-day forecast cannot be marked for 60 days, but deal movement can be checked every week. When it falls too far, the app opens a caution.
-- **Admits what it does not know.** Small teams get no forecast. During a slowdown you get one forecast for each recovery date, not a single number.
+- **Refuses to mix deals.** It matches the forecast to your export by deal ID, stage and amount. If more than 10% differs, the forecast is not shown.
+- **Admits what it does not know.** Small teams get no forecast. An amount that goes blank is reported as unknown, never as a price cut. During a slowdown you get one forecast for each recovery date, not a single number.
 - **Reads messy exports.** Blank dates and amounts, title lines, totals and mixed pipelines are handled and reported, not hidden. Tested on the layouts of Salesforce, HubSpot and Pipedrive.
 - **Asks when your data is unclear.** A stage called "Closed", a date like 03/04/2026 or an amount like 50.000 can mean two things, so it asks instead of guessing. It lists every stage it read as open, so you can correct it.
 - **Fits a weekly meeting.** It lists the deals to check, says which were already urgent last time, flags missing data and prints a one-page briefing.
@@ -42,7 +43,7 @@ flowchart TB
     H --> M["<b>Monitoring</b><br/>deal moves against expected"]
     M -->|"caution open"| S["<b>Recovery scenarios</b><br/>one forecast per date"]
     F --> S
-    D --> R["<b>Reconciliation</b><br/>totals match their deals, both sources hold the same deals"]
+    D --> R["<b>Reconciliation</b><br/>totals match their deals, both sources hold the same deals by ID, stage and amount"]
     F --> R
     S --> R
     R --> O["<b>Management outputs</b><br/>five screens, one-page briefing"]
@@ -90,7 +91,7 @@ In a later test the app's own forecast held 78% of outcomes in stable conditions
 | Does the warning come early? | It flagged 83% of large slowdowns within 8 weeks, with 0.4 false alarms a year | It missed most medium ones that early. On differing businesses it had 0.66 false alarms a year. [Results](docs/early-warning.md) |
 | Does it notice when only large deals slow down? | With their own watch, 67% of businesses were flagged within 8 weeks, against 36% without | It adds 0.18 false alarms a year. [Results](docs/large-deals.md) |
 | Do recovery scenarios help? | Their full range held 89% to 91% of outcomes, against about 60% for the flow model's own range | It is about half as wide again, and nobody knows the date in advance. Some of the gain needs no date. [Results](docs/recovery.md) |
-| Does the app notice when only signing stops? | It said so in 94% of businesses where that was true, and never when nothing changed | It changes no forecast. [Results](docs/stage-speed.md) |
+| Does the app notice when only signing stops? | It said so in 94% of businesses where that was true, and never when nothing changed | The 94% counts up to four weeks after signing restarts, so it is not an instant alarm. It changes no forecast. [Results](docs/stage-speed.md) |
 | Does a more complex model win? | No clear winner. A richer model beat simple stage rates in 13 of 20 runs, and the difference could be chance | [Study](docs/forecasting-study.md) |
 
 ### 2. Real data from outside sales
@@ -163,7 +164,7 @@ The browser tests need Chrome and skip themselves without it. `constraints.txt` 
 | The same, plus 74 weeks of stage history and about 10 stage moves a week | Everything, including the forecast and the warning |
 
 - **Exports opened in the app stay in the browser tab.** The page blocks every outgoing request.
-- **A page built with the command contains your deals.** So do the briefing and CSV downloads. Treat them like the exports.
+- **A page built with the command contains your deals**, without the values of columns the app does not read. So do the briefing and CSV downloads. Treat them like the exports.
 - **The app and its reports make no network calls.** Two optional parts of the repository can: a read-only Salesforce capture and an experimental assistant. The app uses neither.
 - Follow your employer's rules before using real CRM data.
 
@@ -177,14 +178,18 @@ The browser tests need Chrome and skip themselves without it. `constraints.txt` 
 | **Late CRM updates look like a slowdown** | Gives no forecast when stages are updated in batches, such as at month end | Only by updating the CRM as things happen |
 | **A few large deals can stall unseen** | Watches the largest fifth of deals on their own. That raised early detection from [36% to 67%](docs/large-deals.md) | Partly. Two or three deals are too few to measure, so check them by name |
 | **It can run too high.** Where large deals are slower or harder to win, it forecast about 20% too much in practice runs | Says so when past forecasts leaned that way | Probably. A correction is [waiting for its test](docs/robustness-protocol.md) |
+| **Steady discounts are not taken off.** It corrects a change in discounting, not one that was always there. With every win 20% below its recorded amount, one test forecast missed by 29% instead of 13% | Says what won deals close for, and how far too high that makes the forecast | Partly. The same waiting correction brought that test to 14%, but it leaves gaps under 10% alone |
+| **Past forecasts are rebuilt, not saved.** The app works them out today from the history. Rerunning each Friday from scratch moved the average miss by 0.2 points at most in the demo | Says so beside the record | Only by saving each forecast as it is made |
 | **It misses mild slowdowns**, especially in small teams | Shows the smallest slowdown your team could detect, and gives small teams no forecast | No. [A few moves a week cannot show it](docs/detection-limits.md) |
 | **Its recovery range can be too high at first.** In New York the last step stopped almost completely while earlier ones carried on | Says when signing has almost stopped, and warns beside the range | Not yet. A speed for each stage [was tried and rejected](docs/stage-speed.md): it repaired New York and made other ranges worse |
 | **It can warn when nothing is wrong**, about once every 14 months | Shows how often the caution has been open | Only by catching fewer real slowdowns |
 | **The simulator is simpler than real sales.** Most simulated slowdowns start once and stay | Says so beside the results | Only with real sales data |
 
-**What would help most:** a sales team's own history, and feedback from people who run pipeline reviews. If you run a pipeline, [here is how to test it](docs/try-your-data.md).
+**What would help most:** a sales team's own history, and feedback from people who run pipeline reviews. If you run a pipeline, [here is how to test it](docs/try-your-data.md). A [trial with four people](docs/pilot.md) is planned, with two practice cases and an answer key ready.
 
 ## Find your way around
+
+**The app is the product.** The other reports in this repository are earlier work or research, kept as a record. If two ever disagree, the app is the one that is maintained.
 
 | If you have | Read |
 |---|---|
@@ -197,7 +202,7 @@ The browser tests need Chrome and skip themselves without it. `constraints.txt` 
 |---|---|
 | `src/revenue_engine/` | The app, forecasting engine, simulator and read-only Salesforce capture |
 | `tests/` | Automated checks, including many of the figures on this page |
-| `scripts/` | The published tests, and the release check |
+| `scripts/` | The published tests, the practice cases and the release check |
 | `research/` | Runners for the earlier forecasting study |
 | `results/` | Archived outputs behind the published numbers |
 | `powerbi/` | An earlier six-page Power BI report from the [forecasting study](docs/forecasting-study.md) |

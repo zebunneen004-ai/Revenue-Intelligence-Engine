@@ -142,9 +142,9 @@
     if (!m || m.same) return "";
     const n = (xs, words) => xs.length && xs.length.toLocaleString("en-US") + " " + words;
     return (
-      "The forecast comes from the stage history, and it does not fully match the later export. Of " +
+      "The forecast comes from the stage history, and it does not fully match the later export. Out of " +
       K.plural(m.all, "open deal") +
-      ", " +
+      ": " +
       K.list(
         [
           n(m.onlyExport, "only in the export"),
@@ -1172,15 +1172,16 @@
                   "."
                 : d.reason + ".",
           ),
-          el(
-            "p",
-            {className: "more"},
+          at.filter.market &&
             el(
-              "button",
-              {type: "button", className: "plain", onclick: () => go("forecast", {filter: {}})},
-              "Show the whole business",
+              "p",
+              {className: "more"},
+              el(
+                "button",
+                {type: "button", className: "plain", onclick: () => go("forecast", {filter: {}})},
+                "Show the whole business",
+              ),
             ),
-          ),
           others,
         ];
       const leaning = lean(d);
@@ -1284,7 +1285,7 @@
               K.short(hundred(d.forecast.low)) +
               " to " +
               K.short(hundred(d.forecast.high)) +
-              ". Wide enough to have held about 8 in 10 recent forecasts. It is not an 80% chance, and it fails when conditions change.",
+              ". Wide enough to have held at least 8 in 10 recent forecasts. It is not an 80% chance, and it fails when conditions change.",
           ),
         until.weighted !== null &&
           el(
@@ -1713,13 +1714,7 @@
                 found.slice(0, 4).map(c => el("li", {}, c.name + ": " + K.plural(c.ids.length, "open deal") + ".")),
                 d &&
                   !d.withheld &&
-                  el(
-                    "li",
-                    {},
-                    "Rebuilt past forecasts missed by " +
-                      K.percent(d.track_record.average_error) +
-                      " on average.",
-                  ),
+                  el("li", {}, "Rebuilt past forecasts missed by " + K.percent(d.track_record.average_error) + " on average."),
                 el("li", {}, "CRM probabilities are used as recorded."),
               ),
             ),

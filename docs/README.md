@@ -6,6 +6,7 @@
 - [Compare two CRM exports in the older single-page tool](browser-tool.md)
 - [Run the forecast on your own CRM history](outlook.md)
 - [Test it on your own pipeline](try-your-data.md)
+- [Try it with four people: a planned trial](pilot.md). Not run yet
 - [How to run a weekly pipeline review](pipeline-review.md)
 - [Is your team big enough for the alarm?](detection-limits.md)
 

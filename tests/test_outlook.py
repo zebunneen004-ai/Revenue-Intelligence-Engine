@@ -415,3 +415,59 @@ def test_command_writes_both_files(tmp_path, capsys):
 
 def test_money():
     assert [money(x) for x in (0, 950, 1500, 999_600, 1_234_000, 2.5e9)] == ["0", "950", "2k", "1.00M", "1.23M", "2.50bn"]
+
+
+def test_every_way_to_a_forecast_refuses_the_same_small_market(tmp_path, capsys):
+    """The app refused Qatar and this command forecast it."""
+    import gzip
+    from revenue_engine.app import DATES, DEMO, forecasts
+    lines = gzip.decompress((DEMO / "stage-history.csv.gz").read_bytes()).decode().splitlines()
+    path = tmp_path / "qatar.csv"
+    path.write_text("\n".join([lines[0], *(x for x in lines if ",Qatar," in x)]), encoding="utf-8")
+    markets = {}
+    events, labels, _ = o.read_history(path, o.DEMO_STAGES, markets=markets)
+    assert forecasts(events, labels, markets, date.fromisoformat(DATES[1]))["all"]["withheld"] == "small"
+    with pytest.raises(SystemExit):
+        o.main(["--history", str(path), "--stages", o.DEMO_STAGES, "--output", str(tmp_path / "out")])
+    assert "A forecast needs about 10" in capsys.readouterr().err and not (tmp_path / "out").exists()
+
+
+def test_a_history_without_wins_is_refused_with_a_reason(demo):
+    events, labels, _ = demo
+    for changed in ([(i, d, o.LOST if s == WON else s, v) for i, d, s, v in events], [(i, d, s, 0.0 if s == WON else v) for i, d, s, v in events]):
+        with pytest.raises(o.InputError, match="Check the stage name given to --won"):
+            o.outlook(changed, labels)
+
+
+def test_steady_discounts_are_measured_and_stated(demo):
+    """The forecast corrects a change in discounting. A discount that was always there must be named instead."""
+    events, labels, base = demo
+    cheap = {**base, **o.outlook([(i, d, s, v * 0.8 if s == WON else v) for i, d, s, v in events], labels)}
+    assert cheap["closes_at"] == pytest.approx(0.8 * base["closes_at"], abs=1e-3) and cheap["forecast"]["point"] == base["forecast"]["point"]
+    assert "Won deals close below their recorded amount" in render(cheap) and "recorded amount" not in render(base)
+
+
+@pytest.mark.parametrize("flip", [1, -1])
+def test_one_day_without_times_does_not_undo_the_others(tmp_path, flip):
+    rows = ["D1,2026-01-05 09:00,Demo,5", "D1,2026-01-05 16:00,Proposal,5"][::flip]
+    events, _, _ = o.read_history(save(tmp_path, "\n".join([*rows, "D1,2026-01-12,Proposal,6"])), "Demo,Proposal")
+    assert [e[2] for e in events] == [2, 3, 3]
+
+
+def test_a_market_nobody_knew_yet_is_not_used(tmp_path):
+    path = save(tmp_path, "D1,2026-01-02,Demo,5,Oman\nD1,2026-01-22,Demo,5,Qatar", "Deal ID,Date,Stage,Amount,Country")
+    for until, market, moved in ((date(2026, 1, 21), "Oman", None), (date(2026, 1, 22), "Qatar", 1), (None, "Qatar", 1)):
+        found = {}
+        notes = o.read_history(path, "Demo", markets=found, until=until)[2]
+        assert found == {"D1": market} and notes.get("market_changes") == moved
+
+
+def test_dots_in_amounts_are_asked_about(tmp_path):
+    read = lambda amounts, **k: [e[3] for e in o.read_history(save(tmp_path, "\n".join(f"D{i};2026-01-02;Demo;{a}" for i, a in enumerate(amounts)),
+                                                                  "Deal ID;Date;Stage;Amount"), "Demo", **k)[0]]
+    with pytest.raises(o.InputError, match="--decimal dot for 50"):
+        read(["50.000", "7"])
+    assert read(["50.000", "7"], decimal="dot") == [50, 7] and read(["50.000", "7"], decimal="comma") == [50_000, 7]
+    assert read(["50.000", "7.50"]) == [50, 7.5] and read(["1.200.000,50"], decimal="comma") == [1_200_000.5]
+    with pytest.raises(o.InputError, match="Add --decimal comma"):
+        read(["1.200.000,50"])

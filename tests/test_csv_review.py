@@ -166,8 +166,9 @@ def test_a_percent_heading_over_fractions_is_asked_about():
     # A % sign, or any value above 1, settles it without a question.
     assert end(review(export("0.5%", "0.8%"), export("0.5%", "0.8%"))) == "130"
     assert end(review(export("0.5", "80"), export("0.5", "80"))) == "8050"
-    assert end(review(export("50", "80"), small)) == "130"
-    # Two files that point in different directions are never mixed.
+    # Two files that point in different directions are never mixed. The first of these was once read as half of one percent.
+    assert end(review(export("50", "80"), small)) is None
+    assert end(review(export("50", "80"), small, scale="fraction")) == "13000"
     plain = {"heading": "Probability"}
     assert end(review(export("50", "80", **plain), export("0.5", "0.8", **plain))) is None
     assert end(review(export("0.5", "0.8", **plain), export("0.5", "0.8", **plain))) == "13000"

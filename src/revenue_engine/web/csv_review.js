@@ -265,7 +265,8 @@ const CsvReview = (() => {
     return /%|percent|\bpct\b/i.test(heading || "") ? "disputed" : "fraction";
   }
 
-  /* Both files come from one report, so a clear file can settle an unclear one. Null means the user has to say. */
+  /* Both files come from one report, so a clear file can settle an unclear one. Null means the user has to say.
+     A file of values such as 0.5 beside one with 50 is not unclear but in conflict, so it is always asked about. */
   function scales(tables, maps, chosen) {
     const found = tables.map((t, i) => scaleOf(column(t, maps[i], "probability"), maps[i].probability));
     const has = s => found.includes(s),
@@ -273,7 +274,7 @@ const CsvReview = (() => {
     return found.map(s => {
       if (s === "empty" || s === "percent") return "percent";
       if (s === "fraction" && !clash) return "fraction";
-      if (!clash && has("percent")) return "percent";
+      if (!clash && has("percent") && s !== "disputed") return "percent";
       if (s === "ones" && has("fraction") && !clash) return "fraction";
       return chosen || null;
     });
