@@ -127,14 +127,48 @@
     const d = model.sides[1].get(id);
     return d.rate === null ? "no probability" : "at " + K.rate(d.rate);
   };
+  const amountOf = (id, form) => {
+    const d = model.sides[1].get(id);
+    return d.blank ? "No amount" : form(d.amount);
+  };
   /* Warnings about the files themselves. They change what every number means, so every screen shows them. */
   const alerts = () =>
-    model.alerts.map(a => el("p", {className: "flag", role: "note"}, el("strong", {}, "Check the files. "), a));
+    [...model.alerts, mismatch()]
+      .filter(Boolean)
+      .map(a => el("p", {className: "flag", role: "note"}, el("strong", {}, "Check the files. "), a));
+  /* Where the stage history and the later export disagree, deal by deal. */
+  function mismatch() {
+    const m = K.agreement(model, at.filter);
+    if (!m || m.same) return "";
+    const n = (xs, words) => xs.length && xs.length.toLocaleString("en-US") + " " + words;
+    return (
+      "The forecast comes from the stage history, and it does not fully match the later export. Of " +
+      K.plural(m.all, "open deal") +
+      ", " +
+      K.list(
+        [
+          n(m.onlyExport, "only in the export"),
+          n(m.onlyHistory, "only in the history"),
+          n(m.stage, "in a different stage"),
+          n(
+            m.amount.filter(id => !m.stage.includes(id)),
+            "with a different amount",
+          ),
+        ].filter(Boolean),
+      ) +
+      ". " +
+      (m.newest < model.current
+        ? "The history ends on " + K.date(m.newest, "month") + ". Export both on the same day."
+        : "Check that both reports cover the same deals.") +
+      (m.share > K.DIFFERENT ? " The forecast is not shown, because it would describe different deals." : "")
+    );
+  }
 
   /* ---- Address: every view can be bookmarked ---- */
   function push() {
     const q = new URLSearchParams();
-    for (const k of ["market", "owner"]) if (at.filter[k]) q.set(k, at.filter[k]);
+    // By position, not by name, so browser history never holds a customer market or a colleague.
+    for (const k of ["market", "owner"]) if (at.filter[k]) q.set(k, model[k + "s"].indexOf(at.filter[k]) + 1);
     if (at.by !== "weighted") q.set("by", at.by);
     if (at.back !== null) q.set("back", at.back);
     if (at.why) q.set("why", at.why);
@@ -146,7 +180,11 @@
       q = new URLSearchParams(query || "");
     at.screen = screen in SCREENS || ["briefing", "files"].includes(screen) ? screen : "overview";
     at.filter = {};
-    if (model) for (const k of ["market", "owner"]) if (model[k + "s"].includes(q.get(k))) at.filter[k] = q.get(k);
+    if (model)
+      for (const k of ["market", "owner"]) {
+        const name = model[k + "s"][q.get(k) - 1];
+        if (name !== undefined) at.filter[k] = name;
+      }
     at.by = q.get("by") === "open" ? "open" : "weighted";
     at.back = /^[0-4]$/.test(q.get("back") || "") ? +q.get("back") : null;
     at.why = ["all", "new"].includes(q.get("why")) || q.get("why") in K.REASONS ? q.get("why") : "";
@@ -235,7 +273,7 @@
                       "tr",
                       {},
                       el("td", {}, dealLink(x.id), el("small", {}, place(d))),
-                      el("td", {className: "n"}, x.amount === null ? "Not known" : K.full(x.amount)),
+                      el("td", {className: "n"}, x.amount === null || x.blank ? "Not known" : K.full(x.amount)),
                     );
                   }),
                 ),
@@ -334,9 +372,11 @@
               {},
               row("Status", x => say2[x.status]),
               row("Stage", (x, f) => f.stage),
-              row("Amount", x => K.full(x.amount)),
+              row("Amount", x => (x.blank ? "Blank" : K.full(x.amount))),
               row("Probability", x => K.rate(x.rate)),
-              row("Weighted value", x => (K.isOpen(x) ? (K.worth(x) === null ? "Not known" : K.full(K.worth(x))) : "0")),
+              row("Weighted value", x =>
+                K.isOpen(x) ? (K.worth(x) === null || x.blank ? "Not known" : K.full(K.worth(x))) : "0",
+              ),
               row("Close date", x => (x.close ? K.date(x.close) : "Not set")),
               model.present.has("category") && row("Forecast category", x => x.category),
               model.present.has("next") && row("Next step", (x, f) => f.next || "None"),
@@ -367,7 +407,7 @@
         .filter(
           ([, d]) => K.isOpen(d) && (!filter.market || d.market === filter.market) && (!filter.owner || d.owner === filter.owner),
         )
-        .map(([id, d]) => ({id, amount: d.amount})),
+        .map(([id, d]) => ({id, amount: d.amount, blank: d.blank})),
       v.name,
       side ? v.open.end : v.open.start,
     );
@@ -402,15 +442,18 @@
           : ""),
       c.amount,
     );
+  /* A blank amount is not a change anyone can measure, so changes are shown without those deals, and say so. */
+  const blanksOut = part => (part.causes.some(c => c.key === "blank" && c.amount) ? ", not counting blank amounts" : "");
   const showChange = (by, filter, name) => {
     const v = K.view(model, filter),
       all = new Map();
-    for (const c of v[by].causes) for (const x of c.items) all.set(x.id, (all.get(x.id) || 0n) + x.amount);
+    for (const c of v[by].causes.filter(c => c.key !== "blank"))
+      for (const x of c.items) all.set(x.id, (all.get(x.id) || 0n) + x.amount);
     showItems(
       "Change in " + (by === "open" ? "open" : "weighted") + " pipeline",
       [...all].filter(([, a]) => a).map(([id, amount]) => ({id, amount})),
-      name || v.name,
-      v[by].change,
+      (name || v.name) + blanksOut(v[by]),
+      K.known(v[by]),
     );
   };
 
@@ -494,7 +537,7 @@
       return el(
         "span",
         {className: "note"},
-        {small: "Too few deals", batches: "Batched updates"}[d.withheld] || "Too little history",
+        {small: "Too few deals", batches: "Batched updates", different: "Different deals"}[d.withheld] || "Too little history",
       );
     return d.caution
       ? el("span", {className: "caution"}, K.percent(d.speed) + ", caution")
@@ -506,7 +549,7 @@
     if (f.state === "ready")
       return [
         cash(hundred(d.forecast.point)),
-        "80% range " + K.short(hundred(d.forecast.low)) + " to " + K.short(hundred(d.forecast.high)),
+        "Planning range " + K.short(hundred(d.forecast.low)) + " to " + K.short(hundred(d.forecast.high)),
       ];
     if (f.state === "caution") {
       if (at.back === null)
@@ -524,7 +567,12 @@
         none: "Needs stage history",
         owner: "Too few deals for one owner",
         withheld:
-          (d && {small: "Too few deals to be reliable", batches: "Stages are updated in batches"}[d.withheld]) ||
+          (d &&
+            {
+              small: "Too few deals to be reliable",
+              batches: "Stages are updated in batches",
+              different: "The history and the export hold different deals",
+            }[d.withheld]) ||
           "Too little history",
         missing: "Not in the history file",
       }[f.state],
@@ -588,6 +636,24 @@
       )
     );
   }
+  /* The forecast allows for a change in discounting, not for a discount that has always been there. */
+  function discounts(d) {
+    const gap = Math.abs(1 - d.closes_at);
+    return (
+      gap >= 0.05 &&
+      el(
+        "p",
+        {className: "flag", role: "note"},
+        el("strong", {}, "Won deals close " + (d.closes_at < 1 ? "below" : "above") + " their recorded amount. "),
+        "They were won for " +
+          K.percent(d.closes_at) +
+          " of the amount in the CRM the week before. The forecast does not " +
+          (d.closes_at < 1
+            ? "take that off, so it runs about " + K.percent(1 / d.closes_at - 1) + " too high."
+            : "add that, so it runs too low."),
+      )
+    );
+  }
   /* One overall speed hides a stop in the last stage alone. The rule is `signing` in outlook.py. */
   function signingStopped(d) {
     const last = d.caution && d.signing;
@@ -616,7 +682,7 @@
       d = K.forecastFor(model, at.filter).data;
     const record =
       !still && d && d.track_record
-        ? ". Past forecasts missed by " +
+        ? ". Rebuilt past forecasts missed by " +
           K.percent(d.track_record.average_error) +
           " on average" +
           (lean(d).large ? " and " + lean(d).words + " in total" : "")
@@ -637,8 +703,8 @@
         el(
           "dd",
           {},
-          v.open.change ? num(change(v.open.change), () => showChange("open", at.filter)) : "No change",
-          ", " + K.plural(v.count.end, "deal"),
+          K.known(v.open) ? num(change(K.known(v.open)), () => showChange("open", at.filter)) : "No change",
+          blanksOut(v.open) + ", " + K.plural(v.count.end, "deal"),
         ),
       ),
       el(
@@ -650,9 +716,7 @@
           "dd",
           {},
           w
-            ? w.change
-              ? num(change(w.change), () => showChange("weighted", at.filter))
-              : "No change"
+            ? [K.known(w) ? num(change(K.known(w)), () => showChange("weighted", at.filter)) : "No change", blanksOut(w)]
             : model.present.has("probability")
               ? "Some deals have no probability"
               : "No probability column in the files",
@@ -661,7 +725,7 @@
       el(
         "div",
         {},
-        el("dt", {}, "Revenue in 60 days, open deals"),
+        el("dt", {}, "60-day bookings from open deals"),
         el("dd", {}, still ? big : fig(big, () => go("forecast"), big + ". Open the forecast")),
         el("dd", {}, small + record),
       ),
@@ -700,7 +764,12 @@
               day +
               ".",
       );
-    if (u.settled) out.push(K.plural(u.settled, "other") + (u.settled === 1 ? " has" : " have") + " been put right since then.");
+    if (u.settled)
+      out.push(
+        K.plural(u.settled, "other") +
+          (u.settled === 1 ? " has" : " have") +
+          " stopped meeting the rule since then, which does not prove the problem was solved.",
+      );
     return out.join(" ");
   }
   function actList(items) {
@@ -713,7 +782,7 @@
           "li",
           {},
           el("div", {}, dealLink(x.id), el("small", {className: "note"}, " " + place(d))),
-          el("div", {className: "n"}, cash(x.amount), el("small", {}, odds(x.id))),
+          el("div", {className: "n"}, amountOf(x.id, cash), el("small", {}, odds(x.id))),
           why(x.reasons),
         );
       }),
@@ -725,7 +794,7 @@
       .map(m => {
         const f = {...at.filter, market: m},
           v = K.view(model, f),
-          d = model.forecast && !at.filter.owner && model.forecast.markets[m];
+          d = model.forecast && !at.filter.owner && K.forecastFor(model, {market: m}).data;
         const u = still ? null : K.urgency(model, f).now;
         return {
           m,
@@ -747,8 +816,8 @@
             el("td", {className: "n"}, K.short(v.open.end)),
             el(
               "td",
-              {className: "n " + (v.weighted ? tone(v.weighted.change) : "")},
-              v.weighted ? K.signed(v.weighted.change) : "Withheld",
+              {className: "n " + (v.weighted ? tone(K.known(v.weighted)) : "")},
+              v.weighted ? K.signed(K.known(v.weighted)) : "Withheld",
             ),
             model.forecast && !at.filter.owner && el("td", {}, speedWord(d)),
             !still &&
@@ -792,7 +861,7 @@
       const h = K.headline(model, at.filter),
         v = K.view(model, at.filter),
         check = K.toCheck(model, at.filter),
-        w = v.weighted && v.weighted.change;
+        w = v.weighted && K.known(v.weighted);
       return [
         el("h1", {}, h.title),
         h.why.length > 0 && el("p", {className: "lead"}, h.why.join(" ")),
@@ -816,7 +885,7 @@
           "div",
           {className: model.markets.length > 1 ? "split" : ""},
           section(
-            "Act on these first",
+            "Priority checks for the pipeline meeting",
             [check.filter(urgent).length > 5 && "The 5 largest.", repeats()].filter(Boolean).join(" "),
             check.length ? actList(check.slice(0, 5)) : el("p", {}, "No open deal needs checking."),
             check.length > 5 &&
@@ -893,7 +962,8 @@
           {},
           b
             ? (by === "open" ? "Open pipeline" : "Weighted pipeline") +
-                (b.change ? (b.change > 0n ? " rose " : " fell ") + cur() + K.short(K.abs(b.change)) : " did not change")
+                (K.known(b) ? (K.known(b) > 0n ? " rose " : " fell ") + cur() + K.short(K.abs(K.known(b))) : " did not change") +
+                blanksOut(b)
             : "Weighted pipeline is withheld",
         ),
         el(
@@ -972,36 +1042,38 @@
           "Each market is forecast from its own history, so the parts do not add up exactly to the total. Markets where fewer than 10 deals a week are expected to move are not forecast.",
           table(
             ["Market", "Deal speed", {t: "Next 60 days, " + model.currency, n: 1}],
-            Object.entries(model.forecast.markets).map(([m, x]) =>
-              el(
-                "tr",
-                {},
+            Object.keys(model.forecast.markets)
+              .map(m => [m, K.forecastFor(model, {market: m}).data])
+              .map(([m, x]) =>
                 el(
-                  "th",
-                  {scope: "row"},
+                  "tr",
+                  {},
                   el(
-                    "button",
-                    {
-                      type: "button",
-                      className: "fig",
-                      onclick: () => go("forecast", {filter: {market: m}}),
-                      ariaLabel: "Show only " + m,
-                    },
-                    m,
+                    "th",
+                    {scope: "row"},
+                    el(
+                      "button",
+                      {
+                        type: "button",
+                        className: "fig",
+                        onclick: () => go("forecast", {filter: {market: m}}),
+                        ariaLabel: "Show only " + m,
+                      },
+                      m,
+                    ),
+                  ),
+                  el("td", {}, speedWord(x)),
+                  el(
+                    "td",
+                    {className: "n"},
+                    x.withheld
+                      ? "Not shown"
+                      : x.caution
+                        ? K.short(hundred(x.scenario_range.low)) + " to " + K.short(hundred(x.scenario_range.high))
+                        : K.short(hundred(x.forecast.low)) + " to " + K.short(hundred(x.forecast.high)),
                   ),
                 ),
-                el("td", {}, speedWord(x)),
-                el(
-                  "td",
-                  {className: "n"},
-                  x.withheld
-                    ? "Not shown"
-                    : x.caution
-                      ? K.short(hundred(x.scenario_range.low)) + " to " + K.short(hundred(x.scenario_range.high))
-                      : K.short(hundred(x.forecast.low)) + " to " + K.short(hundred(x.forecast.high)),
-                ),
               ),
-            ),
             "Forecast by market",
           ),
         );
@@ -1081,20 +1153,24 @@
           el(
             "h1",
             {},
-            d.withheld === "batches"
-              ? "Stage dates are too bunched to forecast " + name
-              : "Too little evidence to forecast " + name,
+            d.withheld === "different"
+              ? "The history and the export hold different deals"
+              : d.withheld === "batches"
+                ? "Stage dates are too bunched to forecast " + name
+                : "Too little evidence to forecast " + name,
           ),
           el(
             "p",
             {className: "lead"},
-            d.withheld === "small"
-              ? "About " +
+            d.withheld === "different"
+              ? mismatch()
+              : d.withheld === "small"
+                ? "About " +
                   d.moves.toFixed(0) +
                   " deals are expected to move forward each week. At that size, a normal quiet fortnight looks the same as a real slowdown. A forecast needs about " +
                   d.needed +
                   "."
-              : d.reason + ".",
+                : d.reason + ".",
           ),
           el(
             "p",
@@ -1193,7 +1269,7 @@
         el(
           "p",
           {className: "note", style: "margin-top:30px"},
-          "Revenue by " +
+          "Expected bookings by " +
             K.date(d.until) +
             ", from deals open now" +
             (at.back !== null && slow ? ", if " + backText(d.scenarios[at.back], true) : ""),
@@ -1203,7 +1279,12 @@
           el(
             "p",
             {className: "note"},
-            "80% range: " + cur() + K.short(hundred(d.forecast.low)) + " to " + K.short(hundred(d.forecast.high)),
+            "Planning range: " +
+              cur() +
+              K.short(hundred(d.forecast.low)) +
+              " to " +
+              K.short(hundred(d.forecast.high)) +
+              ". Wide enough to have held about 8 in 10 recent forecasts. It is not an 80% chance, and it fails when conditions change.",
           ),
         until.weighted !== null &&
           el(
@@ -1217,6 +1298,7 @@
           ),
         signingStopped(d),
         largeDeals(d, true),
+        discounts(d),
         alerts(),
         pick,
         el(
@@ -1224,9 +1306,9 @@
           {className: "split"},
           section(
             "How good were past forecasts?",
-            "The last " +
+            "These are rebuilt today from the history, not saved at the time. The last " +
               rec.forecasts +
-              " forecasts whose 60 days are over missed by " +
+              " whose 60 days are over missed by " +
               K.percent(rec.average_error) +
               " on average, and " +
               within +
@@ -1392,7 +1474,7 @@
                     {},
                     el("td", {}, dealLink(x.id), el("small", {}, place(d))),
                     el("td", {}, why(x.reasons)),
-                    el("td", {className: "n"}, K.full(x.amount), el("small", {}, odds(x.id))),
+                    el("td", {className: "n"}, amountOf(x.id, K.full), el("small", {}, odds(x.id))),
                   );
                 }),
                 "Deals to check",
@@ -1448,28 +1530,16 @@
         ),
         alerts(),
         a &&
-          (a.same
-            ? el(
-                "p",
-                {className: "flag", style: "border-color:var(--ink);background:var(--wash)"},
-                "\u2713 The forecast and the pipeline use the same " +
-                  K.plural(v.count.end, "open deal") +
-                  ", worth " +
-                  cash(v.open.end) +
-                  ".",
-              )
-            : el(
-                "p",
-                {className: "flag"},
-                "The stage history and the later export do not match. The history has " +
-                  K.plural(Math.abs(a.deals), "open deal") +
-                  (a.deals < 0 ? " fewer" : " more") +
-                  ", a difference of " +
-                  cash(K.abs(a.value)) +
-                  (a.day !== model.current
-                    ? ". The history is read up to Friday " + K.date(a.day, "month") + "."
-                    : ". Check that both cover the same deals."),
-              )),
+          a.same &&
+          el(
+            "p",
+            {className: "flag", style: "border-color:var(--ink);background:var(--wash)"},
+            "\u2713 The stage history and the later export hold the same " +
+              K.plural(v.count.end, "open deal") +
+              ", worth " +
+              cash(v.open.end) +
+              ". Every ID, stage and amount matches.",
+          ),
         section(
           "How the files were read",
           null,
@@ -1499,7 +1569,10 @@
                       ? fig(c.ids.length.toLocaleString("en-US"), () =>
                           showItems(
                             c.name,
-                            c.ids.map(id => ({id, amount: model.sides[1].get(id).amount})),
+                            c.ids.map(id => {
+                              const {amount, blank} = model.sides[1].get(id);
+                              return {id, amount, blank};
+                            }),
                             c.fix,
                           ),
                         )
@@ -1601,7 +1674,7 @@
             ),
           check.length > 0 &&
             section(
-              "Act on these first",
+              "Priority checks for the pipeline meeting",
               null,
               table(
                 ["Deal", "Why", {t: "Amount, " + model.currency, n: 1}],
@@ -1612,10 +1685,10 @@
                     {},
                     el("th", {scope: "row"}, el("span", {dir: "auto"}, d.name), el("small", {}, place(d))),
                     el("td", {}, x.reasons.map(r => r.text).join(". ")),
-                    el("td", {className: "n"}, K.short(x.amount) + " " + odds(x.id)),
+                    el("td", {className: "n"}, amountOf(x.id, K.short) + " " + odds(x.id)),
                   );
                 }),
-                "Deals to act on",
+                "Priority checks",
               ),
             ),
           el(
@@ -1640,7 +1713,13 @@
                 found.slice(0, 4).map(c => el("li", {}, c.name + ": " + K.plural(c.ids.length, "open deal") + ".")),
                 d &&
                   !d.withheld &&
-                  el("li", {}, "Past 60-day forecasts missed by " + K.percent(d.track_record.average_error) + " on average."),
+                  el(
+                    "li",
+                    {},
+                    "Rebuilt past forecasts missed by " +
+                      K.percent(d.track_record.average_error) +
+                      " on average.",
+                  ),
                 el("li", {}, "CRM probabilities are used as recorded."),
               ),
             ),

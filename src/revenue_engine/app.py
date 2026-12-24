@@ -12,15 +12,17 @@ import argparse
 import base64
 import csv
 from datetime import date
+import io
 import json
 from pathlib import Path
+import re
 
-from .outlook import DEMO_STAGES, NAMES, OPTIONAL, BatchError, InputError, outlook, read_history, text_of
+from .outlook import (DEMO_STAGES, ENOUGH, NAMES, OPTIONAL, WON, STAGES, BatchError, InputError, outlook, read_history,
+                      stage_numbers, text_of, too_few, without_titles)
 
 WEB = Path(__file__).with_name("web")
 DEMO = WEB / "demo"
 DATES = ("2026-12-11", "2026-12-18")
-ENOUGH = 10  # deals expected to move each week. Below this only a severe slowdown would show: docs/detection-limits.md
 
 
 def forecasts(events, labels, markets, as_of):
@@ -30,7 +32,7 @@ def forecasts(events, labels, markets, as_of):
             data = outlook(rows, labels, as_of)
         except InputError as e:
             return {"withheld": "batches" if isinstance(e, BatchError) else "history", "reason": str(e)}
-        if data["sensitivity"]["expected_moves_per_week"] < ENOUGH:
+        if too_few(data):
             return {"withheld": "small", "moves": data["sensitivity"]["expected_moves_per_week"], "needed": ENOUGH,
                     **{k: data[k] for k in ("as_of", "open_deals", "open_value")}}
         return data
@@ -39,6 +41,49 @@ def forecasts(events, labels, markets, as_of):
         if e[0] in markets:
             groups.setdefault(markets[e[0]], []).append(e)
     return {"all": one(events), "markets": {m: one(rows) for m, rows in sorted(groups.items())}, "stages": labels}
+
+
+def open_deals(events, labels, markets, as_of, stages, won="Closed Won", lost="Closed Lost"):
+    """Each deal the history has open on the day of the later export, so the page can match the two by ID.
+
+    That day, not the forecast's Friday, because changes in between are not a disagreement.
+    """
+    names = stage_numbers(stages, won, lost)[0]
+    state = {deal: (stage, amount) for deal, day, stage, amount in events if day <= as_of}
+    first = STAGES - len(labels)
+    return {"as_of": as_of.isoformat(), "newest": max(e[1] for e in events).isoformat(), "stages": {n: labels[i - first] for n, i in names.items() if i < WON},
+            "deals": {re.sub(r" \(reopened, stay \d+\)$", "", deal): [labels[stage - first], round(amount * 100), markets.get(deal)]
+                      for deal, (stage, amount) in state.items() if stage < WON}}
+
+
+def page_columns():
+    """The headings the page looks for, by field, read from its own lists. The second value says which fields it cannot do without."""
+    code = "".join((WEB / n).read_text(encoding="utf-8") for n in ("csv_review.js", "app/core.js"))
+    found = re.findall(r'key: "(\w+)",\s*label: "[^"]*",(\s*required: true,)?\s*names: \[(.*?)\]', code, re.S)
+    return {k: set(re.findall(r'"([^"]+)"', names)) for k, _, names in found}, {k for k, must, _ in found if must}
+
+
+def without_unused(text, keep=()):
+    """Blank every value the page would not read, so a saved page holds no more than it needs. Returns the text and those headings.
+
+    Headings stay, so the page can still say what the file had. When a needed column has an unusual heading the user must
+    choose it in the page, so then nothing is blanked.
+    """
+    text = text.lstrip("\ufeff")
+    first = next((line for line in text.splitlines() if re.search(r"[,;\t]", line)), "")
+    rows = [r for r in csv.reader(io.StringIO(text, newline=""), delimiter=max(",;\t", key=first.count)) if any(c.strip() for c in r)]
+    body, _ = without_titles(rows)
+    fields, needed = page_columns()
+    heads = [re.sub(r"[_\s]+", " ", h.lower()).strip() for h in body[0]] if body else []
+    known = set().union(*fields.values())
+    unused = {i for i, h in enumerate(heads) if h and h not in known and body[0][i].strip() not in keep}
+    if not unused or any(fields[k].isdisjoint(heads) for k in needed):
+        return text, []
+    for r in body[1:]:
+        r[:] = ["" if i in unused else c for i, c in enumerate(r)]
+    out = io.StringIO(newline="")
+    csv.writer(out, lineterminator="\n").writerows(rows)
+    return out.getvalue(), [body[0][i].strip() for i in sorted(unused)]
 
 
 def page(files=None, forecast=None, simulated=False):
@@ -60,7 +105,8 @@ def demo():
     files = [{"name": f"pipeline-{d}.csv", "date": d, "text": (DEMO / f"pipeline-{d}.csv").read_bytes().decode()} for d in DATES]
     markets = {}
     events, labels, _ = read_history(DEMO / "stage-history.csv.gz", DEMO_STAGES, markets=markets)
-    return files, forecasts(events, labels, markets, date.fromisoformat(DATES[1]))
+    day = date.fromisoformat(DATES[1])
+    return files, {**forecasts(events, labels, markets, day), "open": open_deals(events, labels, markets, day, DEMO_STAGES)}
 
 
 def main(argv=None):
@@ -74,6 +120,9 @@ def main(argv=None):
     parser.add_argument("--won", default="Closed Won")
     parser.add_argument("--lost", default="Closed Lost")
     parser.add_argument("--date-order", choices=("dmy", "mdy"), help="For the history file, if its dates look like 03/04/2026")
+    parser.add_argument("--decimal", choices=("dot", "comma"), help="For the history file, if every amount looks like 50.000")
+    parser.add_argument("--keep", nargs="+", default=[], metavar="HEADING",
+                        help="Export columns to keep even though the app does not read them. Others are blanked in the saved page")
     parser.add_argument("--columns", nargs="+", default=[], metavar="FIELD=NAME", help="For the history file, for example market=\"Sales Region\"")
     parser.add_argument("--output", type=Path, required=True)
     a = parser.parse_args(argv)
@@ -85,7 +134,11 @@ def main(argv=None):
                 raise InputError("Give --previous, --current and --dates, or use --demo")
             if a.dates[0] >= a.dates[1]:
                 raise InputError("The first date must be earlier than the second")
-            files = [{"name": p.name, "date": d.isoformat(), "text": text_of(p)} for p, d in zip((a.previous, a.current), a.dates)]
+            files, blanked = [], []
+            for p, d in zip((a.previous, a.current), a.dates):
+                text, unused = without_unused(text_of(p), a.keep)
+                files.append({"name": p.name, "date": d.isoformat(), "text": text})
+                blanked += [h for h in unused if h not in blanked]
             forecast = None
             if a.history:
                 columns = dict(c.split("=", 1) for c in a.columns if "=" in c)
@@ -94,8 +147,10 @@ def main(argv=None):
                 if not a.stages:
                     raise InputError("List your open stages in order with --stages")
                 markets = {}
-                events, labels, notes = read_history(a.history, a.stages, a.won, a.lost, a.date_order, columns, markets)
+                events, labels, notes = read_history(a.history, a.stages, a.won, a.lost, a.date_order, columns, markets,
+                                                     a.decimal, a.dates[1])
                 forecast = {**forecasts(events, labels, markets, a.dates[1]), "currency": notes["currency"],
+                            "open": open_deals(events, labels, markets, a.dates[1], a.stages, a.won, a.lost),
                             "read": {k: v for k, v in notes.items() if k not in ("rows", "currency") and v}}
         html = page(files, forecast, a.demo)
         a.output.parent.mkdir(parents=True, exist_ok=True)
@@ -103,6 +158,8 @@ def main(argv=None):
     except (OSError, ValueError, csv.Error) as e:
         parser.error(str(e))
     print("Saved", a.output)
+    if not a.demo and blanked:
+        print("Left out of the page, because the app does not read them:", ", ".join(blanked) + ". Add --keep to include any")
     return 0
 
 

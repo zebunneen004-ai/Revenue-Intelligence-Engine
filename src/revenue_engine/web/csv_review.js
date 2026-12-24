@@ -11,6 +11,7 @@ const CsvReview = (() => {
     in: "Transfers in",
     size: "Deal size",
     rate: "CRM probability",
+    blank: "Amount blank in one export",
     won: "Closed won",
     lost: "Closed lost",
     out: "Transfers out",
@@ -105,6 +106,8 @@ const CsvReview = (() => {
       ],
     },
   ];
+  /* Not a field to match. A second pipeline in the file changes what the totals mean. */
+  const LANE = {key: "lane", label: "Pipeline", names: ["pipeline", "pipeline label", "deal - pipeline", "pipeline name"]};
   const abs = n => (n < 0n ? -n : n);
   const rounded = t => (t === null ? null : (t >= 0n ? 1n : -1n) * ((abs(t) + HALF) / TICKS));
   const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -413,7 +416,8 @@ const CsvReview = (() => {
         amount = 0n;
       } else if (amount !== null && /[1-9]/.test((bare(col.amount[i]).split(options.thousands ? "," : ".")[1] || "").slice(2)))
         add("fine", at);
-      if (amount === null) {
+      const blank = amount === null; // not known, which is not the same as zero
+      if (blank) {
         if (open) add("blankAmount", at);
         amount = 0n;
       }
@@ -438,6 +442,7 @@ const CsvReview = (() => {
         owner,
         status,
         amount,
+        blank: blank || undefined,
         rate,
         close,
         category,
@@ -542,7 +547,9 @@ const CsvReview = (() => {
         const [a, b] = pair,
           change = values[1] - values[0];
         effects = {};
-        if (inside[0] && inside[1]) {
+        if (inside[0] && inside[1] && a.blank !== b.blank) {
+          if (change) effects.blank = change; // an amount that came or went is not a change in size
+        } else if (inside[0] && inside[1]) {
           const p = BigInt(a.rate),
             q = BigInt(b.rate);
           const size = (b.amount - a.amount) * (p + q),
@@ -730,7 +737,7 @@ const CsvReview = (() => {
           " matched across both.",
       );
     const alerts = compareFiles(...sides),
-      lane = tables[1].headers.find(h => ["pipeline", "pipeline label", "deal - pipeline", "pipeline name"].includes(clean(h))),
+      lane = tables[1].headers.find(h => LANE.names.includes(clean(h))),
       lanes = lane ? stages(tables[1], lane).filter(Boolean) : [];
     if (lanes.length > 1 && !options.maps.some(m => m.market === lane))
       alerts.push(
@@ -761,6 +768,7 @@ const CsvReview = (() => {
     build,
     scoped,
     scopes,
+    longId,
     money,
     percent,
     isoDate,

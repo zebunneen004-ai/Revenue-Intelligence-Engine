@@ -9,7 +9,8 @@ const Core = (() => {
     {key: "activity", label: "Last activity", names: ["last activity", "last activity date", "last contacted", "notes last contacted", "deal - last activity date"]},
   ];
   const DAY = 864e5,
-    MIN_SHARE = 10n;
+    MIN_SHARE = 10n,
+    DIFFERENT = 0.1; // share of deals or value on which the history and the export may disagree before the forecast is withheld
   const abs = n => (n < 0n ? -n : n);
   const sum = xs => xs.reduce((a, b) => a + b, 0n);
   const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -133,10 +134,47 @@ const Core = (() => {
       forecast: input.forecast || null,
       cache: new Map(),
     };
+    const lapsed = blanks(model);
+    if (lapsed) model.alerts = [...model.alerts, lapsed];
     const names = k => [...new Set(result.sides.flatMap(s => [...s.values()].filter(isOpen).map(d => d[k])))].sort(byText);
     model.markets = present.has("market") ? names("market") : [];
     model.owners = present.has("owner") ? names("owner") : [];
     return {errors: [], notes: result.notes, model};
+  }
+
+  /* Deals whose amount is blank in one export and not in the other. The change in their value is not known. */
+  function blanks(model) {
+    const [before, after] = model.sides,
+      went = [],
+      came = [];
+    for (const [id, b] of after) {
+      const a = before.get(id);
+      if (!isOpen(a) || !isOpen(b) || a.blank === b.blank) continue;
+      if (b.blank && a.amount) went.push(a.amount);
+      if (a.blank && b.amount) came.push(b.amount);
+    }
+    const said = [
+      went.length &&
+        plural(went.length, "open deal") +
+          " worth " +
+          model.currency +
+          "\u00a0" +
+          full(sum(went)) +
+          " on " +
+          date(model.previous, "month") +
+          (went.length === 1 ? " has" : " have") +
+          " no amount in the later export. Nobody can tell from the files whether that value is gone.",
+      came.length &&
+        plural(came.length, "open deal") +
+          " had no amount before and " +
+          (came.length === 1 ? "is" : "are") +
+          " now worth " +
+          model.currency +
+          "\u00a0" +
+          full(sum(came)) +
+          ". That is a gap filled in, not growth.",
+    ].filter(Boolean);
+    return said.length ? said.join(" ") + " Totals count a blank as zero, and the chart of causes keeps these deals apart." : "";
   }
 
   /* What had to be assumed about the stage history, and how each stage name was read. */
@@ -150,6 +188,7 @@ const Core = (() => {
       n.latest_amounts &&
         plural(n.latest_amounts, "deal") + " with only the latest amount, so past forecasts look better than they would have at the time.",
       n.no_stage_dates && plural(n.no_stage_dates, "deal") + " without any stage date left out.",
+      n.market_changes && plural(n.market_changes, "deal") + " changed market. All of their history counts in the latest one.",
       n.changes_after_closing && plural(n.changes_after_closing, "change") + " after a deal had closed, ignored.",
     ]
       .filter(Boolean)
@@ -185,8 +224,9 @@ const Core = (() => {
         was = within(a),
         is = within(b);
       const change = (is ? b.amount : 0n) - (was ? a.amount : 0n);
-      const cause =
-        was && is ? "size" : was ? (!b ? "missing" : isOpen(b) ? "out" : b.status) : !a ? "first" : isOpen(a) ? "in" : "reopen";
+      const left = () => (!b ? "missing" : isOpen(b) ? "out" : b.status),
+        came = () => (!a ? "first" : isOpen(a) ? "in" : "reopen");
+      const cause = !is ? left() : !was ? came() : a.blank === b.blank ? "size" : "blank";
       if (change || cause !== "size") (groups.open[cause] ||= []).push({id: r.id, amount: change});
       for (const k in r.effects || {}) (groups.weighted[k] ||= []).push({id: r.id, amount: BigInt(r.effects[k])});
     }
@@ -215,6 +255,9 @@ const Core = (() => {
     return out;
   }
 
+  /* A change without the deals whose amount is blank in one export. */
+  const known = part => part.change - sum(part.causes.filter(c => c.key === "blank").map(c => c.amount));
+
   const openIds = (model, filter) => [...model.sides[1]].filter(([, d]) => isOpen(d) && matches(filter)(d)).map(([id]) => id);
   const worth = d => (d.rate === null ? null : C.rounded(2n * d.amount * BigInt(d.rate)));
 
@@ -233,6 +276,7 @@ const Core = (() => {
     soon: "Due soon, low odds",
     pushed: "Close date moved back",
     cut: "Amount cut",
+    blank: "Amount went blank",
     odds: "Probability cut",
     stuck: "Stuck in stage",
     quiet: "No recent activity",
@@ -256,7 +300,8 @@ const Core = (() => {
     if (isOpen(a)) {
       const push = a.close && b.close ? daysBetween(a.close, b.close) : 0;
       if (push > 0) add("pushed", "Close date moved back " + plural(push, "day"));
-      if (a.amount > b.amount && (a.amount - b.amount) * MIN_SHARE >= a.amount)
+      if (b.blank && a.amount) add("blank", "Amount is blank. It was " + short(a.amount));
+      else if (a.amount > b.amount && (a.amount - b.amount) * MIN_SHARE >= a.amount)
         add("cut", "Amount cut from " + short(a.amount) + " to " + short(b.amount));
       if (a.rate !== null && b.rate !== null && a.rate - b.rate >= 10e6)
         add("odds", "Probability cut from " + rate(a.rate) + " to " + rate(b.rate));
@@ -337,7 +382,8 @@ const Core = (() => {
       );
     const repeated = [...new Set(read.repeats)].filter(id => ids.includes(id));
     return [
-      check("amount", "No amount", "Counted as zero, so the pipeline is understated.", id => at(id).amount === 0n),
+      check("amount", "No amount", "Not known, and counted as zero, so the pipeline is understated.", id => at(id).blank),
+      check("zero", "Amount of zero", "Someone typed 0. Check that it is meant.", id => !at(id).blank && at(id).amount === 0n),
       check(
         "rate",
         "No probability",
@@ -360,22 +406,71 @@ const Core = (() => {
     ];
   }
 
-  /* Do the forecast and the pipeline describe the same deals? */
-  function agreement(model, filter = {}) {
-    const f = forecastFor(model, filter);
-    if (!f.data || f.data.open_deals === undefined) return null;
-    const v = view(model, {market: filter.market}),
-      deals = f.data.open_deals - v.count.end,
-      value = BigInt(f.data.open_value) * 100n - v.open.end;
-    return {deals, value, day: f.data.as_of, same: deals === 0 && abs(value) <= BigInt(v.count.end) * 100n};
+  /* Do the forecast and the pipeline describe the same deals? Matched by ID, then by stage and amount.
+     Two different sets of deals can have the same count and the same total, so those prove nothing. */
+  const stageKey = s => clean(s.replace(/-/g, " "));
+  function match(model, market) {
+    const f = model.forecast,
+      key = "match\u0000" + (market || "");
+    if (!f || !f.open) return null;
+    if (model.cache.has(key)) return model.cache.get(key);
+    const ours = new Map([...model.sides[1]].filter(([, d]) => isOpen(d) && (!market || d.market === market))),
+      full15 = new Map([...ours.keys()].filter(id => /^[A-Za-z0-9]{15}$/.test(id)).map(id => [C.longId(id), id])),
+      long = id => (/^[A-Za-z0-9]{15}$/.test(id) ? C.longId(id) : id),
+      same = id => (ours.has(id) ? id : ours.has(long(id)) ? long(id) : full15.get(id) || id);
+    const theirs = new Map(
+      Object.entries(f.open.deals)
+        .filter(([, d]) => !market || d[2] === market)
+        .map(([id, d]) => [same(id), d]),
+    );
+    const out = {onlyExport: [], onlyHistory: [], stage: [], amount: []};
+    let gap = 0n,
+      mine = 0n,
+      other = 0n;
+    for (const id of new Set([...ours.keys(), ...theirs.keys()])) {
+      const a = ours.get(id),
+        h = theirs.get(id),
+        x = a ? a.amount : 0n,
+        y = h ? BigInt(h[1]) : 0n;
+      mine += x;
+      other += y;
+      gap += abs(x - y);
+      if (!h) out.onlyExport.push(id);
+      else if (!a) out.onlyHistory.push(id);
+      else {
+        if (f.open.stages[stageKey(model.facts[1].deals.get(id).stage)] !== h[0]) out.stage.push(id);
+        if (abs(x - y) > 1n) out.amount.push(id);
+      }
+    }
+    const all = new Set([...ours.keys(), ...theirs.keys()]).size,
+      off = out.onlyExport.length + out.onlyHistory.length + out.stage.length,
+      most = mine > other ? mine : other;
+    Object.assign(out, {
+      newest: f.open.newest,
+      deals: theirs.size - ours.size,
+      value: other - mine,
+      shared: all - out.onlyExport.length - out.onlyHistory.length,
+      all,
+      gap,
+      share: Math.max(all ? off / all : 0, most ? Number((gap * 10000n) / most) / 10000 : 0),
+      same: !off && !out.amount.length,
+    });
+    model.cache.set(key, out);
+    return out;
   }
+  /* Null when there is no forecast to compare with. */
+  const agreement = (model, filter = {}) =>
+    filter.owner || !model.forecast || !source(model, filter.market) ? null : match(model, filter.market);
 
   /* ---- Forecast ---- */
+  const source = (model, market) => (market ? model.forecast.markets[market] : model.forecast.all);
   function forecastFor(model, filter = {}) {
     if (!model.forecast) return {state: "none"};
     if (filter.owner) return {state: "owner", data: null};
-    const data = filter.market ? model.forecast.markets[filter.market] : model.forecast.all;
+    const m = match(model, filter.market),
+      data = source(model, filter.market);
     if (!data) return {state: "missing", data: null};
+    if (m && m.share > DIFFERENT) return {state: "withheld", data: {withheld: "different"}};
     return {state: data.withheld ? "withheld" : data.caution ? "caution" : "ready", data};
   }
 
@@ -383,11 +478,12 @@ const Core = (() => {
   function headline(model, filter = {}) {
     const v = view(model, filter),
       cur = model.currency + "\u00a0",
-      o = v.open.change,
-      w = v.weighted && v.weighted.change;
+      o = known(v.open),
+      w = v.weighted && known(v.weighted),
+      partly = v.open.causes.some(c => c.key === "blank" && c.amount);
     const verb = n => (n > 0n ? "rose " + cur + short(n) : n < 0n ? "fell " + cur + short(-n) : "did not change");
     const flip = w !== null && ((o > 0n && w < 0n) || (o < 0n && w > 0n));
-    const title =
+    const said =
       !v.count.start && !v.count.end
         ? "No open deals here"
         : w === null
@@ -397,6 +493,7 @@ const Core = (() => {
             : o === 0n && w === 0n
               ? "The pipeline did not change"
               : "Open pipeline " + verb(o) + " and its weighted value " + verb(w);
+    const title = partly ? "Where amounts are known, " + said[0].toLowerCase() + said.slice(1) : said;
     const why = [];
     /* One deal that is at least half of its cause is worth a name. Size and probability changes can pull both ways, so they are left out. */
     const single = cause => {
@@ -414,7 +511,7 @@ const Core = (() => {
     if (w) {
       /* Causes that pushed the same way as the total, largest first. On a tie a win never leads. */
       const together = v.weighted.causes
-        .filter(c => c.amount && c.amount > 0n === w > 0n)
+        .filter(c => c.key !== "blank" && c.amount && c.amount > 0n === w > 0n)
         .sort((a, b) =>
           abs(b.amount) > abs(a.amount) ? 1 : abs(b.amount) < abs(a.amount) ? -1 : (a.key === "won") - (b.key === "won"),
         );
@@ -479,11 +576,12 @@ const Core = (() => {
       const f = forecastFor(model, filter);
       return f.state === "caution" ? {name: filter.market, speed: f.data.speed} : null;
     }
-    const found = Object.entries(model.forecast.markets)
+    const found = Object.keys(model.forecast.markets)
+      .map(m => [m, forecastFor(model, {market: m}).data])
       .filter(([, d]) => !d.withheld && d.caution)
       .map(([name, d]) => ({name, speed: d.speed}))
       .sort((a, b) => a.speed - b.speed);
-    return found[0] || (forecastFor(model, {}).state === "caution" ? {name: "", speed: model.forecast.all.speed} : null);
+    return found[0] || (forecastFor(model, {}).state === "caution" ? {name: "", speed: forecastFor(model, {}).data.speed} : null);
   }
 
   /* ---- Export ---- */
@@ -520,7 +618,7 @@ const Core = (() => {
             n.market,
             (d.read[1] || d.read[0]).stage,
             model.currency,
-            amount(n.amount),
+            n.blank ? "" : amount(n.amount),
             n.rate === null ? "" : n.rate / 1e6,
             n.close || "",
             reasons(model, id)
@@ -536,6 +634,7 @@ const Core = (() => {
   }
 
   return {
+    DIFFERENT,
     EXTRA,
     REASONS,
     CAUSES,
@@ -545,6 +644,7 @@ const Core = (() => {
     view,
     deal,
     reasons,
+    known,
     toCheck,
     wasUrgent,
     urgency,

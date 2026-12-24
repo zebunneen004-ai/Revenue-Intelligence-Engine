@@ -24,6 +24,7 @@ from .recovery import BACK_IN, scenario_range, scenarios, speed_now, usual_miss
 WARM_UP, HISTORY, WATCHED = 8, 40, 26  # weeks: pipeline fills, normal is learned, recent weeks are checked against it
 MATURE = 9                             # Fridays until a 60-day forecast can be marked
 BATCHED, FEWEST = 0.6, 5               # share of moves in the busiest quarter of weeks that means batches, and moves a week needed to judge
+ENOUGH = 10  # deals expected to move each week. Below this only a severe slowdown would show: docs/detection-limits.md
 LARGE, FEWEST_LARGE = 0.2, 1             # share of open deals watched as large, and moves a week needed to watch them
 DEMO = Path(__file__).resolve().parent / "web/demo-stage-history.csv"
 DEMO_STAGES = "Prospect,Develop,Propose,Contract"
@@ -46,6 +47,16 @@ class InputError(ValueError):
 
 class BatchError(InputError):
     """Stages were updated in batches, so their dates say nothing about speed."""
+
+
+def friday(day):
+    """The last Friday on or before a day. Every report is made as of a Friday."""
+    return day - timedelta(days=(day.weekday() - 4) % 7)
+
+
+def too_few(data):
+    """The one rule for refusing a forecast on a small pipeline. Every way of asking for a forecast uses it."""
+    return data["sensitivity"]["expected_moves_per_week"] < ENOUGH
 
 
 def text_of(path):
@@ -115,18 +126,32 @@ def in_order(rows, keep):
             way += (day > last[deal]) - (day < last[deal])
         last[deal] = day
     down = -1 if way < 0 and not keep else 1
-    timed = all(r[2] is not None for r in rows)
-    rows.sort(key=lambda r: (r[0], r[1], r[2] if timed else 0, down * r[3]))
+    untimed = {(r[0], r[1]) for r in rows if r[2] is None}  # one missing time on a day leaves only the file's order for it
+    rows.sort(key=lambda r: (r[0], r[1], 0 if (r[0], r[1]) in untimed else r[2], down * r[3]))
 
 
-def parse_amount(text):
-    """None when blank. Accepts 1,200,000.00 with an optional currency code."""
-    s = re.sub(r"\s", "", text)
-    if not s:
+def bare(text):
+    """An amount without its spaces and currency."""
+    return re.sub(MARK, "", re.sub(r"\s", "", text))
+
+
+def dotted(texts):
+    """Whether amounts such as 50.000 could mean 50 or 50,000. The same rule as `dotted` in csv_review.js."""
+    values = [bare(t) for t in texts]
+    return (any(re.fullmatch(r"[1-9]\d{0,2}\.\d{3}", v) for v in values)
+            and not any(re.fullmatch(r"[\d,]*\.(\d{1,2}|\d{4,})|\d{1,3}(,\d{3})+(\.\d+)?|\d{4,}\.\d{3}", v) for v in values))
+
+
+def parse_amount(text, decimal=None):
+    """None when blank. Accepts 1,200,000.00 with an optional currency code, or 1.200.000,00 when a comma marks the decimals."""
+    if not text.strip():
         return None
-    s = re.sub(MARK, "", s)
+    s = bare(text)
+    if decimal == "comma":
+        s = s.translate(str.maketrans(".,", ",."))
     if not re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,13}(?:\.\d+)?", s):
-        raise InputError(f"Cannot read the amount {text!r}")
+        hint = ". Add --decimal comma if a comma marks the decimals" if decimal is None and re.fullmatch(r"[\d.]+,\d{1,2}", s) else ""
+        raise InputError(f"Cannot read the amount {text!r}{hint}")
     return float(s.replace(",", ""))
 
 
@@ -191,10 +216,11 @@ def unfold(rows, where):
     return out, empty
 
 
-def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None, columns=None, markets=None):
+def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None, columns=None, markets=None, decimal=None, until=None):
     """Return events sorted by deal and date, plus counts of anything assumed or left out.
 
-    Pass a dict as `markets` to have it filled with each deal's latest market, when the file has that column.
+    Pass a dict as `markets` to have it filled with each deal's latest market, when the file has that column. A market
+    recorded after `until` is ignored, because nobody knew it then.
     """
     where, labels = stage_numbers(stages, won, lost)
     text = text_of(path)
@@ -218,6 +244,8 @@ def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None,
         if columns and key in columns and at[key] is None:
             raise InputError(f"No column called {columns[key]!r}. The file has: {', '.join(head)}")
     needed, money_in, place = max(at[k] for k in NAMES), set(), []
+    if not decimal and dotted([r[at["amount"]] for r in reader if len(r) > needed]):
+        raise InputError("An amount such as 50.000 could mean 50 or 50,000. Add --decimal dot for 50, or --decimal comma for 50,000")
     rows, unknown, notes = [], {}, {"rows": 0, "short_rows": 0, "blank_amounts": 0, "reopened": 0, "changes_after_closing": 0}
     for line, r in enumerate(reader, titles + 2):
         if not any(c.strip() for c in r):
@@ -230,7 +258,8 @@ def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None,
             unknown[r[at["stage"]].strip()] = unknown.get(r[at["stage"]].strip(), 0) + 1
             continue
         try:
-            rows.append((r[at["id"]].strip(), parse_day(r[at["date"]], order), time_of(r[at["date"]]), line, where[name], parse_amount(r[at["amount"]])))
+            rows.append((r[at["id"]].strip(), parse_day(r[at["date"]], order), time_of(r[at["date"]]), line, where[name],
+                         parse_amount(r[at["amount"]], decimal)))
         except InputError as e:
             spot = f"Line {line}" if undated is None else f"Deal {r[at['id']].strip()}"
             raise InputError(f"{spot}: {e}") from None
@@ -250,8 +279,14 @@ def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None,
     notes["currency"] = next(iter(money_in), None)
     if undated is not None:
         notes.update(latest_amounts=len({r[0] for r in rows}), no_stage_dates=undated)
-    for _, _, deal, market in sorted(place):
-        markets[deal] = market
+    moved = set()
+    for day, _, deal, market in sorted(place):
+        if until is None or day <= until:
+            if markets.get(deal, market) != market:
+                moved.add(deal)
+            markets[deal] = market
+    if moved:
+        notes["market_changes"] = len(moved)
     in_order(rows, undated is not None)
     events, last, closed, amount, name, stay = [], None, False, 0.0, None, 1
     for deal, day, _, _, stage, value in rows:
@@ -425,7 +460,7 @@ def outlook(events, labels, as_of=None):
     """Everything the report shows, as plain numbers."""
     newest = max(e[1] for e in events)
     as_of = as_of or newest
-    last = as_of - timedelta(days=(as_of.weekday() - 4) % 7)
+    last = friday(as_of)
     if last > newest + timedelta(days=7):
         raise InputError(f"The file ends on {newest}. Reporting for {last} would read the missing weeks as a standstill")
     events = [e for e in events if e[1] <= last]
@@ -441,6 +476,9 @@ def outlook(events, labels, as_of=None):
     days = [f["start"] + timedelta(weeks=t) for t in range(n)]
     quarter = [quarter_week(d) for d in days]
     s = signal(f, first, quarter)
+    if f["won_before"][:first].sum() <= 0 or f["won_final"][:first].sum() <= 0:
+        raise InputError(f"No deal was won for an amount in the first {first} weeks of the history, so there is nothing to learn a forecast from. "
+                         "Check the stage name given to --won")
     live = flow_model(f["open"], f["value"], f["flows"], f["won_before"], f["won_final"], first, calendar=quarter)
     t, now = n - 1, live[-1]
     done = range(first, n - MATURE)
@@ -467,6 +505,7 @@ def outlook(events, labels, as_of=None):
         "caution": bool(state[-1]), "caution_since": since, "large_deals": large_deals(f, first, quarter),
         "signing": signing(s["seen_by_stage"][:, offset:], s["expected_by_stage"][:, offset:], t),
         "speed": round(float(speeds[0]), 4), "loss_speed": round(float(speeds[1]), 4), "price": round(float(now["price"]), 4),
+        "closes_at": round(float(f["won_final"].sum() / f["won_before"].sum()), 4),  # of the amount recorded the Friday before
         "forecast": {"point": round(now["forecast"]), "low": round(max(0, now["forecast"] - radius)), "high": round(now["forecast"] + radius)},
         "scenarios": [{"weeks": b, "normal_from": None if b is None else (last + timedelta(weeks=b)).isoformat(), "forecast": round(p)}
                       for b, p in zip(BACK_IN, paths)],
@@ -495,6 +534,7 @@ def main(argv=None):
     parser.add_argument("--won", default="Closed Won")
     parser.add_argument("--lost", default="Closed Lost", help="Separate several names with commas")
     parser.add_argument("--date-order", choices=("dmy", "mdy"), help="Needed for dates such as 03/04/2026")
+    parser.add_argument("--decimal", choices=("dot", "comma"), help="Needed when every amount looks like 50.000")
     parser.add_argument("--columns", nargs="+", default=[], metavar="FIELD=NAME", help="For example id=\"Deal Ref\" date=\"Changed\"")
     parser.add_argument("--as-of", type=date.fromisoformat, help="Report as of the last Friday on or before this date")
     parser.add_argument("--currency", help="Taken from the file when it names one. Otherwise AED")
@@ -506,11 +546,14 @@ def main(argv=None):
             raise InputError("--columns takes " + ", ".join(f"{k}=NAME" for k in (*NAMES, *OPTIONAL)))
         if a.history and not a.stages:
             raise InputError("List your open stages in order with --stages")
-        events, labels, notes = read_history(a.history or DEMO, a.stages or DEMO_STAGES, a.won, a.lost, a.date_order, columns)
+        events, labels, notes = read_history(a.history or DEMO, a.stages or DEMO_STAGES, a.won, a.lost, a.date_order, columns, decimal=a.decimal)
         found, asked = notes.pop("currency"), (a.currency or "").upper()
         if found and asked and found != asked:
             raise InputError(f"The file is in {found} but --currency says {asked}")
         data = outlook(events, labels, a.as_of)
+        if too_few(data):
+            raise InputError(f"About {data['sensitivity']['expected_moves_per_week']:.0f} deals are expected to move forward each week. "
+                             f"A forecast needs about {ENOUGH}, because at this size a normal quiet fortnight looks like a slowdown")
         data.update(currency=found or asked or "AED", simulated=a.demo, notes=notes)
         page = render(data)
         a.output.mkdir(parents=True, exist_ok=False)

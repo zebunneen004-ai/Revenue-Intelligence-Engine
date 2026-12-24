@@ -183,7 +183,7 @@ def test_demo_figures_and_report(demo):
 def test_calm_report_gives_one_number(demo):
     events, labels, base = demo
     page = render({**base, **o.outlook(events, labels, date(2026, 10, 30))})
-    assert "moving at a normal pace" in page and "80% range" in page and "by recovery date" not in page
+    assert "moving at a normal pace" in page and "Planning range" in page and "by recovery date" not in page
 
 
 def test_names_cannot_inject_markup(demo):
@@ -302,7 +302,8 @@ def test_markets_and_compressed_files(tmp_path):
     packed = tmp_path / "h.csv.gz"
     packed.write_bytes(gzip.compress(path.read_bytes()))
     found = {}
-    assert o.read_history(packed, "Demo", markets=found) == o.read_history(path, "Demo")
+    events, labels, notes = o.read_history(packed, "Demo", markets=found)
+    assert notes.pop("market_changes") == 1 and (events, labels, notes) == o.read_history(path, "Demo")
     assert found == {"D1": "Qatar", "D2": "No market"}
 
 

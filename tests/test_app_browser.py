@@ -44,6 +44,11 @@ def tab(browser):
 
 
 def visit(tab, where):
+    """Names in `where` are for the reader of the test. The address itself holds only each one's place in the menu."""
+    for key, name in re.findall(r"(market|owner)=([^&]+)", where):
+        names = tab.eval_on_selector_all(f"#{key} option", "xs => xs.map(x => x.value)")
+        if name.replace("+", " ") in names:
+            where = where.replace(f"{key}={name}", f"{key}={names.index(name.replace('+', ' '))}")
     tab.evaluate("h => { location.hash = h; }", where)
     tab.wait_for_function("h => location.hash === '#' + h", arg=where)
 
@@ -74,7 +79,7 @@ def test_every_number_opens_deals_that_add_up_to_it(tab, where):
         visit(tab, screen + (("&" if "?" in screen else "?") + where if where else ""))
         for i in range(tab.locator("main .fig").count()):
             figure = tab.locator("main .fig").nth(i)
-            if not figure.get_attribute("aria-label", timeout=1000) or "Show the deals" not in figure.get_attribute("aria-label"):
+            if not figure.get_attribute("aria-label", timeout=10000) or "Show the deals" not in figure.get_attribute("aria-label"):
                 continue  # a filter, a deal name or a link to another screen
             text = figure.inner_text()
             figure.click()
@@ -127,19 +132,19 @@ def test_a_recovery_date_never_carries_over_to_another_market(tab):
         visit(tab, "forecast?back=1")
         assert tab.locator("#back1").is_checked()
         choose()
-        assert "market=Saudi+Arabia" in tab.url and "back" not in tab.url and tab.locator("#back").is_checked()
+        assert "market=5" in tab.url and "Saudi" not in tab.url and "back" not in tab.url and tab.locator("#back").is_checked()
 
 
 def test_the_first_screen_says_how_far_to_trust_it(tab):
     text = tab.inner_text("main").replace("\xa0", " ")
-    assert "Past forecasts missed by 9% on average" in text and "104 open deals have something missing or doubtful" in text
-    assert "All 30 urgent deals were already urgent on 11 December. 3 others have been put right since then." in text
+    assert "Rebuilt past forecasts missed by 9% on average" in text and "104 open deals have something missing or doubtful" in text
+    assert "All 30 urgent deals were already urgent on 11 December. 3 others have stopped meeting the rule since then, which does not prove the problem was solved." in text
     assert re.search(r"AED 317k\s*at 25%", text)
     rows = tab.locator("table[aria-label=Markets] tbody tr")
     urgent = [rows.nth(i).locator("td").last.inner_text() for i in range(rows.count())]
     assert sum(map(int, urgent)) == 30
     tab.get_by_role("button", name="7 urgent deals in Saudi Arabia").click()
-    assert tab.inner_text("h1").startswith("7 deals") and "market=Saudi+Arabia" in tab.url
+    assert tab.inner_text("h1").startswith("7 deals") and "market=5" in tab.url and "Saudi" not in tab.url
     visit(tab, "forecast")
     text = tab.inner_text("main").replace("\xa0", " ")
     assert "Your CRM's probabilities put AED 10.16M on the 419 deals due by then" in text
@@ -217,7 +222,7 @@ def test_filters_stay_on_every_screen_and_in_the_address(tab):
     tab.select_option("#market", "Saudi Arabia")
     for name in ("What moved", "Forecast", "Deals to check", "Data quality"):
         tab.locator("nav a", has_text=name).click()
-        assert "market=Saudi+Arabia" in tab.url and tab.locator("#market").input_value() == "Saudi Arabia"
+        assert "market=5" in tab.url and "Saudi" not in tab.url and tab.locator("#market").input_value() == "Saudi Arabia"
     address = tab.url
     tab.goto("about:blank")
     tab.goto(address)

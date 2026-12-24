@@ -103,6 +103,16 @@ def record_chart(d):
     return f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="Past 60-day forecasts against actual revenue">{"".join(parts)}</svg>'
 
 
+def discounts(d):
+    """The forecast allows for a change in discounting, not for a discount that has always been there."""
+    ratio = d["closes_at"]
+    if abs(1 - ratio) < 0.05:
+        return ""
+    effect = f"take that off, so it runs about {percent(1 / ratio - 1)} too high" if ratio < 1 else "add that, so it runs too low"
+    return (f'<p class="note"><b>Won deals close {"below" if ratio < 1 else "above"} their recorded amount.</b> They were won for '
+            f'{percent(ratio)} of the amount in the CRM the week before. The forecast does not {effect}.</p>')
+
+
 def render(d):
     cur, c = d["currency"], d["caution"]
     f, r, t, s = d["forecast"], d["scenario_range"], d["track_record"], d["sensitivity"]
@@ -115,11 +125,11 @@ def render(d):
         lead = "Pick the recovery date your team believes, and use that forecast. A single number would hide the main question."
     else:
         big = money(f["point"], cur)
-        small = f'80% range: {money(f["low"], cur)} to {money(f["high"])}'
+        small = f'Planning range: {money(f["low"], cur)} to {money(f["high"])}, from recent misses'
         alarm, why = '<span class="good">Quiet</span>', "No unusual shortfall in recent weeks"
         lead = "The forecast below already allows for how fast deals are moving, how many are being lost and what won deals close for."
     plan = "" if not c else f"""
-<section class="card"><h2>Revenue in the next 60 days, by recovery date</h2>
+<section class="card"><h2>Expected bookings in the next 60 days, by recovery date</h2>
 <p>When will deals move at normal speed again?</p>
 <table><thead><tr><th scope="col">Normal speed returns</th><th scope="col" class="n">Forecast</th><td></td></tr></thead><tbody>{scenario_rows(d)}</tbody></table>
 <p class="note">Each row keeps today's speed until its date, then returns to normal. The tool cannot tell you which date is right. Averaging the rows is not a forecast.
@@ -168,9 +178,9 @@ ul{{margin:8px 0 0;padding-left:20px;color:{SUB}}}footer{{color:{SUB};font-size:
 <main class="wrap">
 <p class="when">Friday {day(d["as_of"])}</p>
 <h1>{headline(d)}</h1>
-<p class="lead">{lead}</p>{signing_stopped(d)}{large_deals(d)}
+<p class="lead">{lead}</p>{signing_stopped(d)}{large_deals(d)}{discounts(d)}
 <div class="cards">
-<div><small>Revenue by {day(d["until"])}, from deals open now</small><b>{big}</b><small>{small}</small></div>
+<div><small>Expected bookings by {day(d["until"])}, from deals open now</small><b>{big}</b><small>{small}</small></div>
 <div><small>Speed, last two weeks</small><b>{percent(d["speed"])}</b><small>{moved} deals moved forward, {expected:.0f} expected. Small counts are pulled toward 100%.</small></div>
 <div><small>Caution</small><b>{alarm}</b><small>{why}</small></div>
 </div>{plan}
@@ -179,7 +189,7 @@ ul{{margin:8px 0 0;padding-left:20px;color:{SUB}}}footer{{color:{SUB};font-size:
 <section class="card"><h2>Where are deals stuck?</h2><p>The last four weeks.</p>
 <div class="scroll"><table><thead><tr><th scope="col">Stage</th><th scope="col" class="n">Open now</th><th scope="col" class="n">Moved forward</th><th scope="col" class="n">Expected</th><th scope="col" class="n">Speed</th></tr></thead><tbody>{stages}</tbody></table></div></section>
 <section class="card"><h2>How good were past forecasts?</h2>
-<p>The last {t["forecasts"]} forecasts whose 60 days are over missed by {percent(t["average_error"])} on average.</p>{record_chart(d)}</section>
+<p>These are rebuilt today from the history, not saved at the time. The last {t["forecasts"]} whose 60 days are over missed by {percent(t["average_error"])} on average.</p>{record_chart(d)}</section>
 <section class="card"><h2>Before you rely on this</h2><ul>
 <li>With about {s["expected_moves_per_week"]:.0f} deals expected to move each week, the caution usually needs speed to stay below roughly {percent(s["speed_noticed"])} for a month. A milder slowdown can pass unnoticed.</li>
 <li>Deals created after {day(d["as_of"])} are not in the forecast.</li>
