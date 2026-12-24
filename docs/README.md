@@ -32,6 +32,8 @@
 
 ## Plans published before each test
 
+Each results page links to the commit that published its plan. The commit history was rewritten on 24 December 2026 to change names in old files and commit details. Commit IDs changed, and these links were updated. The plans, results, dates and order did not change. GitHub does not vouch for any of that, so treat the dates as the author's own record.
+
 - [Early warning](early-warning-protocol.md)
 - [Large deals](large-deals-protocol.md)
 - [Loan data](real-data-protocol.md)
