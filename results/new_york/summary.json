@@ -1,0 +1,78 @@
+{
+  "steady/value": {
+    "weeks": 52,
+    "error": {
+      "original": 0.0478,
+      "flow": 0.0412,
+      "levelled": 0.0412
+    },
+    "bias": {
+      "original": -0.0273,
+      "flow": -0.0083,
+      "levelled": -0.0083
+    },
+    "caution_opened": []
+  },
+  "steady/number": {
+    "weeks": 52,
+    "error": {
+      "original": 0.0403,
+      "flow": 0.0436,
+      "levelled": 0.0436
+    },
+    "bias": {
+      "original": -0.0076,
+      "flow": -0.0146,
+      "levelled": -0.0146
+    },
+    "caution_opened": []
+  },
+  "shutdown/value": {
+    "weeks": 40,
+    "error": {
+      "original": 0.2217,
+      "flow": 0.2457,
+      "levelled": 0.2457
+    },
+    "bias": {
+      "original": 0.2169,
+      "flow": 0.0822,
+      "levelled": 0.0822
+    },
+    "caution_opened": [
+      "2020-04-03"
+    ]
+  },
+  "shutdown/number": {
+    "weeks": 40,
+    "error": {
+      "original": 0.2281,
+      "flow": 0.2113,
+      "levelled": 0.2113
+    },
+    "bias": {
+      "original": 0.2281,
+      "flow": 0.0767,
+      "levelled": 0.0767
+    },
+    "caution_opened": [
+      "2020-04-03"
+    ]
+  },
+  "verdict": {
+    "speed_in_the_first_8_weeks": 0.5134,
+    "a_slowdown_happened": true,
+    "caution_in_time": true,
+    "at_most_one_caution_in_2019": true,
+    "share_inside_range": {
+      "value": 0.75,
+      "number": 0.75
+    },
+    "range_holds": false,
+    "right_date_against_flow": {
+      "value": -0.632,
+      "number": -0.7153
+    },
+    "right_date_helps": true
+  }
+}
