@@ -177,7 +177,9 @@ The browser tests need Chrome and skip themselves without it. `constraints.txt` 
 | **It can warn when nothing is wrong**, about once every 14 months | Shows how often the caution has been open | Only by catching fewer real slowdowns |
 | **The simulator is simpler than real sales.** Most simulated slowdowns start once and stay | Says so beside the results | Only with real sales data |
 
-**What would help most:** a sales team's own history, a second real shock for a blind test, and feedback from people who run pipeline reviews. If you run a pipeline, [here is how to test it](docs/try-your-data.md).
+**Planned next:** [a second real shutdown](docs/new-york-protocol.md), in New York's building records. The plan and pass marks are published and the test has not been run.
+
+**What would help most:** a sales team's own history, and feedback from people who run pipeline reviews. If you run a pipeline, [here is how to test it](docs/try-your-data.md).
 
 ## Find your way around
 

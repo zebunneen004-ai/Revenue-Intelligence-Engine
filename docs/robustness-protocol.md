@@ -105,7 +105,7 @@ The cost on the contest businesses is in [`contest_cost.json`](../results/robust
 
 1. This page and the script must be on GitHub, so the date is on record.
 2. At least one day must pass after the last change to the methods or the pass marks.
-3. Someone other than the author should read this page and try to break it.
+3. Someone other than the author should read this page and try to break it. On 24 December 2026 this stopped being a condition, because no reader had been found. If nobody has read it when the test runs, the result will say so.
 
 Changes are allowed until then, if they are committed with a reason. After the first test business is generated, nothing changes.
 

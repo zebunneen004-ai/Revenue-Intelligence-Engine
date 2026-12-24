@@ -26,6 +26,7 @@
 ## Next
 
 - [Different businesses: a planned test](robustness-protocol.md). Not run yet
+- [New York's shutdown: a second real test](new-york-protocol.md). Not run yet
 
 ## Plans published before each test
 
