@@ -21,6 +21,8 @@ You need a CSV with **one row for every stage or amount change**. CRMs usually o
 | Date of the change | Last Modified, Last Modified Date, Date, Edit Date |
 | Amount at that time | Amount, Deal Amount, Value, To Amount |
 
+**The order of the rows does not matter.** If a deal changes twice in one day, the time decides. Without times, the app works out whether the file runs oldest or newest first.
+
 **HubSpot** exports one row per deal instead, with a **Date entered** column for each stage. That works too. It has two gaps, because HubSpot's export keeps only one date per stage and only the latest amount:
 
 - A deal that went back to an earlier stage loses its first visit.

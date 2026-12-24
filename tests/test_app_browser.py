@@ -379,6 +379,26 @@ def test_missing_columns_open_the_choices(tab):
     assert tab.locator(".figures").count()
 
 
+@pytest.mark.parametrize("width", [390, 768, 1280])
+def test_the_list_to_act_on_reads_left_to_right(browser, width):
+    page = browser.new_page(viewport={"width": width, "height": 900})
+    page.goto(Path(app.__file__).resolve().parents[2].joinpath("docs/index.html").as_uri() + "#overview")
+    rows = page.locator(".act > li")
+    rows.first.wait_for()
+    for i in range(rows.count()):
+        name, amount, why = (rows.nth(i).locator(s).bounding_box() for s in ("> div:first-child", "> .n", "> .why"))
+        assert name["x"] < amount["x"] and name["x"] + name["width"] <= amount["x"] + 1
+        assert abs(why["x"] - name["x"]) < 2 and why["y"] >= name["y"] + name["height"] - 1 and why["width"] >= 0.5 * width * 0.5
+    page.close()
+
+
+def test_refreshing_asks_before_your_files_are_lost(tab):
+    armed = "() => { const e = new Event('beforeunload', {cancelable: true}); dispatchEvent(e); return e.defaultPrevented; }"
+    assert not tab.evaluate(armed)
+    give(tab, FINE, FINE)
+    assert tab.evaluate(armed)
+
+
 def test_a_file_without_owners_or_with_blank_dates_reaches_every_screen(tab):
     text = "Deal ID,Deal Stage,Amount,Close Date\n1,Demo,1000,\n2,Demo,2000,2026-12-30\n3,Closed Won,50,\n"
     give(tab, text, text.replace("2000", "3000"))

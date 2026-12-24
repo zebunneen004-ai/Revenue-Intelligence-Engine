@@ -77,3 +77,28 @@ def test_formulas_avoid_syntax_that_github_breaks():
         broken += [f"{doc.name}: {m}" for m in re.findall(r"\$[^$\n]*\\[,;!][^$\n]*\$", text)]
         broken += [f"{doc.name}: $$" for _ in re.findall(r"\$\$", text)]
     assert not broken
+
+
+def test_the_simple_average_quoted_in_the_readme():
+    """A plain average of the two best rivals, scored with the contest's own rule."""
+    import csv
+    import sys
+    import tempfile
+    import numpy as np
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / "scripts"))
+    import contest_study as contest
+    with (root / "results/method_contest/forecasts.csv").open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f, strict=True))
+    for r in rows:
+        r["pace"] = (float(r["pace"]) + float(r["chain_recent"])) / 2
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "average.csv"
+        with path.open("w", encoding="utf-8", newline="") as f:
+            out = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
+            out.writeheader()
+            out.writerows(rows)
+        actual, error, *_ = contest.load(path)
+    score = 100 * contest.score(actual, error, np.arange(len(actual)))[contest.METHODS.index("pace")]
+    for page in ("README.md", "docs/method-contest.md"):
+        assert f"scores {score:.1f}%" in (root / page).read_text(encoding="utf-8")

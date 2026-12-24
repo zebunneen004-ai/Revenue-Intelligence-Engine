@@ -203,6 +203,34 @@ def test_untidy_but_usable_files(tmp_path):
     assert notes == {"rows": 5, "short_rows": 1, "blank_amounts": 1, "reopened": 0, "changes_after_closing": 1, "currency": "AED"}
 
 
+@pytest.mark.parametrize("stamp", ["", " {}:00", "T{}:00:00.000Z"])
+def test_the_order_of_rows_in_the_file_changes_nothing(tmp_path, stamp):
+    """Many exports put the newest change first, and a deal can move and close on the same day."""
+    moves = [("1", "2026-01-02", "Demo", 9), ("1", "2026-01-05", "Proposal", 9), ("1", "2026-01-05", "Closed Lost", 16),
+             ("2", "2026-01-03", "Demo", 9), ("2", "2026-01-08", "Proposal", 10), ("2", "2026-01-08", "Closed Won", 11)]
+    lines = [f"{deal},{day}{stamp.format(f'{hour:02}')},{stage},10" for deal, day, stage, hour in moves]
+    forward = o.read_history(save(tmp_path, "\n".join(lines)), "Demo,Proposal")
+    assert [e[2] for e in forward[0]] == [2, 3, LOST, 2, 3, WON] and forward[2]["reopened"] == 0
+    assert o.read_history(save(tmp_path, "\n".join(lines[::-1])), "Demo,Proposal") == forward
+    if stamp:
+        shuffled = [lines[i] for i in (4, 0, 2, 5, 1, 3)]
+        assert o.read_history(save(tmp_path, "\n".join(shuffled)), "Demo,Proposal") == forward
+
+
+def test_the_demo_gives_the_same_forecast_newest_first(demo, tmp_path):
+    head, *lines = o.DEMO.read_text(encoding="utf-8").splitlines()
+    (tmp_path / "newest.csv").write_text("\n".join([head, *lines[::-1]]) + "\n", encoding="utf-8")
+    events, labels, _ = o.read_history(tmp_path / "newest.csv", o.DEMO_STAGES)
+    again = o.outlook(events, labels)
+    assert again == {k: demo[2][k] for k in again}
+
+
+@pytest.mark.parametrize("text, seconds", [("2026-01-02", None), ("2026-01-02 09:05", 32700), ("2026-01-02T09:05:07.120Z", 32707), ("1/2/2026, 12:30 AM", 1800),
+                                           ("1/2/2026 4:00 PM", 57600)])
+def test_times_are_read(text, seconds):
+    assert o.time_of(text) == seconds
+
+
 def wide(rows):
     """The same history as HubSpot exports it: one row per deal, with the day it entered each stage."""
     heads = [f'"Date entered ""{s} (Sales Pipeline)"""' for s in ("Discovery", "Contract Sent", "Closed Won", "Closed Lost")]

@@ -94,6 +94,31 @@ def parse_day(text, order):
         raise InputError(f"{text!r} is not a real date. Check --date-order") from None
 
 
+def time_of(text):
+    """Seconds since midnight when the text ends in a time, else None."""
+    m = re.search(r"[T ,](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*([AaPp])?\.?[Mm]?", text.strip())
+    if not m:
+        return None
+    hour = int(m[1]) % 12 + 12 * (m[4] in "Pp") if m[4] else int(m[1])
+    return hour * 3600 + int(m[2]) * 60 + int(m[3] or 0)
+
+
+def in_order(rows, keep):
+    """Sort each deal's changes. Within one day the time decides, then the order of the file.
+
+    Many exports put the newest change first. The days show which way the file runs, and rows of the same day follow it.
+    `keep` is for rows this module wrote itself, which are already in order.
+    """
+    last, way = {}, 0
+    for deal, day, *_ in rows:
+        if deal in last:
+            way += (day > last[deal]) - (day < last[deal])
+        last[deal] = day
+    down = -1 if way < 0 and not keep else 1
+    timed = all(r[2] is not None for r in rows)
+    rows.sort(key=lambda r: (r[0], r[1], r[2] if timed else 0, down * r[3]))
+
+
 def parse_amount(text):
     """None when blank. Accepts 1,200,000.00 with an optional currency code."""
     s = re.sub(r"\s", "", text)
@@ -205,7 +230,7 @@ def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None,
             unknown[r[at["stage"]].strip()] = unknown.get(r[at["stage"]].strip(), 0) + 1
             continue
         try:
-            rows.append((r[at["id"]].strip(), parse_day(r[at["date"]], order), line, where[name], parse_amount(r[at["amount"]])))
+            rows.append((r[at["id"]].strip(), parse_day(r[at["date"]], order), time_of(r[at["date"]]), line, where[name], parse_amount(r[at["amount"]])))
         except InputError as e:
             spot = f"Line {line}" if undated is None else f"Deal {r[at['id']].strip()}"
             raise InputError(f"{spot}: {e}") from None
@@ -227,9 +252,9 @@ def read_history(path, stages, won="Closed Won", lost="Closed Lost", order=None,
         notes.update(latest_amounts=len({r[0] for r in rows}), no_stage_dates=undated)
     for _, _, deal, market in sorted(place):
         markets[deal] = market
-    rows.sort(key=lambda r: r[:3])
+    in_order(rows, undated is not None)
     events, last, closed, amount, name, stay = [], None, False, 0.0, None, 1
-    for deal, day, _, stage, value in rows:
+    for deal, day, _, _, stage, value in rows:
         if deal != last:
             last, closed, amount, name, stay = deal, False, 0.0, deal, 1
         if closed and stage < WON and events[-1][2] == LOST:

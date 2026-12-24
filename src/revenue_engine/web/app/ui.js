@@ -2281,6 +2281,10 @@
       say((SCREENS[at.screen] || "") + ". " + (main.querySelector("h1")?.textContent || ""));
     } else if (keep) $(keep)?.focus();
   }
+  /* Your files live in this tab only, so a refresh loses them. Let the browser ask first. */
+  addEventListener("beforeunload", e => {
+    if (files.some(f => f && f.table && !f.built)) e.preventDefault();
+  });
   function demo() {
     if (!data.files) return false;
     data.files.forEach((f, i) => {

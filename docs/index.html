@@ -87,7 +87,7 @@ td small,th small{display:block;color:var(--sub);font-size:13.5px}
 tbody tr.on{background:var(--wash)}
 .why{list-style:none;padding:0;font-size:14.5px}.why li+li{margin-top:2px}.why .serious{color:var(--down)}.why .serious:first-child{font-weight:560}
 .act{list-style:none;padding:0}.act>li{display:grid;grid-template-columns:1fr auto;gap:2px 18px;padding:12px 0;border-bottom:1px solid #e9e9eb}.act>li>.why{grid-column:1}
-.act .n{font-weight:600;grid-row:1/span 2}.n small{display:block;font-size:13.5px;font-weight:440;color:var(--sub)}
+.act>li>div:first-child{grid-area:1/1}.act .n{font-weight:600;grid-area:1/2/span 2;text-align:right}.n small{display:block;font-size:13.5px;font-weight:440;color:var(--sub)}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
 .chips button{border:1px solid #a9a9af;background:#fff;border-radius:3px;padding:5px 10px;font-size:14px}.chips button[aria-pressed=true]{background:var(--black);border-color:var(--black);color:#fff}
 .more{margin-top:14px}
@@ -368,7 +368,8 @@ const CsvReview = (() => {
   const NUMBERED = /^(stage )?\d+$/; // an internal code, not a name
   const LOST = /\b(lost|disqualified|cancell?ed|abandoned)\b/;
   const ENDED =
-    /\b(closed?|unwon|win|wins|signed|complete[d]?|finished|done|dead|declined|reject(ed)?|withdrawn|expired|deleted|archived|inactive|terminated|void|failed|unsuccessful|successful|success|paid|invoiced|booked|converted|dropped|will not|no decision|no bid|no go)\b/;
+    /\b(closed?|unwon|win|wins|signed|complete[d]?|finished|done|dead|declined|reject(ed)?|withdrawn|expired|deleted|archived|inactive|terminated|void|failed|unsuccessful|successful|success|paid|invoiced|booked|converted|dropped|will not|no decision|no bid|no go|no budget|no interest|no response|not interested|unresponsive|ghosted|live|confirmed|delivered|shipped|installed|onboarded|onboarding|implementation|implemented|activated|renewed|churned|order(ed)?|purchased|unqualified|fulfilled|contracted)\b/;
+  const NOTHING = /^(n ?\/ ?a|none|nil|null|no|no next steps?|tbc|tbd|tba|unknown|not set|blank|[-–—.?_ ]*)$/i; // typed where a next step should be
   function guessStatus(raw) {
     const v = raw
       .replace(/([a-z])([A-Z])/g, "$1 $2")
@@ -583,7 +584,7 @@ const CsvReview = (() => {
       const owner = col.owner ? col.owner[i].trim() || "No owner" : "Not provided";
       const market = col.market ? col.market[i].trim() || "No market" : "Not provided";
       const category = col.category ? col.category[i].trim() || "Not set" : "Not provided";
-      const next = col.next ? col.next[i].trim() !== "" : null;
+      const next = col.next ? !NOTHING.test(col.next[i].trim()) : null;
       const days = close ? (Date.parse(close) - day) / 864e5 : 0;
       deals.set(id, {
         market,
@@ -641,6 +642,8 @@ const CsvReview = (() => {
             ". Check that these deals are not closed.",
         );
     if (!col.probability) notes.push("No probability column, so weighted totals are withheld.");
+    const read = [...certain.keys()].filter(s => !options.status[s]).sort(byText);
+    if (read.length) notes.push("Stages read as open: " + read.join(", ") + ". If one of these means won or lost, change it where you chose the files.");
     if (!col.owner) notes.push("No owner column, so deals are not split by owner.");
     if (!col.next) notes.push("No next step column, so missing next steps are not checked.");
     if (!col.category) notes.push("No forecast category column, so high priority means overdue only.");
@@ -897,6 +900,7 @@ const CsvReview = (() => {
     decode,
     parse,
     guess,
+    NOTHING,
     guessStatus,
     unsureStages,
     dotted,
@@ -1019,7 +1023,7 @@ const Core = (() => {
       out.set(key, {
         name: name < 0 ? "" : r[name].trim(),
         stage: r[stage].trim(),
-        next: next < 0 ? "" : r[next].trim(),
+        next: next < 0 || C.NOTHING.test(r[next].trim()) ? "" : r[next].trim(),
         days: Number.isFinite(n) && n >= 0 ? Math.floor(n) : null,
         activity: activity < 0 ? null : C.isoDate(r[activity], order) || null,
       });
@@ -3781,6 +3785,10 @@ if (typeof module !== "undefined") module.exports = Core;
       say((SCREENS[at.screen] || "") + ". " + (main.querySelector("h1")?.textContent || ""));
     } else if (keep) $(keep)?.focus();
   }
+  /* Your files live in this tab only, so a refresh loses them. Let the browser ask first. */
+  addEventListener("beforeunload", e => {
+    if (files.some(f => f && f.table && !f.built)) e.preventDefault();
+  });
   function demo() {
     if (!data.files) return false;
     data.files.forEach((f, i) => {

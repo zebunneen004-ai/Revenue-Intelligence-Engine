@@ -80,7 +80,7 @@ td small,th small{display:block;color:var(--sub);font-size:13.5px}
 tbody tr.on{background:var(--wash)}
 .why{list-style:none;padding:0;font-size:14.5px}.why li+li{margin-top:2px}.why .serious{color:var(--down)}.why .serious:first-child{font-weight:560}
 .act{list-style:none;padding:0}.act>li{display:grid;grid-template-columns:1fr auto;gap:2px 18px;padding:12px 0;border-bottom:1px solid #e9e9eb}.act>li>.why{grid-column:1}
-.act .n{font-weight:600;grid-row:1/span 2}.n small{display:block;font-size:13.5px;font-weight:440;color:var(--sub)}
+.act>li>div:first-child{grid-area:1/1}.act .n{font-weight:600;grid-area:1/2/span 2;text-align:right}.n small{display:block;font-size:13.5px;font-weight:440;color:var(--sub)}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
 .chips button{border:1px solid #a9a9af;background:#fff;border-radius:3px;padding:5px 10px;font-size:14px}.chips button[aria-pressed=true]{background:var(--black);border-color:var(--black);color:#fff}
 .more{margin-top:14px}

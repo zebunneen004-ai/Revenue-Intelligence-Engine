@@ -4,7 +4,7 @@
 
 ### [Open the live demo](https://zebunneen004-ai.github.io/Revenue-Intelligence-Engine/) · [Guide](docs/app.md) · [Evidence](#what-the-evidence-shows) · [Run it yourself](#run-it-yourself)
 
-[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml) Version 0.8.0. Python 3.11 to 3.13. Nothing to install for the demo.
+[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml) Version 0.8.1. Python 3.11 to 3.13. Nothing to install for the demo.
 
 ## The problem
 
@@ -15,7 +15,7 @@ This is Saudi Arabia in the demo, between 11 and 18 December 2026. The business 
 | What the pipeline report says | What the app adds |
 |---|---|
 | Open pipeline **up AED 1.14M**, to 20.77M | Deals are moving at **37% of normal speed** |
-| Weighted pipeline **up AED 428k**, to 5.03M | The next 60 days could bring **AED 0.91M to 3.55M**, depending on when normal speed returns |
+| Weighted pipeline **up AED 428k**, to 5.03M, with no time limit | Deals due in the next 60 days are **AED 3.69M** of that by CRM probability. The app expects **AED 0.91M to 3.55M**, depending on when normal speed returns |
 
 A sales director reading only the left column would call it a good week.
 
@@ -28,7 +28,7 @@ A sales director reading only the left column would call it a good week.
 - **Warns early.** A 60-day forecast cannot be marked for 60 days, but deal movement can be checked every week. When it falls too far, the app opens a caution.
 - **Admits what it does not know.** Small teams get no forecast. During a slowdown you get one forecast for each recovery date, not a single number.
 - **Reads messy exports.** Blank dates and amounts, title lines, totals and mixed pipelines are handled and reported, not hidden. Tested on the layouts of Salesforce, HubSpot and Pipedrive.
-- **Asks when your data is unclear.** A stage called "Closed", a date like 03/04/2026 or an amount like 50.000 can mean two things, so it asks instead of guessing.
+- **Asks when your data is unclear.** A stage called "Closed", a date like 03/04/2026 or an amount like 50.000 can mean two things, so it asks instead of guessing. It lists every stage it read as open, so you can correct it.
 - **Fits a weekly meeting.** It lists the deals to check, says which were already urgent last time, flags missing data and prints a one-page briefing.
 
 ## How it works
@@ -70,7 +70,7 @@ Comparing two exports runs entirely in the browser. The forecast runs in Python 
 
 These show how the methods behave when the truth is known. Most use one kind of simulated business, so they do not show how results vary between companies. The large-deal test used 200 different ones. The same for [the forecast itself](docs/robustness-protocol.md) is planned and has not been run.
 
-**Ranges stop working when conditions change.** Across 20 pairs of simulated businesses:
+**Ranges stop working when conditions change.** This study tested historical stage rates, the simple method that came before the app's forecast, across 20 pairs of simulated businesses:
 
 | | Stable conditions | After a sales slowdown |
 |---|---:|---:|
@@ -80,11 +80,13 @@ These show how the methods behave when the truth is known. Most use one kind of 
 
 After the slowdown the forecast ran about 41% too high. Even in stable conditions, single runs ranged from 58% to 100%, and 7 of 20 fell below 80%. [Study](docs/range-stress-test.md)
 
+In a later test the app's own forecast held 78% of outcomes in stable conditions and 83% after a large slowdown. Its range held 75% in New York's real shutdown.
+
 **The other simulated tests:**
 
 | Question | Result | Limit |
 |---|---|---|
-| Which of seven methods has the least error? | The app's flow model. Its average error was 24.0%, against 25.1% for the next best and 30.5% for historical stage rates. After a large slowdown it cut the error of those stage rates by **42%** | The lead over the next best is small, and a price-cutting test is reported separately. [Results](docs/method-contest.md) |
+| Which of seven methods has the least error? | The app's flow model. Its average error was 24.0%, against 25.1% for the next best and 30.5% for historical stage rates. After a large slowdown it cut the error of those stage rates by **42%** | The lead over the next best is small. A plain average of the two best rivals, worked out afterwards, scores 24.6%, so the extra complexity buys little on average. Also, a price-cutting test is reported separately. [Results](docs/method-contest.md) |
 | Does the warning come early? | It flagged 83% of large slowdowns within 8 weeks, with 0.4 false alarms a year | It missed most medium ones that early. On differing businesses it had 0.66 false alarms a year. [Results](docs/early-warning.md) |
 | Does it notice when only large deals slow down? | With their own watch, 67% of businesses were flagged within 8 weeks, against 36% without | It adds 0.18 false alarms a year. [Results](docs/large-deals.md) |
 | Do recovery scenarios help? | Their full range held 89% to 91% of outcomes, against about 60% for the flow model's own range | It is about half as wide again, and nobody knows the date in advance. Some of the gain needs no date. [Results](docs/recovery.md) |

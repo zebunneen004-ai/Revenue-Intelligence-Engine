@@ -79,7 +79,7 @@ This fits what we knew. The lender had no sharp slowdown, so live corrections ha
 - **It did not carry over to a real shutdown.** On San Francisco building permits the flow model [failed its main pass mark](permit-test.md).
 - **The 60 businesses are one business drawn 60 times.** They share the same number of deals, win rates, stage lengths and deal sizes, and differ only by chance and the date of the change. The intervals show how sure we are for that business, not for others. A [test on 200 different businesses](robustness-protocol.md) is planned. Practice for it showed that **the flow model runs about 20% too high when large deals are slower than small ones**, which no business here could reveal.
 - **The rivals had less tuning.** Seven versions of the live corrections were compared during development, against two versions each of the chain and refreshed rates. That could flatter the flow model.
-- **An average of the two best rivals was not tried.** Averaging simple forecasts often does well. The planned test makes it the main rival.
+- **A plain average of the two best rivals nearly matches it.** It was not in the plan. Worked out afterwards from the same archive, it scores 24.6% against 24.0% for the flow model. The planned test makes it the main rival.
 - Every method was tested on a simulator that moves deals through stages, which suits stage-based models.
 - The real data is loans, over one half-year at one lender. The home improvement result shows the flow model can lose.
 - The method is assembled from established ideas. See [related work](related-work.md).

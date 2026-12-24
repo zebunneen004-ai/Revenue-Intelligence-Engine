@@ -65,9 +65,19 @@ def test_nothing_doubtful_is_guessed():
     assert any("totals, not deals: Subtotal" in e for e in review(subtotal, subtotal, currency="USD", order="mdy")["errors"])
     # A code such as STAGE-15 or 101 says nothing about whether the deal is open. "Stage 2 - Demo" does.
     assert node("return I.map(C.guessStatus);", ["STAGE-15", "101", "Stage 2", "Stage 2 - Demo"]) == [None, None, None, "open"]
+    # Words that often mean a deal is over are asked about too. A plain sales stage is not.
+    asked = ["Order confirmed", "Live", "Unqualified", "No budget", "Onboarding"]
+    assert node("return I.map(C.guessStatus);", [*asked, "Discovery", "Negotiation", "On hold"]) == [None] * 5 + ["open"] * 3
+    assert any("Stages read as open: Appointment Scheduled, Contract Sent, Presentation Scheduled." in n for n in review(HUBSPOT, HUBSPOT)["notes"])
     # A deal called Total is still a deal.
     named = HUBSPOT.replace("Record ID,Deal Name", "Deal Name,Name").replace("101,Acme", "Total Energies,Acme")
     assert review(named, named)["data"]["views"][0]["end"]["count"] == 3
+
+
+@needs_node
+def test_typing_nothing_is_not_a_next_step():
+    says = ["N/A", "n/a", "None", "TBD", "-", " ", "no next step", "Call Ana", "No-show, call again"]
+    assert node("return I.map(s => C.NOTHING.test(s.trim()));", says) == [True] * 7 + [False] * 2
 
 
 @needs_node

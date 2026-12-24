@@ -97,7 +97,7 @@ const Core = (() => {
       out.set(key, {
         name: name < 0 ? "" : r[name].trim(),
         stage: r[stage].trim(),
-        next: next < 0 ? "" : r[next].trim(),
+        next: next < 0 || C.NOTHING.test(r[next].trim()) ? "" : r[next].trim(),
         days: Number.isFinite(n) && n >= 0 ? Math.floor(n) : null,
         activity: activity < 0 ? null : C.isoDate(r[activity], order) || null,
       });

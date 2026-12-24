@@ -277,7 +277,8 @@ const CsvReview = (() => {
   const NUMBERED = /^(stage )?\d+$/; // an internal code, not a name
   const LOST = /\b(lost|disqualified|cancell?ed|abandoned)\b/;
   const ENDED =
-    /\b(closed?|unwon|win|wins|signed|complete[d]?|finished|done|dead|declined|reject(ed)?|withdrawn|expired|deleted|archived|inactive|terminated|void|failed|unsuccessful|successful|success|paid|invoiced|booked|converted|dropped|will not|no decision|no bid|no go)\b/;
+    /\b(closed?|unwon|win|wins|signed|complete[d]?|finished|done|dead|declined|reject(ed)?|withdrawn|expired|deleted|archived|inactive|terminated|void|failed|unsuccessful|successful|success|paid|invoiced|booked|converted|dropped|will not|no decision|no bid|no go|no budget|no interest|no response|not interested|unresponsive|ghosted|live|confirmed|delivered|shipped|installed|onboarded|onboarding|implementation|implemented|activated|renewed|churned|order(ed)?|purchased|unqualified|fulfilled|contracted)\b/;
+  const NOTHING = /^(n ?\/ ?a|none|nil|null|no|no next steps?|tbc|tbd|tba|unknown|not set|blank|[-–—.?_ ]*)$/i; // typed where a next step should be
   function guessStatus(raw) {
     const v = raw
       .replace(/([a-z])([A-Z])/g, "$1 $2")
@@ -492,7 +493,7 @@ const CsvReview = (() => {
       const owner = col.owner ? col.owner[i].trim() || "No owner" : "Not provided";
       const market = col.market ? col.market[i].trim() || "No market" : "Not provided";
       const category = col.category ? col.category[i].trim() || "Not set" : "Not provided";
-      const next = col.next ? col.next[i].trim() !== "" : null;
+      const next = col.next ? !NOTHING.test(col.next[i].trim()) : null;
       const days = close ? (Date.parse(close) - day) / 864e5 : 0;
       deals.set(id, {
         market,
@@ -550,6 +551,8 @@ const CsvReview = (() => {
             ". Check that these deals are not closed.",
         );
     if (!col.probability) notes.push("No probability column, so weighted totals are withheld.");
+    const read = [...certain.keys()].filter(s => !options.status[s]).sort(byText);
+    if (read.length) notes.push("Stages read as open: " + read.join(", ") + ". If one of these means won or lost, change it where you chose the files.");
     if (!col.owner) notes.push("No owner column, so deals are not split by owner.");
     if (!col.next) notes.push("No next step column, so missing next steps are not checked.");
     if (!col.category) notes.push("No forecast category column, so high priority means overdue only.");
@@ -806,6 +809,7 @@ const CsvReview = (() => {
     decode,
     parse,
     guess,
+    NOTHING,
     guessStatus,
     unsureStages,
     dotted,
