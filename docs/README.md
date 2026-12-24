@@ -19,6 +19,7 @@
 - [Which forecasting method holds up best?](method-contest.md)
 - [What happened on real loan data](real-data-test.md)
 - [A real shutdown: what the flow model could and could not do](permit-test.md)
+- [A second real shutdown: New York](new-york-test.md)
 - [Forecasting through a sudden stop](recovery.md)
 - [The maths: what a slowdown does to a 60-day forecast](slowdown-theory.md)
 - [Has this been done before?](related-work.md)
@@ -26,7 +27,6 @@
 ## Next
 
 - [Different businesses: a planned test](robustness-protocol.md). Not run yet
-- [New York's shutdown: a second real test](new-york-protocol.md). Not run yet
 
 ## Plans published before each test
 
@@ -34,6 +34,7 @@
 - [Large deals](large-deals-protocol.md)
 - [Loan data](real-data-protocol.md)
 - [Method contest](method-contest-protocol.md)
+- [New York's shutdown](new-york-protocol.md)
 - [Real shutdown](permit-protocol.md)
 - [Recovery scenarios](recovery-protocol.md)
 

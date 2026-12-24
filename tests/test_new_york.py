@@ -1,4 +1,6 @@
 """The New York test, checked on invented applications. No city data is needed."""
+import csv
+import json
 from pathlib import Path
 import sys
 from urllib.parse import unquote
@@ -91,6 +93,27 @@ def test_a_file_without_the_right_columns_says_so(tmp_path):
     (tmp_path / "x.csv").write_text("a,b\n1,2\n", encoding="utf-8")
     with pytest.raises(ValueError, match="Download it from the link"):
         study.load(tmp_path / "x.csv", "2018-12-31")
+
+
+def test_published_results_match_the_archived_weeks():
+    folder = ROOT / "results/new_york"
+    with (folder / "weekly.csv").open(encoding="utf-8", newline="") as f:
+        result = study.evaluate(list(csv.DictReader(f, strict=True)))
+    assert result == json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+    page, readme, verdict = (ROOT / "docs/new-york-test.md").read_text(encoding="utf-8"), (ROOT / "README.md").read_text(encoding="utf-8"), result["verdict"]
+    inside, dated = verdict["share_inside_range"], verdict["right_date_against_flow"]
+    assert f"| Holds 80% of outcomes, on both | {100 * inside['value']:.0f}% | {100 * inside['number']:.0f}% | **Fail** |" in page
+    assert f"| {-100 * dated['value']:.0f}% less | {-100 * dated['number']:.0f}% less | Pass |" in page
+    assert not verdict["range_holds"] and verdict["right_date_helps"] and verdict["caution_in_time"]
+    for by, words in (("value", "by value"), ("number", "by number")):
+        shut, calm = result[f"shutdown/{by}"]["error"], result[f"steady/{by}"]["error"]
+        assert f"| All 40 Fridays, {words} | {100 * shut['original']:.1f}% | {100 * shut['flow']:.1f}% | |" in page
+        assert f"| 2019, {words} | {100 * calm['original']:.1f}% | {100 * calm['flow']:.1f}% | |" in page
+    speeds = json.loads((folder / "stage_speeds.json").read_text(encoding="utf-8"))
+    for (_, row), bold in zip(speeds.items(), (True, True, False)):
+        a, b, c = (f"{100 * v:.0f}%" for v in row.values())
+        assert f"| {a} | {b} | {f'**{c}**' if bold else c} |" in page
+    assert "63% to 72% less error" in page and "63% to 72% less error" in readme and "held 9 of 12 outcomes" in readme
 
 
 def test_the_plan_describes_the_code():

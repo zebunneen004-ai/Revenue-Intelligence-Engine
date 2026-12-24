@@ -9,6 +9,7 @@ The [MIT licence](../LICENSE) covers this project's own code, documents and simu
 | Results and charts made from Olist data | `results/real_validation/`, `powerbi/olist/`, the Olist page of the Power BI report and its preview, and figures quoted in `docs/` | CC BY-NC-SA 4.0. Not for commercial use |
 | Weekly totals from the Dutch loan log | `results/real_process/`, `results/method_contest/loans.csv` and `loans_summary.json` | 4TU General Terms of Use |
 | Weekly totals from San Francisco permits | `results/permits/` | Public Domain Dedication and License |
+| Weekly totals from New York applications | `results/new_york/` | NYC Open Data terms of use |
 | Archivo typeface | `src/revenue_engine/web/app/archivo.woff2`, and embedded in `docs/index.html` | SIL Open Font License 1.1 |
 
 ## Real Olist Marketing Funnel dataset
@@ -26,6 +27,10 @@ Source: **van Dongen, Boudewijn (2017)**, *BPI Challenge 2017*, 4TU.ResearchData
 ## San Francisco building permits
 
 Source: **City and County of San Francisco, Department of Building Inspection**, *Building Permits*, https://data.sf.gov/d/i98e-djp9, downloaded 23 December 2026 (md5 `6031bc4d1b850d9701e9ef41daaf4a2d`). DataSF's [terms of use](https://sf.gov/reports/april-2017/datasf-terms-use) place its data under the Public Domain Dedication and License unless a dataset says otherwise. This repository contains weekly totals only, in `results/permits/`. No endorsement by the city is implied.
+
+## New York building applications
+
+Source: **New York City Department of Buildings**, *DOB Job Application Filings*, https://data.cityofnewyork.us/d/ic3t-wcy2, downloaded 24 December 2026 (md5 `e29be91ff4126e4ddff2f68c3fd51f53`). The city says there are [no restrictions on the use of its open data](https://opendata.cityofnewyork.us/faq/), subject to its terms of use. This repository contains weekly totals only, in `results/new_york/`. No endorsement by the city is implied.
 
 ## Archivo typeface
 

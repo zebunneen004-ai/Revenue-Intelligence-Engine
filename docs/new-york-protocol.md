@@ -1,6 +1,6 @@
 # A second real shutdown: plan published in advance
 
-**Status: planned, not run.** This page and the code were committed before the data was downloaded. The result will be published whichever way it goes.
+**Status: run once, on 24 December 2026. [Results](new-york-test.md).** This page and the code were committed before the data was downloaded.
 
 ## Question
 

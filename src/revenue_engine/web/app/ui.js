@@ -1141,7 +1141,7 @@
             {className: "note", style: "margin-top:12px"},
             "Each date keeps today's speed until then, and normal speed after. These are what-ifs, not promises. Each number is the middle of a range, give or take the usual miss of " +
               K.percent(rec.usual_miss) +
-              ".",
+              ". In the first weeks of a sudden stop, results can fall below all of them. Check the last stage under Where are deals stuck.",
           ),
         );
       const until = K.due(model, at.filter, d.until),
@@ -1273,7 +1273,7 @@
             el(
               "li",
               {},
-              "The method was tested on simulated businesses and two public datasets. On a real shutdown the warning worked, and a single corrected forecast did not. It has not been tested on real B2B sales.",
+              "The method was tested on simulated businesses and three public datasets. In two real shutdowns the warning worked, and a single corrected forecast did not. It has not been tested on real B2B sales.",
             ),
           ),
         ),

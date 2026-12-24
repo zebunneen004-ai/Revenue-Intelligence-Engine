@@ -95,10 +95,11 @@ After the slowdown the forecast ran about 41% too high. Even in stable condition
 | Data | What happened |
 |---|---|
 | **San Francisco building permits**, through the March 2020 shutdown | The warning opened **ten days after** the closure, with no false alarm in 2019. The flow model **failed its main test**: 41% less error by value, 9% by number of permits, and both could be luck. [Full results](docs/permit-test.md) |
+| **New York building applications**, through the city's 2020 shutdown | The warning opened **within a week**, with no false alarm in 2019. Given the true reopening date, the forecast had **63% to 72% less error** than the flow model. The range across all dates **failed**: it held 9 of 12 outcomes and missed the first three weeks. [Full results](docs/new-york-test.md) |
 | **Loan applications** to a Dutch lender, 27 weeks | Simple stage rates were off by 5.1% on average. The flow model was off by 3.9%, which could be chance, and it did clearly worse on home improvement loans. [Results](docs/real-data-test.md) |
 | **Olist seller sign-ups** | A separate study of lead conversion, not revenue. A simple rate for each lead source had the lowest error, and the richer models did not improve on it. [Findings](results/real_validation/olist_real_data_findings.md) |
 
-![Permit activity during the shutdown, and 60-day forecasts against what happened](screenshots/permit-shutdown.png)
+![New York permits against forecasts with and without the reopening date](screenshots/new-york-shutdown.png)
 
 ### 3. Commercial use
 
@@ -106,7 +107,7 @@ None yet. There are no customers, no measured savings and no real CRM data behin
 
 Only the file reading has met data described as real. Its totals matched a separate sum on a [public sample of 75 anonymised deals](https://github.com/JOGV50/crm-lifecycle-dataset-sample). That sample has no stage history, so it says nothing about the forecast.
 
-**How the tests were run.** For the flow model, early warning, permit, loan and recovery tests, the plan and pass marks were committed before the results. Plan and results came from the same person on the same day, and nobody outside the project reviewed them. [The plans](docs/README.md#plans-published-before-each-test)
+**How the tests were run.** For the flow model, early warning, permit, loan, recovery, large-deal and New York tests, the plan and pass marks were committed before the results. Plan and results came from the same person on the same day, and nobody outside the project reviewed them. [The plans](docs/README.md#plans-published-before-each-test)
 
 ## Run it yourself
 
@@ -169,15 +170,14 @@ The browser tests need Chrome and skip themselves without it. `constraints.txt` 
 
 | Limit | What the app does about it | Can it be fixed? |
 |---|---|---|
-| **It cannot see the future speed of deals.** In the real shutdown it measured the stop but not the reopening, and the corrected forecast failed | Gives one forecast for each recovery date and lets you choose | No. The answer is not in past data |
+| **It cannot see the future speed of deals.** In two real shutdowns a single corrected forecast was not good enough | Gives one forecast for each recovery date and lets you choose. In New York the right date cut the error by [63% to 72%](docs/new-york-test.md) | No. The answer is not in past data |
 | **Late CRM updates look like a slowdown** | Gives no forecast when stages are updated in batches, such as at month end | Only by updating the CRM as things happen |
 | **A few large deals can stall unseen** | Watches the largest fifth of deals on their own. That raised early detection from [36% to 67%](docs/large-deals.md) | Partly. Two or three deals are too few to measure, so check them by name |
 | **It can run too high.** Where large deals are slower or harder to win, it forecast about 20% too much in practice runs | Says so when past forecasts leaned that way | Probably. A correction is [waiting for its test](docs/robustness-protocol.md) |
 | **It misses mild slowdowns**, especially in small teams | Shows the smallest slowdown your team could detect, and gives small teams no forecast | No. [A few moves a week cannot show it](docs/detection-limits.md) |
+| **Its recovery range can be too high at first.** In New York the last step stopped almost completely while earlier ones carried on | Shows each stage's speed, and says so beside the range | Probably, by measuring speed stage by stage. That needs new data to test |
 | **It can warn when nothing is wrong**, about once every 14 months | Shows how often the caution has been open | Only by catching fewer real slowdowns |
 | **The simulator is simpler than real sales.** Most simulated slowdowns start once and stay | Says so beside the results | Only with real sales data |
-
-**Planned next:** [a second real shutdown](docs/new-york-protocol.md), in New York's building records. The plan and pass marks are published and the test has not been run.
 
 **What would help most:** a sales team's own history, and feedback from people who run pipeline reviews. If you run a pipeline, [here is how to test it](docs/try-your-data.md).
 
@@ -185,7 +185,7 @@ The browser tests need Chrome and skip themselves without it. `constraints.txt` 
 
 | If you have | Read |
 |---|---|
-| **5 minutes** | The [live demo](https://zebunneen004-ai.github.io/Revenue-Intelligence-Engine/), then [the real shutdown](docs/permit-test.md) |
+| **5 minutes** | The [live demo](https://zebunneen004-ai.github.io/Revenue-Intelligence-Engine/), then [the New York shutdown](docs/new-york-test.md) |
 | **30 minutes** | [The maths of a slowdown](docs/slowdown-theory.md), [the method contest](docs/method-contest.md), [recovery scenarios](docs/recovery.md) and [related work](docs/related-work.md) |
 | **Code to review** | [`flow_forecast.py`](src/revenue_engine/flow_forecast.py), [`early_warning.py`](src/revenue_engine/early_warning.py), [`csv_review.js`](src/revenue_engine/web/csv_review.js) and [`tests/`](tests) |
 | **A specific question** | [The full documentation index](docs/README.md) |

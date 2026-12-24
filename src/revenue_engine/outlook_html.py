@@ -112,7 +112,8 @@ def render(d):
 <p>When will deals move at normal speed again?</p>
 <table><thead><tr><th scope="col">Normal speed returns</th><th scope="col" class="n">Forecast</th><td></td></tr></thead><tbody>{scenario_rows(d)}</tbody></table>
 <p class="note">Each row keeps today's speed until its date, then returns to normal. The tool cannot tell you which date is right. Averaging the rows is not a forecast.
-The range above runs from the lowest row to the highest, plus the forecast's usual miss of {percent(t["usual_miss"])}.</p></section>"""
+The range above runs from the lowest row to the highest, plus the forecast's usual miss of {percent(t["usual_miss"])}.
+In the first weeks of a sudden stop, results can fall below it. Check the last stage under Where are deals stuck.</p></section>"""
     stages = "".join(f'<tr><th scope="row">{escape(x["name"].replace("+", " + "))}</th><td class="n">{x["open"]}</td><td class="n">{x["moved"]}</td>'
                      f'<td class="n">{x["expected"]:.0f}</td><td class="n">{percent(x["moved"] / x["expected"]) if x["expected"] >= 1 else "Too few"}</td></tr>'
                      for x in d["stages"])
@@ -174,6 +175,6 @@ ul{{margin:8px 0 0;padding-left:20px;color:{SUB}}}footer{{color:{SUB};font-size:
 <li>Late or batched CRM updates look like a slowdown. Check that before acting.</li>
 {"".join(f"<li>{x}</li>" for x in remarks)}</ul></section>
 </main>
-<footer class="wrap">Normal was learned from {d["history_weeks"]} weeks of history. The method was tested on simulated businesses and two public datasets, not on real B2B sales.</footer>
+<footer class="wrap">Normal was learned from {d["history_weeks"]} weeks of history. The method was tested on simulated businesses and three public datasets, not on real B2B sales.</footer>
 </body></html>
 """
