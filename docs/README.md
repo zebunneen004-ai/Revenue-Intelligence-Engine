@@ -22,18 +22,16 @@
 - [A real shutdown: what the flow model could and could not do](permit-test.md)
 - [A second real shutdown: New York](new-york-test.md)
 - [When only signing stops](stage-speed.md)
+- [200 different businesses: the correction passed](robustness-test.md)
 - [Forecasting through a sudden stop](recovery.md)
 - [The maths: what a slowdown does to a 60-day forecast](slowdown-theory.md)
 - [Has this been done before?](related-work.md)
-
-## Next
-
-- [Different businesses: a planned test](robustness-protocol.md). Not run yet
 
 ## Plans published before each test
 
 Each results page links to the commit that published its plan. The commit history was rewritten on 24 December 2026 to change names in old files and commit details. Commit IDs changed, and these links were updated. The plans, results, dates and order did not change. GitHub does not vouch for any of that, so treat the dates as the author's own record.
 
+- [Different businesses](robustness-protocol.md)
 - [Early warning](early-warning-protocol.md)
 - [Large deals](large-deals-protocol.md)
 - [Loan data](real-data-protocol.md)

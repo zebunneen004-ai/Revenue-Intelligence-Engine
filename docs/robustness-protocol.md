@@ -1,6 +1,6 @@
 # Different businesses: plan published in advance
 
-**Status: planned, not run.** This page was committed before any test business was generated. Results will be published whichever way they fall.
+**Status: run once, on 25 December 2026. [Results](robustness-test.md).** This page was committed before any test business was generated. Only this line has changed since.
 
 ## Question
 

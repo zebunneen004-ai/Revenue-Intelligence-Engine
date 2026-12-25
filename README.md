@@ -69,7 +69,7 @@ Comparing two exports runs entirely in the browser. The forecast runs in Python 
 
 ### 1. Simulated sales
 
-These show how the methods behave when the truth is known. Most use one kind of simulated business, so they do not show how results vary between companies. The large-deal test used 200 different ones. The same for [the forecast itself](docs/robustness-protocol.md) is planned and has not been run.
+These show how the methods behave when the truth is known. Most use one kind of simulated business, so they do not show how results vary between companies. The large-deal test and the test of [the forecast itself](docs/robustness-test.md) used 200 different ones.
 
 **Ranges stop working when conditions change.** This study tested historical stage rates, the simple method that came before the app's forecast, across 20 pairs of simulated businesses:
 
@@ -88,6 +88,7 @@ In a later test the app's own forecast held 78% of outcomes in stable conditions
 | Question | Result | Limit |
 |---|---|---|
 | Which of seven methods has the least error? | The app's flow model. Its average error was 24.0%, against 25.1% for the next best and 30.5% for historical stage rates. After a large slowdown it cut the error of those stage rates by **42%** | The lead over the next best is small. A plain average of the two best rivals, worked out afterwards, scores 24.6%, so the extra complexity buys little on average. Also, a price-cutting test is reported separately. [Results](docs/method-contest.md) |
+| Does it hold up when businesses differ? | On 200 different ones the flow model's error averaged 38.1%. Scaling it to its own past results cut that to 30.5%, and all five pass marks were met | Still a large error. A plain average corrected the same way scored 31.3%. In a sudden stop the correction made forecasts 12% too low. [Results](docs/robustness-test.md) |
 | Does the warning come early? | It flagged 83% of large slowdowns within 8 weeks, with 0.4 false alarms a year | It missed most medium ones that early. On differing businesses it had 0.66 false alarms a year. [Results](docs/early-warning.md) |
 | Does it notice when only large deals slow down? | With their own watch, 67% of businesses were flagged within 8 weeks, against 36% without | It adds 0.18 false alarms a year. [Results](docs/large-deals.md) |
 | Do recovery scenarios help? | Their full range held 89% to 91% of outcomes, against about 60% for the flow model's own range | It is about half as wide again, and nobody knows the date in advance. Some of the gain needs no date. [Results](docs/recovery.md) |
@@ -111,7 +112,7 @@ None yet. There are no customers, no measured savings and no real CRM data behin
 
 Only the file reading has met data described as real. Its totals matched a separate sum on a [public sample of 75 anonymised deals](https://github.com/JOGV50/crm-lifecycle-dataset-sample). That sample has no stage history, so it says nothing about the forecast.
 
-**How the tests were run.** For the flow model, early warning, permit, loan, recovery, large-deal and New York tests, the plan and pass marks were committed before the results. Plan and results came from the same person on the same day, and nobody outside the project reviewed them. [The plans](docs/README.md#plans-published-before-each-test)
+**How the tests were run.** For the flow model, early warning, permit, loan, recovery, large-deal, New York and 200-business tests, the plan and pass marks were committed before the results. Plan and results came from the same person, mostly on the same day, and nobody outside the project reviewed them. [The plans](docs/README.md#plans-published-before-each-test)
 
 ## Run it yourself
 
@@ -177,7 +178,7 @@ The browser tests need Chrome and skip themselves without it. `constraints.txt` 
 | **It cannot see the future speed of deals.** In two real shutdowns a single corrected forecast was not good enough | Gives one forecast for each recovery date and lets you choose. In New York the right date cut the error by [63% to 72%](docs/new-york-test.md) | No. The answer is not in past data |
 | **Late CRM updates look like a slowdown** | Gives no forecast when stages are updated in batches, such as at month end | Only by updating the CRM as things happen |
 | **A few large deals can stall unseen** | Watches the largest fifth of deals on their own. That raised early detection from [36% to 67%](docs/large-deals.md) | Partly. Two or three deals are too few to measure, so check them by name |
-| **It can run too high.** Where large deals are slower or harder to win, it forecast about 20% too much in practice runs | Says so when past forecasts leaned that way | Probably. A correction is [waiting for its test](docs/robustness-protocol.md) |
+| **It can run too high.** Where large deals are slower or harder to win, it forecast about 20% too much in [tests](docs/robustness-test.md) | Says so when past forecasts leaned that way | Partly. A correction passed its test and is the next change to the app |
 | **Steady discounts are not taken off.** It corrects a change in discounting, not one that was always there. With every win 20% below its recorded amount, one test forecast missed by 29% instead of 13% | Says what won deals close for, and how far too high that makes the forecast | Partly. The same waiting correction brought that test to 14%, but it leaves gaps under 10% alone |
 | **Past forecasts are rebuilt, not saved.** The app works them out today from the history. Rerunning each Friday from scratch moved the average miss by 0.2 points at most in the demo | Says so beside the record | Only by saving each forecast as it is made |
 | **It misses mild slowdowns**, especially in small teams | Shows the smallest slowdown your team could detect, and gives small teams no forecast | No. [A few moves a week cannot show it](docs/detection-limits.md) |

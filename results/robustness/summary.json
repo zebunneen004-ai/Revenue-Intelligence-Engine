@@ -1,0 +1,429 @@
+{
+  "set": "test",
+  "businesses": 200,
+  "checks": {
+    "flow_against_average": {
+      "value": -0.0591,
+      "interval_95": [
+        -0.0731,
+        -0.0448
+      ],
+      "share_of_businesses_better": 0.75,
+      "passed": true
+    },
+    "levelled_against_flow": {
+      "value": -0.201,
+      "interval_95": [
+        -0.2283,
+        -0.1721
+      ],
+      "share_of_businesses_better": 0.7,
+      "passed": true
+    },
+    "levelled_against_levelled_average": {
+      "value": -0.027,
+      "interval_95": [
+        -0.0362,
+        -0.018
+      ],
+      "share_of_businesses_better": 0.635,
+      "passed": true
+    },
+    "stable_flow_against_original": {
+      "value": -0.1068,
+      "interval_95": [
+        -0.1389,
+        -0.0711
+      ],
+      "passed": true
+    },
+    "stable_levelled_against_original": {
+      "value": -0.3008,
+      "interval_95": [
+        -0.3449,
+        -0.2519
+      ],
+      "passed": true
+    }
+  },
+  "overall_error": {
+    "original": 0.5337,
+    "results": 0.3586,
+    "refreshed": 0.439,
+    "chain": 0.4904,
+    "chain_recent": 0.4037,
+    "pace": 0.4263,
+    "flow": 0.3814,
+    "average": 0.4054,
+    "refreshed_by_age": 0.3872,
+    "average_levelled": 0.3132,
+    "flow_levelled": 0.3047
+  },
+  "levelled_against_each": {
+    "original": [
+      -0.429,
+      [
+        -0.4555,
+        -0.3995
+      ]
+    ],
+    "results": [
+      -0.1503,
+      [
+        -0.1728,
+        -0.1268
+      ]
+    ],
+    "refreshed": [
+      -0.3058,
+      [
+        -0.3326,
+        -0.2777
+      ]
+    ],
+    "chain": [
+      -0.3786,
+      [
+        -0.4042,
+        -0.3515
+      ]
+    ],
+    "chain_recent": [
+      -0.2451,
+      [
+        -0.272,
+        -0.2178
+      ]
+    ],
+    "pace": [
+      -0.2851,
+      [
+        -0.3136,
+        -0.2544
+      ]
+    ],
+    "flow": [
+      -0.201,
+      [
+        -0.2283,
+        -0.1721
+      ]
+    ],
+    "average": [
+      -0.2482,
+      [
+        -0.2768,
+        -0.2188
+      ]
+    ],
+    "refreshed_by_age": [
+      -0.213,
+      [
+        -0.2389,
+        -0.187
+      ]
+    ],
+    "average_levelled": [
+      -0.027,
+      [
+        -0.0362,
+        -0.018
+      ]
+    ]
+  },
+  "error": {
+    "stable": {
+      "original": 0.3478,
+      "results": 0.2826,
+      "refreshed": 0.3207,
+      "chain": 0.3285,
+      "chain_recent": 0.3134,
+      "pace": 0.3259,
+      "flow": 0.3106,
+      "average": 0.3154,
+      "refreshed_by_age": 0.292,
+      "average_levelled": 0.2418,
+      "flow_levelled": 0.2432
+    },
+    "slowdown": {
+      "original": 0.7736,
+      "results": 0.3822,
+      "refreshed": 0.5637,
+      "chain": 0.71,
+      "chain_recent": 0.4877,
+      "pace": 0.4498,
+      "flow": 0.4305,
+      "average": 0.4635,
+      "refreshed_by_age": 0.4922,
+      "average_levelled": 0.3375,
+      "flow_levelled": 0.3224
+    },
+    "large_deals_slow": {
+      "original": 0.6811,
+      "results": 0.3225,
+      "refreshed": 0.5673,
+      "chain": 0.6106,
+      "chain_recent": 0.5132,
+      "pace": 0.5165,
+      "flow": 0.4926,
+      "average": 0.5116,
+      "refreshed_by_age": 0.456,
+      "average_levelled": 0.3473,
+      "flow_levelled": 0.3387
+    },
+    "more_losses": {
+      "original": 0.4398,
+      "results": 0.3247,
+      "refreshed": 0.3881,
+      "chain": 0.4232,
+      "chain_recent": 0.3731,
+      "pace": 0.3789,
+      "flow": 0.3256,
+      "average": 0.372,
+      "refreshed_by_age": 0.3615,
+      "average_levelled": 0.2881,
+      "flow_levelled": 0.2789
+    },
+    "stop": {
+      "original": 0.4262,
+      "results": 0.4812,
+      "refreshed": 0.355,
+      "chain": 0.3799,
+      "chain_recent": 0.3311,
+      "pace": 0.4603,
+      "flow": 0.3476,
+      "average": 0.3643,
+      "refreshed_by_age": 0.3344,
+      "average_levelled": 0.3514,
+      "flow_levelled": 0.3406
+    }
+  },
+  "bias": {
+    "stable": {
+      "original": 0.2688,
+      "results": 0.0205,
+      "refreshed": 0.2166,
+      "chain": 0.2459,
+      "chain_recent": 0.212,
+      "pace": 0.2245,
+      "flow": 0.207,
+      "average": 0.2183,
+      "refreshed_by_age": 0.1713,
+      "average_levelled": 0.0504,
+      "flow_levelled": 0.0455
+    },
+    "slowdown": {
+      "original": 0.7581,
+      "results": 0.13,
+      "refreshed": 0.5089,
+      "chain": 0.6918,
+      "chain_recent": 0.4135,
+      "pace": 0.3534,
+      "flow": 0.3351,
+      "average": 0.3834,
+      "refreshed_by_age": 0.4167,
+      "average_levelled": 0.1851,
+      "flow_levelled": 0.1489
+    },
+    "large_deals_slow": {
+      "original": 0.6665,
+      "results": 0.1123,
+      "refreshed": 0.5427,
+      "chain": 0.592,
+      "chain_recent": 0.4807,
+      "pace": 0.4825,
+      "flow": 0.458,
+      "average": 0.4816,
+      "refreshed_by_age": 0.4164,
+      "average_levelled": 0.2773,
+      "flow_levelled": 0.2625
+    },
+    "more_losses": {
+      "original": 0.3569,
+      "results": 0.0435,
+      "refreshed": 0.2748,
+      "chain": 0.3435,
+      "chain_recent": 0.2577,
+      "pace": 0.2573,
+      "flow": 0.154,
+      "average": 0.2575,
+      "refreshed_by_age": 0.2405,
+      "average_levelled": 0.0841,
+      "flow_levelled": -0.0017
+    },
+    "stop": {
+      "original": 0.359,
+      "results": -0.2022,
+      "refreshed": 0.0755,
+      "chain": 0.2887,
+      "chain_recent": 0.0202,
+      "pace": 0.0205,
+      "flow": 0.0132,
+      "average": 0.0204,
+      "refreshed_by_age": -0.0123,
+      "average_levelled": -0.1205,
+      "flow_levelled": -0.123
+    }
+  },
+  "inside_80_range": {
+    "stable": {
+      "original": 0.7579,
+      "results": 0.7667,
+      "refreshed": 0.7498,
+      "chain": 0.7613,
+      "chain_recent": 0.7635,
+      "pace": 0.7565,
+      "flow": 0.7617,
+      "average": 0.7536,
+      "refreshed_by_age": 0.7566,
+      "average_levelled": 0.775,
+      "flow_levelled": 0.7718
+    },
+    "slowdown": {
+      "original": 0.5436,
+      "results": 0.7767,
+      "refreshed": 0.6846,
+      "chain": 0.5735,
+      "chain_recent": 0.7507,
+      "pace": 0.819,
+      "flow": 0.8091,
+      "average": 0.7876,
+      "refreshed_by_age": 0.7096,
+      "average_levelled": 0.7921,
+      "flow_levelled": 0.8098
+    },
+    "large_deals_slow": {
+      "original": 0.498,
+      "results": 0.7732,
+      "refreshed": 0.5845,
+      "chain": 0.5517,
+      "chain_recent": 0.6453,
+      "pace": 0.675,
+      "flow": 0.6657,
+      "average": 0.6515,
+      "refreshed_by_age": 0.6628,
+      "average_levelled": 0.7241,
+      "flow_levelled": 0.7327
+    },
+    "more_losses": {
+      "original": 0.8121,
+      "results": 0.8394,
+      "refreshed": 0.821,
+      "chain": 0.8027,
+      "chain_recent": 0.8251,
+      "pace": 0.8467,
+      "flow": 0.8667,
+      "average": 0.8341,
+      "refreshed_by_age": 0.8115,
+      "average_levelled": 0.8318,
+      "flow_levelled": 0.831
+    },
+    "stop": {
+      "original": 0.7615,
+      "results": 0.5919,
+      "refreshed": 0.7653,
+      "chain": 0.7907,
+      "chain_recent": 0.7867,
+      "pace": 0.699,
+      "flow": 0.777,
+      "average": 0.7636,
+      "refreshed_by_age": 0.7705,
+      "average_levelled": 0.7054,
+      "flow_levelled": 0.7114
+    }
+  },
+  "range_score": {
+    "stable": {
+      "original": 1.4367,
+      "results": 1.3596,
+      "refreshed": 1.4126,
+      "chain": 1.3886,
+      "chain_recent": 1.397,
+      "pace": 1.4161,
+      "flow": 1.3619,
+      "average": 1.3836,
+      "refreshed_by_age": 1.3272,
+      "average_levelled": 1.1523,
+      "flow_levelled": 1.1424
+    },
+    "slowdown": {
+      "original": 3.0232,
+      "results": 1.8012,
+      "refreshed": 2.4166,
+      "chain": 2.8114,
+      "chain_recent": 2.1304,
+      "pace": 1.91,
+      "flow": 1.8856,
+      "average": 1.9752,
+      "refreshed_by_age": 2.1736,
+      "average_levelled": 1.5926,
+      "flow_levelled": 1.5459
+    },
+    "large_deals_slow": {
+      "original": 2.6517,
+      "results": 1.5355,
+      "refreshed": 2.3302,
+      "chain": 2.3901,
+      "chain_recent": 2.1018,
+      "pace": 2.0514,
+      "flow": 1.9981,
+      "average": 2.056,
+      "refreshed_by_age": 1.947,
+      "average_levelled": 1.5601,
+      "flow_levelled": 1.5233
+    },
+    "more_losses": {
+      "original": 1.7592,
+      "results": 1.5403,
+      "refreshed": 1.7129,
+      "chain": 1.7309,
+      "chain_recent": 1.6933,
+      "pace": 1.6272,
+      "flow": 1.5337,
+      "average": 1.6319,
+      "refreshed_by_age": 1.6359,
+      "average_levelled": 1.3826,
+      "flow_levelled": 1.3693
+    },
+    "stop": {
+      "original": 2.0049,
+      "results": 2.3744,
+      "refreshed": 1.8771,
+      "chain": 1.8241,
+      "chain_recent": 1.6783,
+      "pace": 2.1145,
+      "flow": 1.7045,
+      "average": 1.7812,
+      "refreshed_by_age": 1.711,
+      "average_levelled": 1.7665,
+      "flow_levelled": 1.6863
+    }
+  },
+  "flow_levelled_error_across_businesses": {
+    "stable": [
+      0.1239,
+      0.2232,
+      0.3825
+    ],
+    "slowdown": [
+      0.1563,
+      0.2734,
+      0.5082
+    ],
+    "large_deals_slow": [
+      0.1586,
+      0.2876,
+      0.5905
+    ],
+    "more_losses": [
+      0.133,
+      0.235,
+      0.4595
+    ],
+    "stop": [
+      0.2412,
+      0.3241,
+      0.4525
+    ]
+  }
+}

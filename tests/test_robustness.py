@@ -1,4 +1,4 @@
-"""Check the robustness study before it is run: its businesses, its scoring and its written plan."""
+"""Check the robustness study: its businesses, its scoring, its written plan and its published results."""
 import csv
 import json
 from pathlib import Path
@@ -143,3 +143,25 @@ def test_the_plan_describes_the_code():
     assert f"by {study.LOSS_SHIFT} in log-odds" in plan and f"at {study.STOP_SPEED:.0%} speed for eight weeks" in plan
     published = (ROOT / "results/robustness/summary.json").exists()
     assert published != ("Status: planned, not run" in plan)
+
+
+def test_published_results_match_the_archive():
+    archived = json.loads((ROOT / "results/robustness/summary.json").read_text(encoding="utf-8"))
+    assert json.loads(json.dumps(study.evaluate(ROOT / "results/robustness/weekly.csv"))) == archived
+    page = (ROOT / "docs/robustness-test.md").read_text(encoding="utf-8")
+    minus = lambda v: f"{100 * v:.1f}%".replace("-", "−")
+    for name, check in (("Flow model against the average", "flow_against_average"),
+                        ("**Levelled flow model against the flow model**", "levelled_against_flow"),
+                        ("**Levelled flow model against the levelled average**", "levelled_against_levelled_average"),
+                        ("Flow model in stable conditions, against the original win rates", "stable_flow_against_original"),
+                        ("Levelled flow model in stable conditions, against the original win rates", "stable_levelled_against_original")):
+        line = next(x for x in page.splitlines() if x.startswith(f"| {name} |"))
+        c = archived["checks"][check]
+        assert minus(c["value"]) in line and " to ".join(map(minus, c["interval_95"])) in line
+        assert line.endswith("| Pass |") == c["passed"]
+    for name, method in (("Original win rates", "original"), ("Average of pace and recent chain", "average"), ("Flow model", "flow"),
+                         ("Rescaled by results", "results"), ("Levelled average", "average_levelled"), ("**Levelled flow model**", "flow_levelled")):
+        shares = [archived["error"][c][method] for c in study.CONDITIONS] + [archived["overall_error"][method]]
+        assert f"| {name} | " + " | ".join(f"{100 * v:.1f}%" for v in shares) + " |" in page.replace("**30.5%**", "30.5%")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert all(f"{100 * archived['overall_error'][m]:.1f}%" in readme for m in ("flow", "flow_levelled", "average_levelled"))

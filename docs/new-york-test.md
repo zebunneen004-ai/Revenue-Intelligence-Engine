@@ -31,7 +31,7 @@ The date check covers 10 Fridays and the range check 12. They overlap, so they a
 
 **With no date, the flow model was no better than the original overall.** It lost by value and won slightly by number. [San Francisco](permit-test.md) also showed that one corrected number is not enough after a sudden stop.
 
-The [correction for forecasts that lean one way](robustness-protocol.md) never switched on, because past forecasts were less than 10% off. This test says nothing about it.
+The [correction for forecasts that lean one way](robustness-test.md) never switched on, because past forecasts were less than 10% off. This test says nothing about it.
 
 ## Why the range failed
 
