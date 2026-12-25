@@ -50,7 +50,7 @@ Five more methods are in [`summary.json`](../results/robustness/summary.json). N
 - **The range is still a little narrow.** In stable conditions the 80% range held 77% of outcomes.
 - **Some businesses stay hard to forecast.** In stable conditions the error was 12% or less for the easiest tenth of businesses and 38% or more for the hardest tenth.
 
-The plan said that if both bold checks and the stable check passed, the app would move to the levelled model in a separate change.
+The plan said that if both bold checks and the stable check passed, the app would move to the levelled model in a separate change. It has. The demo's own forecasts did not change, because its history was less than 10% off.
 
 ## What this does not show
 

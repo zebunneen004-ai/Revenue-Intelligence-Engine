@@ -201,6 +201,24 @@ def test_forecasts_that_lean_one_way_say_so_on_the_first_screen(browser, tmp_pat
     page.close()
 
 
+def test_a_scaled_forecast_says_so_and_does_not_count_the_discount_twice(browser, tmp_path):
+    text = Path(app.__file__).resolve().parents[2].joinpath("docs/index.html").read_text(encoding="utf-8")
+    start = text.index(">", text.index('id="data"')) + 1
+    page = browser.new_page()
+    for level, closes_at, said, unsaid in ((0.8, 0.78, ("ran 25% too high, so every forecast here is multiplied by 0.80", "already allows for this"), "does not take that off"),
+                                           (1.0, 0.93, ("does not take that off, which on its own makes it about 8% too high",), "multiplied by")):
+        data = json.loads(text[start:text.index("</script>", start)])
+        whole = find(data, "all")
+        whole["level"], whole["closes_at"] = level, closes_at
+        copy = tmp_path / f"page{level}.html"
+        copy.write_text(text[:start] + json.dumps(data).replace("<", "\\u003c") + text[text.index("</script>", start):], encoding="utf-8")
+        page.goto(copy.as_uri() + "#forecast")
+        page.get_by_text("How good were past forecasts?").wait_for()
+        shown = page.locator("main").inner_text()
+        assert all(s in shown for s in said) and unsaid not in shown
+    page.close()
+
+
 def find(data, key):
     """The first value stored under a key, at any depth."""
     if isinstance(data, dict):

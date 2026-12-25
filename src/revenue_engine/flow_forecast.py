@@ -93,6 +93,21 @@ def filtered_ratio(observed, expected, memory, prior):
 
 # Chosen on development simulations and frozen before the published contest.
 MEMORY, RATE_PRIOR, VALUE_WINDOW, CALENDAR_PRIOR = 0.9, 5.0, 8, 40.0
+CLEARLY_OFF = 0.10  # how far past forecasts must have been off, in total, before later ones are corrected
+
+
+def level(value, actual, table, first, horizon=HORIZON_WEEKS):
+    """Revenue that arrived over revenue forecast, for every forecast whose 60 days were over by week `first`.
+
+    Win chances are learned by counting deals. Where large deals win less often or more slowly, the forecast in money
+    is too high by a similar share every week, and the history shows by how much. One number, never updated.
+    Exactly 1 when history was less than 10% off, because correcting a small gap adds more error than it removes.
+    """
+    done = slice(0, first - int(np.ceil(horizon)) + 1)
+    made = float((np.asarray(value, float)[done] * win_chance(table, horizon)).sum())
+    came = float(np.asarray(actual, float)[done].sum())
+    ratio = came / made if made > 0 and came > 0 else 1.0
+    return ratio if abs(ratio - 1) >= CLEARLY_OFF else 1.0
 
 
 def flow_model(opened, value, flows, won_before, won_final, first, horizon=HORIZON_WEEKS, calendar=None):

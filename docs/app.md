@@ -22,7 +22,8 @@ revenue-app --demo --output build/app.html
 - The market and owner filters apply to every screen and are kept in the address, so the back button works. The address holds their place in the menu, never a name.
 - When a pipeline total has one main cause, and one deal is at least half of it, the opening sentence names that deal.
 - When the largest fifth of deals slow down and the rest do not, the first screen [says so](large-deals.md).
-- When past forecasts ran at least 10% too high or too low in total, the first screen says so.
+- When forecasts over the earlier history were at least 10% too high or too low in total, later ones are [scaled to fit](robustness-test.md), and the Forecast screen says by how much.
+- When recent forecasts still ran at least 10% too high or too low in total, the first screen says so.
 - The urgent list says how many of its deals were already urgent in the earlier export, so a review can see whether it is repeating itself. A deal that leaves the list has stopped meeting the rule. That does not prove its problem was solved.
 - **Get the briefing** makes a one-page summary to print, save as PDF or save as a file.
 

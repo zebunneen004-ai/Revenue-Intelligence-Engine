@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from revenue_engine import outlook as o
-from revenue_engine.flow_forecast import LOST, WON, flow_model
+from revenue_engine.flow_forecast import LOST, WON, flow_model, win_chance
 from revenue_engine.outlook_html import money, render
 from revenue_engine.recovery import scenarios, speed_now
 
@@ -155,6 +155,22 @@ def test_the_signing_study_matches_its_archive_and_page():
     assert [",".join(map(str, r)) for r in study.rows_for(153001)] == archived
     new_york = json.loads((ROOT / "results/new_york/by_stage.json").read_text(encoding="utf-8"))
     assert all(v["inside"] == 11 and v["weeks"] == 12 for v in new_york.values()) and f"{100 * new_york['number']['error_with_true_date']:.1f}%" in page
+
+
+def test_forecasts_are_corrected_only_when_history_was_clearly_off(demo):
+    """Win every deal for 40% less than its recorded amount. The caution must not change, and forecasts must follow the money."""
+    events, labels, base = demo
+    assert base["level"] == 1
+    cheap = [(d, day, stage, amount * 0.6 if stage == WON else amount) for d, day, stage, amount in events]
+    data = o.outlook(cheap, labels)
+    f = o.weekly(cheap, date.fromisoformat(data["as_of"]))
+    first = len(f["open"]) - o.WATCHED
+    table = o.signal(f, first, [o.quarter_week(f["start"] + timedelta(weeks=i)) for i in range(len(f["open"]))])["table"]
+    done = range(first - 8)
+    made = sum(float((f["value"][t] * win_chance(table)).sum()) for t in done)
+    assert data["level"] == pytest.approx(sum(f["actual"][t] for t in done) / made, abs=1e-4) and data["level"] < 0.9
+    assert data["caution"] == base["caution"] and data["speed"] == base["speed"]
+    assert "multiplied by" in render({**base, **data}) and "multiplied by" not in render(base)
 
 
 def test_later_changes_never_alter_an_earlier_outlook(demo):
@@ -440,11 +456,16 @@ def test_a_history_without_wins_is_refused_with_a_reason(demo):
 
 
 def test_steady_discounts_are_measured_and_stated(demo):
-    """The forecast corrects a change in discounting. A discount that was always there must be named instead."""
+    """A small discount that was always there is only named. A larger one is also taken off, and the note says so."""
     events, labels, base = demo
-    cheap = {**base, **o.outlook([(i, d, s, v * 0.8 if s == WON else v) for i, d, s, v in events], labels)}
-    assert cheap["closes_at"] == pytest.approx(0.8 * base["closes_at"], abs=1e-3) and cheap["forecast"]["point"] == base["forecast"]["point"]
-    assert "Won deals close below their recorded amount" in render(cheap) and "recorded amount" not in render(base)
+    at = lambda share: {**base, **o.outlook([(i, d, s, v * share if s == WON else v) for i, d, s, v in events], labels)}
+    small, large = at(0.94), at(0.8)
+    assert large["closes_at"] == pytest.approx(0.8 * base["closes_at"], abs=1e-3)
+    assert small["level"] == 1 and small["forecast"]["point"] == base["forecast"]["point"]
+    assert large["forecast"]["point"] == pytest.approx(base["forecast"]["point"] * large["level"], rel=1e-3) and large["level"] < 0.9
+    named = "Won deals close below their recorded amount"
+    assert named in render(small) and "does not take that off" in render(small)
+    assert named in render(large) and "already allows for this" in render(large) and "recorded amount" not in render(base)
 
 
 @pytest.mark.parametrize("flip", [1, -1])

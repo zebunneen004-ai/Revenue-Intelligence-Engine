@@ -52,7 +52,8 @@ revenue-outlook --history stage-history.csv \
 ## What it does with the forecast
 
 - **No caution:** one forecast from the [flow model](method-contest.md), with a planning range wide enough to have held at least 8 in 10 of its own recent forecasts. That is not an 80% chance for the next one.
-- **Steady discounts:** if won deals close at least 5% below or above the amount recorded the week before, the report says so. The forecast follows a change in that share, not a gap that was always there.
+- **Scaled to its own past results:** the report adds up the forecasts from the earlier part of the history and the revenue that followed. If they were at least 10% apart, every forecast is multiplied by the difference, and the report says by how much. On [200 different simulated businesses](robustness-test.md) that cut the error by 20%.
+- **Steady discounts:** if won deals close at least 5% below or above the amount recorded the week before, the report says so. The scaling takes off a large steady discount. When the total gap is under 10%, it is only named.
 - **Caution open:** one forecast for each [recovery date](recovery.md). A single number would hide the main question.
 
 ## Your data

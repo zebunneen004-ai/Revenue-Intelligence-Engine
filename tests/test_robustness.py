@@ -108,6 +108,17 @@ def test_levelling_by_hand():
     assert study.levels(f) == (1.0, 1.0)
 
 
+def test_the_app_corrects_exactly_as_the_study_does():
+    from revenue_engine import flow_forecast as flow
+    assert study.CLEARLY_OFF == flow.CLEARLY_OFF
+    first = study.contest.FIRST_MONITORED
+    f = {k: v.astype(float) for k, v in next(study.histories(149001))[1].items()}
+    table = flow.weekly_table(f["flows"][:first - 1].sum(0))
+    for share in (1.0, 0.7, 1.3):
+        changed = {**f, "actual": f["actual"] * share}
+        assert flow.level(f["value"], changed["actual"], table, first) == pytest.approx(study.levels(changed)[0], rel=1e-12)
+
+
 def test_cost_figures_match_the_archive():
     cost = json.loads((ROOT / "results/robustness/contest_cost.json").read_text(encoding="utf-8"))
     plan = (ROOT / "docs/robustness-protocol.md").read_text(encoding="utf-8")

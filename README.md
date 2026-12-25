@@ -4,7 +4,7 @@
 
 ### [Open the live demo](https://zebunneen004-ai.github.io/Revenue-Intelligence-Engine/) · [Guide](docs/app.md) · [Evidence](#what-the-evidence-shows) · [Run it yourself](#run-it-yourself)
 
-[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml) Version 0.9.0. Python 3.11 to 3.13. Nothing to install for the demo.
+[![CI](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/zebunneen004-ai/Revenue-Intelligence-Engine/actions/workflows/ci.yml) Version 0.10.0. Python 3.11 to 3.13. Nothing to install for the demo.
 
 ## The problem
 
@@ -57,7 +57,7 @@ Comparing two exports runs entirely in the browser. The forecast runs in Python 
 |---|---|---|
 | Split a change in size and probability evenly over both orders ([maths](docs/pipeline-review.md)) | Apply one change first, then the other | The answer does not depend on the order. It is less familiar than a price and volume split |
 | Exact integer money in the pipeline totals | Ordinary decimals | Totals match to the last fils. The code is a little longer |
-| Step deals through the stages week by week, corrected for current speed ([results](docs/method-contest.md)) | Average win rate per stage, or a logistic model | Reacts to a slowdown before revenue does. It forecasts totals and should not be used to score one deal |
+| Step deals through the stages week by week, corrected for current speed and scaled to past results when those were clearly off ([results](docs/method-contest.md), [later test](docs/robustness-test.md)) | Average win rate per stage, or a logistic model | Reacts to a slowdown before revenue does. It forecasts totals and should not be used to score one deal |
 | Build the 80% range from the forecast's own past misses ([method](docs/forecast-ranges.md)) | Assume a bell curve | No assumption about shape. It fails when conditions change, which is why there is a warning |
 | Watch four weeks of deal movement ([method](docs/early-warning.md)) | Wait for revenue results | Weeks earlier. It needs about 10 moves a week and an up-to-date CRM ([is your team big enough?](docs/detection-limits.md)) |
 | Ask for the recovery date ([method](docs/recovery.md)) | Predict it | Past data does not contain it. The range is wide |
@@ -178,8 +178,8 @@ The browser tests need Chrome and skip themselves without it. `constraints.txt` 
 | **It cannot see the future speed of deals.** In two real shutdowns a single corrected forecast was not good enough | Gives one forecast for each recovery date and lets you choose. In New York the right date cut the error by [63% to 72%](docs/new-york-test.md) | No. The answer is not in past data |
 | **Late CRM updates look like a slowdown** | Gives no forecast when stages are updated in batches, such as at month end | Only by updating the CRM as things happen |
 | **A few large deals can stall unseen** | Watches the largest fifth of deals on their own. That raised early detection from [36% to 67%](docs/large-deals.md) | Partly. Two or three deals are too few to measure, so check them by name |
-| **It can run too high.** Where large deals are slower or harder to win, it forecast about 20% too much in [tests](docs/robustness-test.md) | Says so when past forecasts leaned that way | Partly. A correction passed its test and is the next change to the app |
-| **Steady discounts are not taken off.** It corrects a change in discounting, not one that was always there. With every win 20% below its recorded amount, one test forecast missed by 29% instead of 13% | Says what won deals close for, and how far too high that makes the forecast | Partly. The same waiting correction brought that test to 14%, but it leaves gaps under 10% alone |
+| **It can still run too high or too low.** Where large deals are slower or harder to win, forecasts in money lean one way | Scales the forecast to its own past results when those were at least 10% off. In [tests](docs/robustness-test.md) that cut a 21% lean to 5% when nothing changed | Partly. After a sudden stop the scaling made forecasts 12% too low |
+| **Small steady discounts are not taken off.** With every win in the demo 10% below its recorded amount, past forecasts missed by 18% instead of 9%, because gaps under 10% in total are left alone | Takes off larger ones: with wins 20% below, the miss was 11%, against 32% without the scaling. It always says what won deals close for | Not without making other forecasts worse |
 | **Past forecasts are rebuilt, not saved.** The app works them out today from the history. Rerunning each Friday from scratch moved the average miss by 0.2 points at most in the demo | Says so beside the record | Only by saving each forecast as it is made |
 | **It misses mild slowdowns**, especially in small teams | Shows the smallest slowdown your team could detect, and gives small teams no forecast | No. [A few moves a week cannot show it](docs/detection-limits.md) |
 | **Its recovery range can be too high at first.** In New York the last step stopped almost completely while earlier ones carried on | Says when signing has almost stopped, and warns beside the range | Not yet. A speed for each stage [was tried and rejected](docs/stage-speed.md): it repaired New York and made other ranges worse |

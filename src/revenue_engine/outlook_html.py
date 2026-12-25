@@ -84,6 +84,14 @@ def speed_chart(d):
     return f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="Deals moving forward each week as a share of normal">{"".join(parts)}</svg>'
 
 
+def corrected(d):
+    """Say when the forecast was scaled to fit its own history, and by how much."""
+    if d["level"] == 1:
+        return ""
+    return (f' Over the earlier history, uncorrected forecasts ran {percent(abs(1 / d["level"] - 1))} too {"high" if d["level"] < 1 else "low"}, '
+            f'so every forecast here is multiplied by {d["level"]:.2f}.')
+
+
 def record_chart(d):
     rows, w, h, left, base = d["track_record"]["weeks"], 720, 200, 60, 165
     top = max(max(r["forecast"], r["actual"]) for r in rows) or 1
@@ -104,13 +112,18 @@ def record_chart(d):
 
 
 def discounts(d):
-    """The forecast allows for a change in discounting, not for a discount that has always been there."""
+    """Name a steady discount. The forecast allows for one only when it is being scaled to its own past results."""
     ratio = d["closes_at"]
     if abs(1 - ratio) < 0.05:
         return ""
-    effect = f"take that off, so it runs about {percent(1 / ratio - 1)} too high" if ratio < 1 else "add that, so it runs too low"
+    if d["level"] != 1:
+        effect = "The forecast is scaled to its own past results, which already allows for this"
+    elif ratio < 1:
+        effect = f"The forecast does not take that off, which on its own makes it about {percent(1 / ratio - 1)} too high"
+    else:
+        effect = "The forecast does not add that, which on its own makes it too low"
     return (f'<p class="note"><b>Won deals close {"below" if ratio < 1 else "above"} their recorded amount.</b> They were won for '
-            f'{percent(ratio)} of the amount in the CRM the week before. The forecast does not {effect}.</p>')
+            f'{percent(ratio)} of the amount in the CRM the week before. {effect}.</p>')
 
 
 def render(d):
@@ -189,7 +202,7 @@ ul{{margin:8px 0 0;padding-left:20px;color:{SUB}}}footer{{color:{SUB};font-size:
 <section class="card"><h2>Where are deals stuck?</h2><p>The last four weeks.</p>
 <div class="scroll"><table><thead><tr><th scope="col">Stage</th><th scope="col" class="n">Open now</th><th scope="col" class="n">Moved forward</th><th scope="col" class="n">Expected</th><th scope="col" class="n">Speed</th></tr></thead><tbody>{stages}</tbody></table></div></section>
 <section class="card"><h2>How good were past forecasts?</h2>
-<p>These are rebuilt today from the history, not saved at the time. The last {t["forecasts"]} whose 60 days are over missed by {percent(t["average_error"])} on average.</p>{record_chart(d)}</section>
+<p>These are rebuilt today from the history, not saved at the time. The last {t["forecasts"]} whose 60 days are over missed by {percent(t["average_error"])} on average.{corrected(d)}</p>{record_chart(d)}</section>
 <section class="card"><h2>Before you rely on this</h2><ul>
 <li>With about {s["expected_moves_per_week"]:.0f} deals expected to move each week, the caution usually needs speed to stay below roughly {percent(s["speed_noticed"])} for a month. A milder slowdown can pass unnoticed.</li>
 <li>Deals created after {day(d["as_of"])} are not in the forecast.</li>

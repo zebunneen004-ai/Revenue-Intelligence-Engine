@@ -578,6 +578,16 @@
       }[f.state],
     ];
   }
+  /* Say when the forecast was scaled to fit its own history, and by how much. */
+  const corrected = d =>
+    d.level === 1
+      ? ""
+      : " Over the earlier history, uncorrected forecasts ran " +
+        K.percent(Math.abs(1 / d.level - 1)) +
+        (d.level < 1 ? " too high" : " too low") +
+        ", so every forecast here is multiplied by " +
+        d.level.toFixed(2) +
+        ".";
   /* A caution can open by chance. Say how often it has been open, so one line on the chart is not read as proof. */
   function pastCautions(d) {
     const weeks = d.weekly_speed.filter(x => x.caution).length;
@@ -636,7 +646,7 @@
       )
     );
   }
-  /* The forecast allows for a change in discounting, not for a discount that has always been there. */
+  /* Name a steady discount. The forecast allows for one only when it is being scaled to its own past results. */
   function discounts(d) {
     const gap = Math.abs(1 - d.closes_at);
     return (
@@ -647,10 +657,12 @@
         el("strong", {}, "Won deals close " + (d.closes_at < 1 ? "below" : "above") + " their recorded amount. "),
         "They were won for " +
           K.percent(d.closes_at) +
-          " of the amount in the CRM the week before. The forecast does not " +
-          (d.closes_at < 1
-            ? "take that off, so it runs about " + K.percent(1 / d.closes_at - 1) + " too high."
-            : "add that, so it runs too low."),
+          " of the amount in the CRM the week before. " +
+          (d.level !== 1
+            ? "The forecast is scaled to its own past results, which already allows for this."
+            : d.closes_at < 1
+              ? "The forecast does not take that off, which on its own makes it about " + K.percent(1 / d.closes_at - 1) + " too high."
+              : "The forecast does not add that, which on its own makes it too low."),
       )
     );
   }
@@ -1321,7 +1333,8 @@
                 : "Added up, they " + leaning.words + ".") +
               (leaning.large && leaning.share > 0
                 ? " The forecast counts deals, so it runs high when large deals win less often or more slowly than small ones. Allow for that before you use it."
-                : ""),
+                : "") +
+              corrected(d),
             recordChart(d),
           ),
           section(
