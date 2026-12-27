@@ -272,7 +272,11 @@ def opening(pairs, owners=("",)):
         const tables=p.map(C.parse), maps=tables.map(t=>C.guess(t.headers));
         const r=K.open({{tables,maps,extras:[{{}},{{}}],dates:['2026-12-11','2026-12-18'],currency:'AED',status:{{}},order:'dmy',scale:'percent',forecast:null}});
         if(r.errors.length) throw new Error(r.errors.join());
-        return I.owners.map(owner=>K.headline(r.model,owner?{{owner}}:{{}}));
+        return I.owners.map(owner=>{{
+          const f=owner?{{owner}}:{{}}, full=K.headline(r.model,f), first=K.story(r.model,f);
+          if(first.lead ? !full.why[0].startsWith(first.lead) : full.why.some(s=>s!==first.warning)) throw new Error('The first screen says something else');
+          return full;
+        }});
       }})));"""
     done = subprocess.run([NODE, "-e", code], input=json.dumps({"pairs": [[export(a), export(b)] for a, b in pairs], "owners": owners}), capture_output=True, text=True, encoding="utf-8")
     assert done.returncode == 0, done.stderr

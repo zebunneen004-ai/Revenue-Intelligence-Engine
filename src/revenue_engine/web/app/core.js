@@ -475,7 +475,8 @@ const Core = (() => {
   }
 
   /* ---- The opening sentence ---- */
-  function headline(model, filter = {}) {
+  /* title: what happened. why: the full explanation. lead: its first sentence. warning: a market or business that has slowed down. */
+  function story(model, filter = {}) {
     const v = view(model, filter),
       cur = model.currency + "\u00a0",
       o = known(v.open),
@@ -495,6 +496,8 @@ const Core = (() => {
               : "Open pipeline " + verb(o) + " and its weighted value " + verb(w);
     const title = partly ? "Where amounts are known, " + said[0].toLowerCase() + said.slice(1) : said;
     const why = [];
+    let lead = "",
+      warning = "";
     /* One deal that is at least half of its cause is worth a name. Size and probability changes can pull both ways, so they are left out. */
     const single = cause => {
       if (["size", "rate"].includes(cause.key) || !cause.items.length) return "";
@@ -520,11 +523,10 @@ const Core = (() => {
         large = won && abs(won.amount) * 2n >= abs(w);
       const winning = won && "Winning " + plural(won.items.length, "deal") + " took ";
       if (large && main === won) {
+        lead = winning + cur + short(abs(won.amount)) + " out of the pipeline.";
         why.push(
-          winning +
-            cur +
-            short(abs(won.amount)) +
-            " out of the pipeline. That is " +
+          lead +
+            " That is " +
             (abs(won.amount) > abs(w)
               ? "more than the whole fall."
               : abs(won.amount) === abs(w)
@@ -533,31 +535,35 @@ const Core = (() => {
             single(won),
         );
       } else if (main) {
-        why.push(
+        lead =
           "The largest cause was " +
-            CAUSE[main.key] +
-            ": " +
-            (main.amount > 0n ? "+" : "\u2212") +
-            cur +
-            short(abs(main.amount)) +
-            " across " +
-            plural(main.items.length, "deal") +
-            "." +
-            single(main),
-        );
+          CAUSE[main.key] +
+          ": " +
+          (main.amount > 0n ? "+" : "\u2212") +
+          cur +
+          short(abs(main.amount)) +
+          " across " +
+          plural(main.items.length, "deal") +
+          ".";
+        why.push(lead + single(main));
         if (large) why.push(winning + "out another " + cur + short(abs(won.amount)) + ".");
       }
     }
     const slow = slowest(model, filter);
-    if (slow)
-      why.push(
+    if (slow) {
+      warning =
         (slow.name || "The business") +
-          " is moving at " +
-          percent(slow.speed) +
-          " of normal speed, so its forecast depends on when that recovers.",
-      );
-    return {title, why};
+        " is moving at " +
+        percent(slow.speed) +
+        " of normal speed, so its forecast depends on when that recovers.";
+      why.push(warning);
+    }
+    return {title, why, lead, warning};
   }
+  const headline = (model, filter) => {
+    const {title, why} = story(model, filter);
+    return {title, why};
+  };
   const CAUSE = {
     first: "new deals",
     reopen: "reopened deals",
@@ -653,6 +659,7 @@ const Core = (() => {
     agreement,
     forecastFor,
     headline,
+    story,
     slowest,
     guessExtra,
     facts,

@@ -36,8 +36,8 @@ def test_every_document_is_listed_in_the_index():
     assert not missing
 
 
-def test_readme_slowdown_figures():
-    """Recompute the README table with a separate implementation of the 80% range."""
+def test_slowdown_figures():
+    """Recompute the evidence page's table with a separate implementation of the 80% range."""
     series = {}
     with (ROOT / "results/range_stress/weekly.csv").open(encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
@@ -52,7 +52,7 @@ def test_readme_slowdown_figures():
         coverage.setdefault(scenario, []).append(mean(inside))
         forecast.setdefault(scenario, []).extend(p for p, _ in weeks[34:])
         actual.setdefault(scenario, []).extend(y for _, y in weeks[34:])
-    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    text = (ROOT / "docs/evidence.md").read_text(encoding="utf-8")
     pct = lambda s: f"{100 * mean(coverage[s]):.1f}%"
     aed = lambda d, s: f"AED {mean(d[s]) / 1e8:.2f}M"
     assert f"| **{pct('stable')}** | **{pct('shift')}** |" in text
@@ -79,7 +79,7 @@ def test_formulas_avoid_syntax_that_github_breaks():
     assert not broken
 
 
-def test_the_simple_average_quoted_in_the_readme():
+def test_the_simple_average_quoted_in_the_evidence():
     """A plain average of the two best rivals, scored with the contest's own rule."""
     import csv
     import sys
@@ -100,5 +100,14 @@ def test_the_simple_average_quoted_in_the_readme():
             out.writerows(rows)
         actual, error, *_ = contest.load(path)
     score = 100 * contest.score(actual, error, np.arange(len(actual)))[contest.METHODS.index("pace")]
-    for page in ("README.md", "docs/method-contest.md"):
+    for page in ("docs/evidence.md", "docs/method-contest.md"):
         assert f"scores {score:.1f}%" in (root / page).read_text(encoding="utf-8")
+
+
+def test_the_front_page_quotes_only_figures_from_the_evidence():
+    """The README shows a few results. Each must also be on the evidence page, failures included."""
+    readme, evidence = ((ROOT / p).read_text(encoding="utf-8").replace("*", "") for p in ("README.md", "docs/evidence.md"))
+    shown = readme[readme.index("## What the evidence shows"):readme.index("## Run it yourself")]
+    figures = set(re.findall(r"\d+(?:\.\d+)?%", shown))
+    assert len(figures) >= 6 and all(f in evidence for f in figures)
+    assert "The range failed" in shown and "failed its main test" in shown and "No sales team has used this yet" in shown

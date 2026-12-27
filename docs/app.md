@@ -12,7 +12,7 @@ revenue-app --demo --output build/app.html
 
 | Screen | What it answers |
 |---|---|
-| **Overview** | What changed, the forecast, and the five deals to check first |
+| **Overview** | What changed, the forecast, how many deals need checking, and the three largest |
 | **What moved** | Every cause of the change, by market, by owner and deal by deal |
 | **Forecast** | How fast deals are moving, the next 60 days, and how good past forecasts were |
 | **Deals to check** | Which deals need attention, and exactly why. There is no hidden score |

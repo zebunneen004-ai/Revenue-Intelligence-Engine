@@ -174,5 +174,5 @@ def test_published_results_match_the_archive():
                          ("Rescaled by results", "results"), ("Levelled average", "average_levelled"), ("**Levelled flow model**", "flow_levelled")):
         shares = [archived["error"][c][method] for c in study.CONDITIONS] + [archived["overall_error"][method]]
         assert f"| {name} | " + " | ".join(f"{100 * v:.1f}%" for v in shares) + " |" in page.replace("**30.5%**", "30.5%")
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert all(f"{100 * archived['overall_error'][m]:.1f}%" in readme for m in ("flow", "flow_levelled", "average_levelled"))
+    evidence = (ROOT / "docs/evidence.md").read_text(encoding="utf-8")
+    assert all(f"{100 * archived['overall_error'][m]:.1f}%" in evidence for m in ("flow", "flow_levelled", "average_levelled"))

@@ -106,7 +106,7 @@ def test_no_screen_is_wider_than_the_window(tab, size):
 def test_recovery_date_changes_the_forecast_without_moving_the_page(tab):
     visit(tab, "forecast")
     assert " to " in tab.inner_text("#answer")
-    tab.locator("#back2").scroll_into_view_if_needed()
+    tab.locator("#back4").scroll_into_view_if_needed()
     before = tab.evaluate("scrollY")
     for i in range(5):
         tab.locator(f"#back{i}").check()
@@ -138,7 +138,13 @@ def test_a_recovery_date_never_carries_over_to_another_market(tab):
 def test_the_first_screen_says_how_far_to_trust_it(tab):
     text = tab.inner_text("main").replace("\xa0", " ")
     assert "Rebuilt past forecasts missed by 9% on average" in text and "104 open deals have something missing or doubtful" in text
-    assert "All 30 urgent deals were already urgent on 11 December. 3 others have stopped meeting the rule since then, which does not prove the problem was solved." in text
+    assert "Saudi Arabia is moving at 37% of normal speed, so its forecast depends on when that recovers." in tab.inner_text("main .notice.slow")
+    assert re.search(r"Deals to check\s*30\s*None new since 11 December", text)
+    assert tab.locator(".act > li").count() == 3 and "The 3 largest." in text
+    tab.get_by_role("button", name="See all 30 urgent deals").click()
+    said = tab.inner_text("main")
+    assert "All 30 urgent deals were already urgent on 11 December. 3 others have stopped meeting the rule since then, which does not prove the problem was solved." in said
+    visit(tab, "overview")
     assert re.search(r"AED 317k\s*at 25%", text)
     rows = tab.locator("table[aria-label=Markets] tbody tr")
     urgent = [rows.nth(i).locator("td").last.inner_text() for i in range(rows.count())]
@@ -289,15 +295,18 @@ def test_briefing_is_one_printed_page_and_saves_on_its_own(tab, browser, where, 
 def test_opening_sentence_agrees_with_the_chart_below_it(tab, where):
     """Both views once credited the wins for a fall that was mostly lost deals."""
     visit(tab, "overview" + where)
-    lead, chart = tab.inner_text("main .lead"), tab.inner_text("main")
+    first = tab.inner_text("main .lead")
+    visit(tab, "briefing" + where)
+    full = tab.inner_text(".sheet .lead")
+    visit(tab, "moved" + where)
+    lead, chart = tab.inner_text("main section >> nth=0"), tab.inner_text("main")
     said = re.search(r"The largest cause was deals lost: −AED\s(\S+) across (\d+) deals\. One deal, “Palmpoint Industries, Risk”, was AED\s503k of that\. Winning (\d+) deals took out another AED\s([\d,.]+[kM]?)\.", lead)
     assert said, lead
     lost, n_lost, n_won, won = said.groups()
     for name, count, amount in (("Closed lost", n_lost, lost), ("Closed won", n_won, won)):
         assert re.search(rf"{name}\s*{count} deals\s*−AED\s{re.escape(amount)}\b", chart), (name, chart)
     assert money(lost)[0] > money(won)[0]
-    visit(tab, "briefing" + where)
-    assert tab.inner_text(".sheet .lead") == lead
+    assert first == f"The largest cause was deals lost: −AED\xa0{lost} across {n_lost} deals." and full.startswith(said.group(0))
 
 
 def test_printing_the_deals_prints_all_of_them_without_buttons(tab):

@@ -35,8 +35,8 @@ def test_every_published_check_and_scenario():
              "large": "Large slowdown", "seasonal_medium": "Seasonal and medium", "discount": "Discounting"}
     for arm, name in names.items():
         assert "| " + " | ".join([name, *(pct(SUMMARY["error"][arm][m]) for m in STUDY["METHODS"])]) + " |" in REPORT
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert f"by **{-100 * SUMMARY['checks']['large_slowdown_against_original']['value']:.0f}%**" in readme
+    evidence = (ROOT / "docs/evidence.md").read_text(encoding="utf-8")
+    assert f"by **{-100 * SUMMARY['checks']['large_slowdown_against_original']['value']:.0f}%**" in evidence
 
 
 def test_loan_table_matches_the_archived_weeks():

@@ -12,6 +12,7 @@
 
 ## The evidence
 
+- [Every test, every limit and the main decisions, on one page](evidence.md)
 - [How reliable was the 60-day forecast?](forecast-ranges.md)
 - [When a revenue range stops covering outcomes](range-stress-test.md)
 - [Forecasting study and Power BI report](forecasting-study.md)
@@ -93,3 +94,15 @@ Optional code in `src/revenue_engine/assistant/`. No report depends on it.
 - [Management-ready comparison explanations](assistant/management-summaries.md)
 - [Multi-query analyst (experimental)](assistant/multi-query.md)
 - [Local AI tool selection benchmark](assistant/tool-benchmark.md)
+
+## What is in each folder
+
+| Folder | Contents |
+|---|---|
+| `src/revenue_engine/` | The app, forecasting engine, simulator and read-only Salesforce capture |
+| `tests/` | Automated checks, including many of the published figures |
+| `scripts/` | The published tests, the practice cases and the release check |
+| `research/` | Runners for the earlier forecasting study |
+| `results/` | Archived outputs behind the published numbers |
+| `powerbi/` | An earlier six-page Power BI report from the [forecasting study](forecasting-study.md) |
+| `docs/` | Guides, studies, test plans and the research record |

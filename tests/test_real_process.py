@@ -73,4 +73,4 @@ def test_published_results_match_the_archived_weeks():
                 f" {r['verdict'].capitalize()} |") in report
     low, high = everyone["interval_95"]
     assert f"from −{-100 * low:.0f}% to +{100 * high:.0f}%" in report and low < 0 < high
-    assert f"off by {pct(everyone['error']['original'])} on average" in (root / "README.md").read_text(encoding="utf-8")
+    assert f"off by {pct(everyone['error']['original'])} on average" in (root / "docs/evidence.md").read_text(encoding="utf-8")

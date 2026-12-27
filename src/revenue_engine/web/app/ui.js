@@ -741,18 +741,41 @@
         el("dd", {}, still ? big : fig(big, () => go("forecast"), big + ". Open the forecast")),
         el("dd", {}, small + record),
       ),
+      !still && dealsFigure(),
     );
   }
-  /* How many open deals have a gap, on the first screen, with a way to them. */
-  function gaps() {
+  /* How many deals need someone today, beside the money. The briefing lists them instead. */
+  function dealsFigure() {
+    const u = K.urgency(model, at.filter);
+    return el(
+      "div",
+      {},
+      el("dt", {}, "Deals to check"),
+      el(
+        "dd",
+        {},
+        u.now
+          ? fig(u.now.toLocaleString("en-US"), () => go("deals", {why: ""}), K.plural(u.now, "urgent deal") + ". Show them")
+          : "0",
+      ),
+      el(
+        "dd",
+        {},
+        u.now ? (u.fresh.length ? u.fresh.length.toLocaleString("en-US") : "None") + " new since " + K.date(model.previous, "month") : "Nothing urgent",
+      ),
+    );
+  }
+  /* What to know before trusting the figures above: a slowdown, and open deals with a gap. */
+  function cautions(warning) {
     const n = new Set(K.quality(model, at.filter).flatMap(c => c.ids)).size;
     return (
-      n > 0 &&
+      (warning || n > 0) &&
       el(
         "p",
-        {className: "note", style: "margin-top:22px"},
-        K.plural(n, "open deal") + (n === 1 ? " has" : " have") + " something missing or doubtful. ",
-        el("button", {type: "button", className: "link", onclick: () => go("quality")}, "See the data checks"),
+        {className: "notice" + (warning ? " slow" : "")},
+        warning && el("strong", {}, warning + " "),
+        n > 0 && K.plural(n, "open deal") + (n === 1 ? " has" : " have") + " something missing or doubtful. ",
+        n > 0 && el("button", {type: "button", className: "link", onclick: () => go("quality")}, "See the data checks"),
       )
     );
   }
@@ -870,15 +893,15 @@
 
   const draws = {
     overview() {
-      const h = K.headline(model, at.filter),
+      const h = K.story(model, at.filter),
         v = K.view(model, at.filter),
         check = K.toCheck(model, at.filter),
         w = v.weighted && K.known(v.weighted);
       return [
         el("h1", {}, h.title),
-        h.why.length > 0 && el("p", {className: "lead"}, h.why.join(" ")),
+        h.lead && el("p", {className: "lead"}, h.lead),
         figures(),
-        gaps(),
+        cautions(h.warning),
         largeDeals(K.forecastFor(model, at.filter).data),
         alerts(),
         section(
@@ -898,13 +921,13 @@
           {className: model.markets.length > 1 ? "split" : ""},
           section(
             "Priority checks for the pipeline meeting",
-            [check.filter(urgent).length > 5 && "The 5 largest.", repeats()].filter(Boolean).join(" "),
-            check.length ? actList(check.slice(0, 5)) : el("p", {}, "No open deal needs checking."),
-            check.length > 5 &&
+            check.length > 3 && "The 3 largest.",
+            check.length ? actList(check.slice(0, 3)) : el("p", {}, "No open deal needs checking."),
+            check.length > 3 &&
               el(
                 "button",
                 {type: "button", className: "plain more", onclick: () => go("deals", {why: ""})},
-                check.filter(urgent).length > 5
+                check.filter(urgent).length > 3
                   ? "See all " + check.filter(urgent).length.toLocaleString("en-US") + " urgent deals"
                   : "See all " + check.length.toLocaleString("en-US") + " deals to check",
               ),
@@ -916,6 +939,7 @@
     },
     moved() {
       const by = at.by,
+        story = K.story(model, at.filter),
         v = K.view(model, at.filter),
         b = v[by],
         net = new Map();
@@ -997,7 +1021,12 @@
           ),
         ),
         alerts(),
-        section("What added and what removed", null, bridge(v, by), b && bridgeKey()),
+        section(
+          "What added and what removed",
+          by === "weighted" && story.why.filter(s => s !== story.warning).join(" "),
+          bridge(v, by),
+          b && bridgeKey(),
+        ),
         b &&
           section(
             "Every deal that moved",
@@ -2317,6 +2346,7 @@
     const hero = el("div", {className: "hero"}); // the opening statement sits on black, with the header
     while (main.firstElementChild?.matches("h1,.lead,.figures,.big,.note")) hero.append(main.firstElementChild);
     if (hero.childElementCount) main.prepend(hero);
+    if (hero.querySelector(".figures")) hero.classList.add("cards");
     const shell = model && at.screen !== "files";
     $("rail").hidden = !shell;
     $("source").textContent = shell ? (simulated ? "Simulated software company. " : "Your exports. ") + span() : "";
